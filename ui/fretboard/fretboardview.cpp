@@ -31,6 +31,9 @@ constexpr int normalDotPx = 24; // ia.md section 2: dot sizes 24 / 44, labels 12
 constexpr int largeDotPx = 44;
 constexpr int normalLabelPx = 12;
 constexpr int largeLabelPx = 18;
+constexpr qreal captionPx = 20.0; // caption line above the fret numbers
+constexpr qreal numbersPx = 16.0; // fret number row
+constexpr qreal numberGap = 4.0; // between the numbers and the top string's dots (they overlapped, 2026-11-24)
 constexpr qreal maxGapPerDot = 2.2; // strings at most this many dot diameters apart (user 2026-11-24: a taller
                                     // panel spread them until the form was hard to read); the rest is centred
 constexpr qreal lightnessForDarkInk = 0.6;
@@ -107,9 +110,9 @@ FretboardView::Geometry FretboardView::geometry() const
 {
     const qreal edge = m_theme->spacing(theme::Spacing::SurfaceEdge);
     const qreal left = edge + 24.0; // room for string names
-    const qreal top = edge + 28.0; // room for the caption and fret numbers
+    const qreal top = edge + captionPx + numbersPx + numberGap + dotRadius(); // caption, numbers, then the dots
     const qreal fretWidth = (width() - left - edge) / fretCount;
-    const qreal room = height() - top - edge;
+    const qreal room = height() - top - edge - dotRadius(); // the last string's dots need room too
     const qreal stringGap = std::min(room / std::max(1, m_strings - 1), maxGapPerDot * 2.0 * dotRadius());
     const qreal boardTop = top + ((room - (stringGap * (m_strings - 1))) / 2.0);
     return Geometry{left, boardTop, fretWidth, stringGap};
@@ -142,7 +145,8 @@ void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
         painter.drawLine(QPointF(x, boardTop), QPointF(x, boardBottom));
         if (fret <= lastFret) {
             painter.setPen(m_theme->color(Token::ContentColorSecondary));
-            painter.drawText(QRectF(x, g.top - 22.0, g.fretWidth, 16.0), Qt::AlignCenter, QString::number(fret));
+            const qreal numbersTop = g.top - dotRadius() - numberGap - numbersPx;
+            painter.drawText(QRectF(x, numbersTop, g.fretWidth, numbersPx), Qt::AlignCenter, QString::number(fret));
         }
     }
     for (int string = 1; string <= m_strings; ++string) {
@@ -167,7 +171,7 @@ void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
     if (!m_scene.caption.isEmpty()) {
         painter.setFont(m_theme->font(theme::TypeStyle::BodyStrong));
         painter.setPen(m_theme->color(Token::AccentColorDefault));
-        painter.drawText(QPointF(g.left, g.top - 28.0), m_scene.caption);
+        painter.drawText(QPointF(g.left, g.top - dotRadius() - numberGap - numbersPx - 6.0), m_scene.caption);
     }
 }
 
