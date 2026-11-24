@@ -7,6 +7,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cmath>
+#include <optional>
+#include <span>
+#include <vector>
 
 using namespace cc;
 using namespace cc::ui;
@@ -36,4 +40,19 @@ TEST_CASE("beatgrid: downbeat k pins the start of measure k, the rest ask for mo
     CHECK(points[1].tick == score.measureStartTick(1));
     CHECK(points[1].seconds == 2.5);
     CHECK(measuresNeeded(bars(8), downbeats) == 0);
+}
+
+TEST_CASE("beatgrid: the pins' median tempo ignores a few odd bars")
+{
+    // 4/4 bars of 3840 ticks every 3.34 s (71.9 BPM), one half-length bar as a rubato intro leaves them
+    constexpr model::Tick barTicks = 3840;
+    const std::array<double, 6> seconds{0.0, 1.67, 5.01, 8.35, 11.69, 15.03};
+    std::vector<model::SyncPoint> points;
+    points.reserve(seconds.size());
+    for (std::size_t k = 0; k < seconds.size(); ++k) {
+        points.push_back(model::SyncPoint{static_cast<model::Tick>(k) * barTicks, seconds[k]});
+    }
+    const std::optional<double> bpm = medianBarTempo(points);
+    CHECK(std::round(bpm.value_or(0.0)) == 72.0);
+    CHECK_FALSE(medianBarTempo(std::span<const model::SyncPoint>(points.data(), 1)));
 }

@@ -6,6 +6,7 @@
 #include "core/model/timemap.h"
 
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -19,5 +20,8 @@ namespace cc::ui
 /// One sync point per downbeat that has a bar (downbeat k <-> the start tick of measure k), ascending.
 [[nodiscard]] std::vector<model::SyncPoint> syncPointsFromDownbeats(const model::Score &score,
                                                                     std::span<const double> downbeats);
+/// The tempo the pins imply: the median of the effective quarter-note tempo between consecutive points
+/// (robust to a few odd bars, such as half-bar downbeats in a rubato intro); nullopt below two points.
+[[nodiscard]] std::optional<double> medianBarTempo(std::span<const model::SyncPoint> points);
 
 } // namespace cc::ui

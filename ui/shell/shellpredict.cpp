@@ -4,6 +4,7 @@
 
 #include "core/edit/commands.h"
 #include "core/project/project.h"
+#include "core/theory/constants.h"
 #include "generated/settingkeys.h"
 #include "ui/copy/audiotrackview.h"
 #include "ui/copy/beatgrid.h"
@@ -20,9 +21,12 @@
 
 #include <QUrl>
 
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <utility>
 
 // Beat prediction in the copy workspace (copy-spec.md section 4 "박 예측", states.md section 2): copy.predict.beats
@@ -190,7 +194,7 @@ void Shell::showBeatPrediction(const predict::BeatPrediction &prediction, const 
 }
 
 /// Downbeat k = bar k starts here (ui/copy/beatgrid.h); bars the score lacks are inserted first, then the
-/// version's sync points are replaced in one undoable pair.
+/// version's sync points are replaced, then bar 1 takes the pins' tempo (three undo steps).
 void Shell::acceptBeatPrediction()
 {
     const auto sourceId = m_project->activeSourceId();
@@ -213,13 +217,29 @@ void Shell::acceptBeatPrediction()
         showStatus(tr("예측한 다운비트가 순서대로가 아니라 싱크 포인트로 만들 수 없습니다"));
         return;
     }
+    const QString tempoNote = adoptBarTempo(points);
     m_actions->action(Id::CopyPredictToggle)->setChecked(false);
     if (m_copyRecorder != nullptr) {
         m_copyRecorder->recordPredictAccept("beats", points.size());
     }
     pushCopyScore();
     refreshTrackTiming();
-    showStatus(tr("싱크 포인트 %1개를 만들었습니다 (마디 %2개 추가)").arg(points.size()).arg(extra));
+    showStatus(tr("싱크 포인트 %1개를 만들었습니다 (마디 %2개 추가)%3").arg(points.size()).arg(extra).arg(tempoNote));
+}
+
+/// The pins' median tempo, rounded, becomes bar 1's tempo so the score marking and the engine's default agree
+/// with the recording (the user read "60" off the score while the grid ran at 71). Empty when nothing changed.
+QString Shell::adoptBarTempo(std::span<const model::SyncPoint> points)
+{
+    const std::optional<double> median = medianBarTempo(points);
+    if (!median) {
+        return {};
+    }
+    const double bpm = std::clamp(std::round(*median), theory::tempoMinBpm, theory::tempoMaxBpm);
+    if (!m_editor->runCommand(edit::setTempo(m_editor->score(), 0, bpm))) {
+        return {};
+    }
+    return tr(" · 템포 ♩=%1").arg(bpm);
 }
 
 void Shell::clearBeatPrediction()

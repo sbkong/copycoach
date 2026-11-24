@@ -202,7 +202,7 @@ void appendMeasure(pugi::xml_node section, MeasureContext &ctx, const model::Sec
         detail::writeStaffLayers(ctx, track, tabStaffOf(track, *ctx.options), true);
     }
     if (ctx.measureIndex == 0) {
-        appendTempo(ctx, score.initialTempoBpm);
+        appendTempo(ctx, score.tempoAt(0)); // bar 1 may override the initial tempo
     } else if (measure.tempoBpm) {
         appendTempo(ctx, *measure.tempoBpm);
     }

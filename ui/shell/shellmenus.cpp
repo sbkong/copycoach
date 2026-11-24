@@ -569,7 +569,7 @@ void Shell::pushCopyScore()
     const model::Score &score = m_scoreView->score();
     m_audio->stop();
     m_audio->setTimeSignature(score.initialTimeSig.count, score.initialTimeSig.unit);
-    m_audio->setTempo(score.initialTempoBpm);
+    m_audio->setTempo(score.measures.empty() ? score.initialTempoBpm : score.tempoAt(0));
     m_audio->setScore(score);
     m_audio->setSlotMask(~std::uint64_t{0});
     const auto sourcePath = m_project->activeSourcePath();

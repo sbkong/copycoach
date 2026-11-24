@@ -268,6 +268,7 @@ private:
     void
     showBeatPrediction(const predict::BeatPrediction &prediction, const model::Id &sourceId, bool fromCache = false);
     void acceptBeatPrediction();
+    QString adoptBarTempo(std::span<const model::SyncPoint> points);
     void clearBeatPrediction();
     void updatePredictActions();
     [[nodiscard]] predict::BeatThisVariant beatModelVariant() const;
