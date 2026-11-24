@@ -451,7 +451,7 @@ void Shell::wireActions()
         });
     }
     connect(m_audio, &AudioService::stateChanged, this, &Shell::showTransportState);
-    connect(m_audio, &AudioService::slotChanged, m_session, &RoutineSession::setPlayingSlot);
+    connect(m_audio, &AudioService::slotChanged, m_session, &RoutineSession::setPlayingMeasure);
     connect(m_audio, &AudioService::positionChanged, this, [this](std::int64_t ticks) {
         const std::int64_t length = m_audio->lengthTicks();
         const bool show = length > 0 && m_audio->isPlaying();
@@ -461,7 +461,9 @@ void Shell::wireActions()
     });
     connect(m_scoreView, &ScoreView::seekRequested, m_audio, &AudioService::seekToTick);
     connect(m_instrument, &InstrumentPanel::noteClicked, m_audio, &AudioService::clickNote);
-    connect(m_timeline, &TimelineView::seekRequested, m_audio, &AudioService::seekToSlot);
+    connect(m_timeline, &TimelineView::seekRequested, this, [this](int slot) {
+        m_audio->seekToSlot(m_session->measureOfSlot(slot)); // the engine seeks by measure
+    });
     wireRoutineActions();
     wireRoutineNavigation();
     wireViewActions();

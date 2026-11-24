@@ -103,7 +103,57 @@ bool RoutineSession::hasSolo() const
 std::uint64_t RoutineSession::audibleMask() const
 {
     const std::uint32_t audible = hasSolo() ? m_soloMask : ~m_muteMask;
-    return static_cast<std::uint64_t>(audible);
+    std::uint64_t mask = 0;
+    std::size_t measure = 0;
+    const std::vector<std::size_t> counts = measureCounts();
+    for (std::size_t slot = 0; slot < counts.size(); ++slot) {
+        const std::uint64_t on = (audible & bit(static_cast<int>(slot))) != 0U ? 1 : 0;
+        const std::size_t end = std::min<std::size_t>(measure + counts[slot], 64);
+        for (; measure < end; ++measure) {
+            mask |= on << measure;
+        }
+    }
+    return mask;
+}
+
+/// Measures each slot takes in the playable score: one, or the length of a scale run (sequencer.h).
+std::vector<std::size_t> RoutineSession::measureCounts() const
+{
+    std::vector<std::size_t> counts;
+    counts.reserve(m_slots.size());
+    for (const Slot &slot : m_slots) {
+        counts.push_back(slot.isScaleRun ? routine::scaleRunMeasures(playedVoicing(slot), m_state.timeSig).size() : 1);
+    }
+    return counts;
+}
+
+int RoutineSession::measureOfSlot(int slot) const
+{
+    const std::vector<std::size_t> counts = measureCounts();
+    if (slot < 0 || std::cmp_greater_equal(slot, counts.size())) {
+        return -1;
+    }
+    std::size_t measure = 0;
+    for (std::size_t k = 0; std::cmp_less(k, slot); ++k) {
+        measure += counts[k];
+    }
+    return static_cast<int>(measure);
+}
+
+int RoutineSession::slotOfMeasure(int measure) const
+{
+    if (measure < 0) {
+        return -1;
+    }
+    std::size_t first = 0;
+    const std::vector<std::size_t> counts = measureCounts();
+    for (std::size_t slot = 0; slot < counts.size(); ++slot) {
+        if (std::cmp_less(measure, first + counts[slot])) {
+            return static_cast<int>(slot);
+        }
+        first += counts[slot];
+    }
+    return -1;
 }
 
 routine::PlaybackStyle RoutineSession::playbackStyle() const
@@ -266,6 +316,11 @@ void RoutineSession::setPlayingSlot(int slot)
     }
     m_playing = slot;
     emit playingSlotChanged(slot);
+}
+
+void RoutineSession::setPlayingMeasure(int measure)
+{
+    setPlayingSlot(slotOfMeasure(measure));
 }
 
 void RoutineSession::toggleMute(int slot)

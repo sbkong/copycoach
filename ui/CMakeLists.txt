@@ -71,6 +71,8 @@ set(CC_UI_SOURCES
     audio/audioservice.h
     audio/audioservice.cpp
     audio/audioservice_copy.cpp
+    audio/devicewatcher.h
+    audio/devicewatcher.cpp
     jobs/jobservice.h
     jobs/jobservice.cpp
     shell/jobschip.h
@@ -150,4 +152,7 @@ qt_add_resources(cc_ui "icons" PREFIX "/icons/lucide" BASE "icons/lucide" FILES 
 target_include_directories(cc_ui PUBLIC ${CMAKE_SOURCE_DIR})
 target_compile_definitions(cc_ui PUBLIC QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII)
 target_link_libraries(cc_ui PUBLIC cc_core cc_generated Qt6::Widgets Qt6::Svg Qt6::Network Qt6::PrintSupport PRIVATE cc_verovio)
+if(WIN32)
+    target_link_libraries(cc_ui PRIVATE ole32) # DeviceWatcher: CoCreateInstance
+endif()
 cc_lint_sources(${CC_UI_SOURCES})

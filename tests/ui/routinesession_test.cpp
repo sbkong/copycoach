@@ -179,6 +179,28 @@ TEST_CASE("routine session: modules 01 and 03 build their slotList; options rese
     REQUIRE(session.slotList().size() == 8);
 }
 
+TEST_CASE("routine session: a scale run spans several measures that all show, mute and seek as its one slot")
+{
+    RoutineSession session = makeSession();
+    session.setModule("01");
+    const model::Score score = session.buildScore();
+    const auto last = static_cast<int>(score.measures.size()) - 1;
+    REQUIRE(last > 0);
+    REQUIRE(session.measureOfSlot(0) == 0);
+    REQUIRE(session.slotOfMeasure(last) == 0);
+    REQUIRE(session.slotOfMeasure(last + 1) == -1);
+    session.setPlayingMeasure(last); // the engine reports measures; the dots stayed on slot 0 only for measure 0
+    REQUIRE(session.playingSlot() == 0);
+    session.setPlayingMeasure(-1);
+    REQUIRE(session.playingSlot() == -1);
+    session.toggleMute(0);
+    const std::uint64_t runBits = (std::uint64_t{1} << score.measures.size()) - 1;
+    REQUIRE((session.audibleMask() & runBits) == 0); // every measure of the run goes quiet
+    session.setModule("02"); // one measure per slot again
+    REQUIRE(session.measureOfSlot(3) == 3);
+    REQUIRE(session.slotOfMeasure(7) == 7);
+}
+
 TEST_CASE("routine session: selection, mute / solo masks and the playable score")
 {
     RoutineSession session = makeSession();
@@ -189,7 +211,7 @@ TEST_CASE("routine session: selection, mute / solo masks and the playable score"
     REQUIRE(session.selectedSlot() == 3);
     REQUIRE(selected.count() == 1);
 
-    REQUIRE(session.audibleMask() == 0xFFFFFFFFULL);
+    REQUIRE(session.audibleMask() == 0xFFULL); // a bit per measure: eight one-measure slots
     session.toggleMute(1);
     REQUIRE((session.audibleMask() & 0x2ULL) == 0);
     session.toggleSolo(6);

@@ -38,8 +38,12 @@ public:
     [[nodiscard]] bool isMuted(int slot) const;
     [[nodiscard]] bool isSoloed(int slot) const;
     [[nodiscard]] bool hasSolo() const;
-    /// Bit per slot that should sound (solo wins over mute), for the engine's SetSlotMask.
+    /// Bit per measure of the playable score that should sound (solo wins over mute), for the engine's
+    /// SetSlotMask: the engine masks by measure (sequence.h), and a scale run spans several.
     [[nodiscard]] std::uint64_t audibleMask() const;
+    /// Where slot k starts in the playable score, and which slot a measure belongs to (-1 when out of range).
+    [[nodiscard]] int measureOfSlot(int slot) const;
+    [[nodiscard]] int slotOfMeasure(int measure) const;
     [[nodiscard]] routine::PlaybackStyle playbackStyle() const;
 
     /// The playable score for the current slotList (one measure per slot, scale runs expanded).
@@ -56,7 +60,8 @@ public:
     void setRootDisplay(RootDisplay display);
     [[nodiscard]] RootDisplay rootDisplay() const;
     void setSelectedSlot(int slot);
-    void setPlayingSlot(int slot); // from the engine's SlotChanged, -1 when stopped
+    void setPlayingSlot(int slot); // -1 when stopped
+    void setPlayingMeasure(int measure); // from the engine's SlotChanged, which counts measures
     void toggleMute(int slot);
     void toggleSolo(int slot);
     void muteAll();
@@ -74,6 +79,7 @@ private:
     void rebuild();
     void applyModeDefaults();
     [[nodiscard]] routine::Voicing playedVoicing(const Slot &slot) const;
+    [[nodiscard]] std::vector<std::size_t> measureCounts() const;
 
     routine::RoutineDefinition m_definition;
     routine::RoutineState m_state;
