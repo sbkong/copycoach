@@ -11,7 +11,8 @@ Graph: the model without its STFT (ZFTurbo/MSS_ONNX_TensorRT models_without_stft
 input `spec [1, T, 4100]` = the complex STFT (n_fft 2048, hop 512, periodic Hann, centred with reflect padding)
 of one 588800-sample chunk (13.35 s, T = 1151 frames), last axis ordered (bin, channel, re/im); output
 `masks [1, 6, 2050, T, 2]` = complex masks per stem (bass, drums, other, vocals, guitar, piano) over the
-(bin, channel) axis. The host multiplies, inverts the STFT and overlap-adds chunks the way MSST's demix does
+(bin, channel) axis. Attention is ORT's fused `com.microsoft.MultiHeadAttention` node (flash attention on
+the WebGPU provider; as plain matmuls a 6-minute song took 16 minutes, 2026-11-17). The host multiplies, inverts the STFT and overlap-adds chunks the way MSST's demix does
 (step chunk/2, linear fades of chunk/10). T is fixed: the rotary embedding bakes the sequence length in.
 
     D:\\cc_venv\\Scripts\\python.exe tools\\models\\export_bs_roformer.py           # -> %APPDATA%\\CopyCoach\\CopyCoach\\models\\bs_roformer\\
@@ -84,31 +85,51 @@ def fetch_all() -> dict:
     return hashes
 
 
-ATTENTION_BYTES = 512 << 20  # a WebGPU storage buffer is at most 2 GB; the full time-attention map is 2.6 GB
+ATTENTION_OP = "com.microsoft::MultiHeadAttention"
 
 
-def chunk_attention(attend_class) -> None:
-    """The time transformer attends over 1151 frames for 62 bands x 8 heads at once: its score map
-    (62 x 8 x 1151 x 1151 floats, 2.6 GB) is too large for one WebGPU buffer, and ORT's provider then
-    returns garbage without an error (seen 2026-11-17). The export computes attention in batch pieces
-    whose maps stay under ATTENTION_BYTES; the numbers are identical, only the graph is sliced."""
+def fuse_attention(attend_class) -> None:
+    """Every attention leaves the graph as one ORT `MultiHeadAttention` node instead of matmul + softmax +
+    matmul. ORT's WebGPU provider runs that node as a flash-attention kernel that never materialises the
+    score map; as plain matmuls the time transformer's map (62 bands x 8 heads x 1151 x 1151 floats, 2.6 GB)
+    had to be sliced under the 2 GB buffer limit and a 6-minute song took 16 minutes (2026-11-17). The
+    numbers are the same attention (scale 1/sqrt(d), no mask); only the trace changes."""
     import torch  # noqa: E402
+    from torch.onnx import register_custom_op_symbolic, symbolic_helper  # noqa: E402
 
-    original = attend_class.forward
+    def reference(q, k, v, heads):  # the trace reference: q k v as [b, n, h*d]
+        def split(t):
+            b, n, hd = t.shape
+            return t.reshape(b, n, heads, hd // heads).transpose(1, 2)
+
+        out = torch.nn.functional.scaled_dot_product_attention(split(q), split(k), split(v))
+        return out.transpose(1, 2).reshape(q.shape)
+
+    library = torch.library.Library("copycoach", "DEF")  # a custom op keeps the int argument traceable
+    library.define("attention(Tensor q, Tensor k, Tensor v, int heads) -> Tensor")
+    library.impl("attention", reference, "CompositeExplicitAutograd")
+    fuse_attention.library = library
+
+    @symbolic_helper.parse_args("v", "v", "v", "i")
+    def symbolic(g, q, k, v, heads):
+        return g.op(ATTENTION_OP, q, k, v, num_heads_i=heads)
+
+    register_custom_op_symbolic("copycoach::attention", symbolic, 9)
 
     def forward(self, q, k, v):
-        batch, heads, n, _ = q.shape
-        per_item = heads * n * n * 4
-        step = max(1, min(batch, ATTENTION_BYTES // per_item))
-        if step >= batch:
-            return original(self, q, k, v)
-        return torch.cat([original(self, q[i:i + step], k[i:i + step], v[i:i + step]) for i in range(0, batch, step)], 0)
+        b, h, n, d = q.shape
+
+        def flat(t):
+            return t.transpose(1, 2).reshape(b, n, h * d)
+
+        out = torch.ops.copycoach.attention(flat(q), flat(k), flat(v), h)
+        return out.reshape(b, n, h, d).transpose(1, 2)
 
     attend_class.forward = forward
 
 
 def load_model():
-    """The no-STFT model with the checkpoint's weights, attention as plain matmuls (flash_attn off)."""
+    """The no-STFT model with the checkpoint's weights, attention as ORT's fused node (flash_attn off)."""
     import torch  # noqa: E402
     import yaml  # noqa: E402
 
@@ -125,7 +146,7 @@ def load_model():
     from models.bs_roformer.bs_roformer_no_stft import BSRoformer  # noqa: E402
     from models.bs_roformer.attend import Attend  # noqa: E402
 
-    chunk_attention(Attend)
+    fuse_attention(Attend)
 
     with open(DOWNLOADS / "BS-Rofo-SW-Fixed.yaml", encoding="utf-8") as f:
         config = yaml.load(f, Loader=yaml.FullLoader)
@@ -241,7 +262,7 @@ def trace(target: Path) -> None:
     with torch.no_grad():
         np.save(target.with_suffix(".trace-reference.npy"), model(spec).numpy())
     torch.onnx.export(model, spec, str(target), opset_version=17, input_names=["spec"], output_names=["masks"],
-                      dynamo=False, do_constant_folding=True)
+                      dynamo=False, do_constant_folding=True, custom_opsets={"com.microsoft": 1})
 
 
 def positive_axes(model) -> int:
@@ -255,6 +276,9 @@ def positive_axes(model) -> int:
         ranks[info.name] = len(info.type.tensor_type.shape.dim)
     for init in model.graph.initializer:
         ranks[init.name] = len(init.dims)
+    for node in model.graph.node:  # shape inference does not know the contrib op: output = query's shape
+        if node.op_type == "MultiHeadAttention" and node.input[0] in ranks:
+            ranks[node.output[0]] = ranks[node.input[0]]
     changed = 0
     for node in model.graph.node:
         rank = ranks.get(node.input[0]) if node.input else None
@@ -352,7 +376,7 @@ def main() -> None:
         "license": "weights: provenance unknown, no license (MSST issue #248); never distributed by the app. Model code MIT (ZFTurbo).",
         "exported": date.today().isoformat(),
         "model": "BS-RoFormer-SW 6 stems", "stems": STEMS, "chunk": CHUNK, "frames": FRAMES, "n_fft": N_FFT, "hop": HOP,
-        "sample_rate": SAMPLE_RATE, "opset": 17, "fan_limit": FAN_LIMIT, "attention_bytes": ATTENTION_BYTES, "ort_vs_torch_max_abs": parity, "fixture_sum_residual": residual,
+        "sample_rate": SAMPLE_RATE, "opset": 17, "fan_limit": FAN_LIMIT, "attention": ATTENTION_OP, "ort_vs_torch_max_abs": parity, "fixture_sum_residual": residual,
         "inputs": hashes,
         "files": {FILE_NAME: {"size": target.stat().st_size, "sha256": sha256(target)}},
     }

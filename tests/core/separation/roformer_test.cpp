@@ -10,6 +10,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -154,4 +155,27 @@ TEST_CASE("roformer: a local research model separates the fixture mix like the P
     }
     INFO("WebGPU vs CPU max difference " << gpuWorst << ", WebGPU peak " << gpuPeak);
     CHECK(gpuWorst < 1e-2F);
+}
+
+TEST_CASE("roformer: a local research model's chunk rate on the default accelerator")
+{
+    if (!std::filesystem::exists(s_dir / roformerFileName)) {
+        SKIP("bs_roformer.onnx not present (provenance unknown, never downloaded by the app)");
+    }
+    constexpr std::size_t seconds = 30; // several chunks, so the rate shows past the session load
+    std::vector<float> mix(seconds * 44100 * stemChannels);
+    for (std::size_t i = 0; i < mix.size(); ++i) {
+        const std::size_t frame = i / stemChannels;
+        const double t = static_cast<double>(frame) / 44100.0;
+        mix[i] = static_cast<float>((0.4 * std::sin(2.0 * std::numbers::pi * 110.0 * t))
+                                    + (0.2 * std::sin(2.0 * std::numbers::pi * 1234.5 * t)));
+    }
+    const auto start = std::chrono::steady_clock::now();
+    const auto stems = separateFixture(mix, predict::Accelerator::Auto);
+    const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    const bool cpu = predict::lastProvider() == predict::Provider::Cpu;
+    WARN("BS-RoFormer on " << (cpu ? "CPU" : "WebGPU") << ": " << seconds << " s of audio in " << elapsed
+                           << " s including the session load (" << elapsed / static_cast<double>(seconds)
+                           << " x realtime)");
+    CHECK(stems[0].size() == mix.size());
 }
