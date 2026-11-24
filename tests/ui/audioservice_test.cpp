@@ -194,27 +194,6 @@ TEST_CASE("audio service copy: speed and pitch clamp to the worker range and rou
     audio.stop();
 }
 
-TEST_CASE("audio service: a default-output change reopens the device once it settles, never for a named device")
-{
-    Fixture f;
-    f.settings.setValue(setting::Key::AudioOutputDevice, nlohmann::json(""));
-    AudioService audio(f.paths, f.settings);
-    int reopened = 0;
-    QObject::connect(&audio, &AudioService::deviceChanged, [&reopened](const QString &) {
-        ++reopened;
-    });
-    audio.defaultOutputChanged();
-    audio.defaultOutputChanged(); // a headset connecting flips the default a few times
-    QTest::qWait(300);
-    REQUIRE(reopened == 0); // still settling
-    QTest::qWait(900);
-    REQUIRE(reopened == 1);
-    f.settings.setValue(setting::Key::AudioOutputDevice, nlohmann::json("Some Interface"));
-    audio.defaultOutputChanged();
-    QTest::qWait(1200);
-    REQUIRE(reopened == 1);
-}
-
 TEST_CASE("audio service copy: the end of the recording stops and reports, a device reopen keeps the sources")
 {
     Fixture f;

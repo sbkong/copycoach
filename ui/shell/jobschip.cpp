@@ -68,9 +68,14 @@ QString JobsChip::text() const
 void JobsChip::refresh()
 {
     const JobService::JobView *job = m_jobs->current();
+    // The chip never hides itself: QStatusBar hides its normal widgets while a temporary message shows and
+    // brings them back after, and a widget that calls show() meanwhile lands on top of the text (seen
+    // 2026-11-24). Idle = empty, zero width.
     if (job == nullptr) {
         m_tick->stop();
-        hide();
+        m_label->clear();
+        m_label->hide();
+        m_cancel->hide();
         return;
     }
     QString text = describe(*job);
@@ -83,7 +88,8 @@ void JobsChip::refresh()
     if (!m_tick->isActive()) {
         m_tick->start();
     }
-    show();
+    m_label->show();
+    m_cancel->show();
 }
 
 QString JobsChip::describe(const JobService::JobView &job)

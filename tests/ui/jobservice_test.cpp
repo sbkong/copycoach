@@ -70,11 +70,11 @@ bool waitUntil(const std::function<bool()> &condition, int timeoutMs = 3000)
 
 } // namespace
 
-TEST_CASE("jobservice: the chip shows the running job with its percent and hides when it is done")
+TEST_CASE("jobservice: the chip shows the running job with its percent and empties when it is done")
 {
     Fixture f;
     const JobsChip chip(f.theme, f.jobs);
-    REQUIRE(chip.isHidden());
+    REQUIRE(chip.text().isEmpty()); // idle = empty, never hidden (the status bar hides it around messages)
     std::atomic<bool> release = false;
     const jobs::JobId id = f.jobs.enqueue(jobs::JobKind::StemSeparation, holdAt(0.5, release));
     REQUIRE(waitUntil([&] {
@@ -82,7 +82,6 @@ TEST_CASE("jobservice: the chip shows the running job with its percent and hides
     }));
     REQUIRE(f.jobs.current()->id == id);
     REQUIRE(f.jobs.current()->state == jobs::JobState::Running);
-    REQUIRE_FALSE(chip.isHidden());
     REQUIRE(chip.text().startsWith(QStringLiteral("스템 분리 50 %")));
 
     release = true;
@@ -91,7 +90,7 @@ TEST_CASE("jobservice: the chip shows the running job with its percent and hides
     }));
     REQUIRE(f.finishedCount == 1);
     REQUIRE_FALSE(f.lastError);
-    REQUIRE(chip.isHidden());
+    REQUIRE(chip.text().isEmpty());
 }
 
 TEST_CASE("jobservice: cancel disables the button, says so, and the job finishes as cancelled")

@@ -9,6 +9,7 @@
 #include <QPainterPath>
 #include <QStyleOption>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 
@@ -30,6 +31,8 @@ constexpr int normalDotPx = 24; // ia.md section 2: dot sizes 24 / 44, labels 12
 constexpr int largeDotPx = 44;
 constexpr int normalLabelPx = 12;
 constexpr int largeLabelPx = 18;
+constexpr qreal maxGapPerDot = 2.2; // strings at most this many dot diameters apart (user 2026-11-24: a taller
+                                    // panel spread them until the form was hard to read); the rest is centred
 constexpr qreal lightnessForDarkInk = 0.6;
 
 /// Label ink for a dot: dark text on light fills, light text on dark ones (token fretboard-dot-label-color is
@@ -106,8 +109,10 @@ FretboardView::Geometry FretboardView::geometry() const
     const qreal left = edge + 24.0; // room for string names
     const qreal top = edge + 28.0; // room for the caption and fret numbers
     const qreal fretWidth = (width() - left - edge) / fretCount;
-    const qreal stringGap = (height() - top - edge) / std::max(1, m_strings - 1);
-    return Geometry{left, top, fretWidth, stringGap};
+    const qreal room = height() - top - edge;
+    const qreal stringGap = std::min(room / std::max(1, m_strings - 1), maxGapPerDot * 2.0 * dotRadius());
+    const qreal boardTop = top + ((room - (stringGap * (m_strings - 1))) / 2.0);
+    return Geometry{left, boardTop, fretWidth, stringGap};
 }
 
 void FretboardView::paintEvent(QPaintEvent * /*event*/)

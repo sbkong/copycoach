@@ -43,6 +43,8 @@
 #include <QStyleHints>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace cc::ui
 {
 
@@ -350,9 +352,14 @@ bool Shell::isPanelMaximized() const
     return m_maximized;
 }
 
+/// Qt draws the temporary message without clipping, so a long one ran under the permanent labels on the right
+/// (seen 2026-11-24): elide it to the room that is left of them.
 void Shell::showStatus(const QString &message)
 {
-    statusBar()->showMessage(message);
+    const int taken =
+        m_contextLabel->width() + m_autosaveLabel->width() + (4 * m_theme->spacing(theme::Spacing::SurfaceEdge));
+    const int room = std::max(0, statusBar()->width() - taken);
+    statusBar()->showMessage(statusBar()->fontMetrics().elidedText(message, Qt::ElideRight, room));
 }
 
 void Shell::applyTheme()

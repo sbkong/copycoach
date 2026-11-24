@@ -28,7 +28,6 @@ constexpr int pollIntervalMs = 33; // ~30 fps for the playhead (audio-engine.md 
 constexpr int pumpIntervalMs = 16; // silent fallback: keep the transport moving at a plausible rate
 constexpr int clickLengthMs = 200; // audio-engine.md section 8 item 5
 constexpr int testToneMs = 1000;
-constexpr int deviceSettleMs = 700; // Bluetooth connects change the default a few times within this
 constexpr int testToneNote = theory::a4;
 constexpr float clickVelocity = 0.8F;
 constexpr int sampleRateDefault = 48000;
@@ -62,9 +61,6 @@ AudioService::AudioService(AppPaths paths, Settings &settings, QObject *parent)
     openDevice();
     connect(&m_pollTimer, &QTimer::timeout, this, &AudioService::poll);
     m_pollTimer.start(pollIntervalMs);
-    m_deviceFollow.setSingleShot(true);
-    connect(&m_deviceWatcher, &DeviceWatcher::defaultOutputChanged, this, &AudioService::defaultOutputChanged);
-    connect(&m_deviceFollow, &QTimer::timeout, this, &AudioService::reopenForDefaultDevice);
     m_clickOff.setSingleShot(true);
     connect(&m_clickOff, &QTimer::timeout, this, [this] {
         if (m_clickNote >= 0) {
@@ -255,22 +251,6 @@ Result<void> AudioService::reopenDevice()
     emit deviceChanged(m_deviceDescription);
     emit stateChanged(m_lastState);
     return opened;
-}
-
-void AudioService::defaultOutputChanged()
-{
-    if (!m_settings->stringValue(setting::Key::AudioOutputDevice).isEmpty()) {
-        return;
-    }
-    m_deviceFollow.start(deviceSettleMs);
-}
-
-/// PortAudio pins the device at open, so the stream would stay on the old one (silent once a headset took over).
-void AudioService::reopenForDefaultDevice()
-{
-    if (const Result<void> r = reopenDevice(); !r) {
-        qCWarning(logAudio) << "default output changed, reopen failed:" << QString::fromStdString(r.error().detail);
-    }
 }
 
 std::vector<audio::DeviceInfo> AudioService::devices()

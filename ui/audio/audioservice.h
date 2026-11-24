@@ -12,7 +12,6 @@
 #include "core/model/timemap.h"
 #include "core/theory/constants.h"
 #include "generated/settingkeys.h"
-#include "ui/audio/devicewatcher.h"
 #include "ui/shell/apppaths.h"
 
 #include <QObject>
@@ -27,8 +26,7 @@
 // GUI-side owner of the audio engine (audio-engine.md section 4): opens the device, loads sounds, turns routine
 // scores into note sequences, posts commands, and polls the snapshot / events on a timer. Falls back to a
 // silent, timer-driven NullBackend when no device opens, so the UI keeps working (and the RDP session too).
-// Device settings apply through reopenDevice(): the engine and synth are rebuilt at the new sample rate; the
-// system's default output changing (a headset connecting) reopens the same way when the output is on "default".
+// Device settings apply through reopenDevice(): the engine and synth are rebuilt at the new sample rate.
 // Copy workspace (audio-engine.md section 15, audioservice_copy.cpp): the render worker streams the recording
 // into the engine's chunk ring, the timing map turns its frames into ticks; the routine API is unchanged.
 namespace cc::ui
@@ -59,9 +57,6 @@ public:
     /// Closes the stream, rebuilds the engine at the configured sample rate and reopens from the settings.
     [[nodiscard]] Result<void> reopenDevice();
     [[nodiscard]] Result<void> showAsioControlPanel(const QString &driverName, std::uintptr_t window);
-    /// The system's default output changed: with the output setting on "default", the device is reopened once
-    /// the change settles (devices flap while a headset connects). A named device is the user's choice: no-op.
-    void defaultOutputChanged();
     /// Reloads guitar / piano presets and the metronome set from the practice settings.
     void applySoundSettings();
     /// One second of the piano sound, for the "test tone" button.
@@ -132,7 +127,6 @@ private:
     [[nodiscard]] Result<void> openPortAudio(const audio::DeviceConfig &config);
     void openNullFallback(audio::DeviceConfig config);
     void openDevice();
-    void reopenForDefaultDevice();
     void loadCatalog();
     void loadPreset(setting::Key key, int channel);
     void loadMetronomeSet();
@@ -177,8 +171,6 @@ private:
     QTimer m_pollTimer;
     QTimer m_pumpTimer; // only with the NullBackend fallback
     QTimer m_clickOff;
-    DeviceWatcher m_deviceWatcher;
-    QTimer m_deviceFollow; // the settle delay after a default-device change
     int m_clickNote = -1;
     int m_clickChannel = audio::guitarChannel;
     int m_channel = audio::guitarChannel;
