@@ -3,14 +3,17 @@
 #include "ui/routine/navigatorpanel.h"
 
 #include "core/theory/weekdayplan.h"
+#include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/theme/theme.h"
 
 #include <QDate>
 #include <QFormLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QStandardItemModel>
+#include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -55,19 +58,24 @@ NavigatorPanel::NavigatorPanel(const Theme &theme,
     , m_model(new QStandardItemModel(this))
     , m_tree(new QTreeView(this))
     , m_today(new QLabel(this))
+    , m_help(new QLabel(this))
     , m_timer(&timer)
 {
     auto *layout = new QVBoxLayout(this);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     layout->setContentsMargins(edge, edge, edge, edge);
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
-    layout->addWidget(groupLabel(tr("모듈"), theme, this));
+    layout->addLayout(moduleTitleRow());
     m_tree->setModel(m_model);
     m_tree->setHeaderHidden(true);
     m_tree->setRootIsDecorated(false);
     m_tree->setItemsExpandable(false);
     m_tree->setAccessibleName(tr("루틴 모듈"));
     layout->addWidget(m_tree, 1);
+    m_help->setWordWrap(true); // one line on the selected mode (user 2026-11-27)
+    m_help->setFont(theme.font(theme::TypeStyle::Caption));
+    m_help->setAccessibleName(tr("모드 설명"));
+    layout->addWidget(m_help);
     layout->addWidget(groupLabel(tr("오늘 루틴"), theme, this));
     m_today->setWordWrap(true);
     layout->addWidget(m_today);
@@ -88,6 +96,20 @@ NavigatorPanel::NavigatorPanel(const Theme &theme,
         }
     });
     connect(m_session, &RoutineSession::slotsChanged, this, &NavigatorPanel::syncSelection);
+}
+
+/// "모듈" with a "?" whose balloon lists every module's line (user 2026-11-27).
+QHBoxLayout *NavigatorPanel::moduleTitleRow()
+{
+    auto *row = new QHBoxLayout();
+    row->addWidget(groupLabel(tr("모듈"), *m_theme, this));
+    QString all;
+    for (const routine::ModuleDefinition &module : m_session->definition().modules) {
+        all += fromStd(module.id) + QLatin1Char(' ') + moduleHelp(module.id) + QLatin1Char('\n');
+    }
+    row->addWidget(helpButton(tr("모듈"), all.trimmed(), this));
+    row->addStretch();
+    return row;
 }
 
 void NavigatorPanel::fillTree()
@@ -146,6 +168,8 @@ void NavigatorPanel::syncSelection()
         const QSignalBlocker blocker(m_tree->selectionModel());
         m_tree->setCurrentIndex(item->index());
     }
+    const QString line = modeHelp(m_session->state().modeId);
+    m_help->setText(line.isEmpty() ? moduleHelp(m_session->state().moduleId) : line);
 }
 
 /// "진행": one row per module, mm:ss practised this session against the segment length, a check when done.

@@ -96,7 +96,8 @@ constexpr std::array viewMenu{Id::WorkspaceRoutine,
                               separator,
                               Id::AppCommandPalette};
 constexpr std::array playMenu{Id::TransportPlayPause,
-                              Id::TransportGoToStart,
+                              Id::TransportPlayFromStart,
+                              Id::TransportStop,
                               Id::TransportLoop,
                               Id::TransportCountIn,
                               Id::TransportMetronome,
@@ -153,15 +154,17 @@ constexpr std::array checkableActions{Id::TransportLoop,
                                       Id::WorkspaceRoutine,
                                       Id::WorkspaceCopy};
 
-constexpr std::array toolbarTransport{Id::TransportGoToStart,
+constexpr std::array toolbarTransport{Id::TransportPlayFromStart,
                                       Id::TransportPlayPause,
+                                      Id::TransportStop,
                                       Id::TransportLoop,
                                       Id::TransportCountIn,
                                       Id::TransportMetronome,
                                       Id::TransportRecord};
 
-constexpr std::array<std::pair<Id, const char *>, 10> toolbarIcons{{
-    {Id::TransportGoToStart, "skip-back"},
+constexpr std::array<std::pair<Id, const char *>, 11> toolbarIcons{{
+    {Id::TransportPlayFromStart, "skip-back"},
+    {Id::TransportStop, "square"},
     {Id::TransportPlayPause, "play"},
     {Id::TransportLoop, "repeat"},
     {Id::TransportCountIn, "list-ordered"},
@@ -239,8 +242,9 @@ constexpr std::array notYetImplemented{
     Id::EditorArtWahClose,
 };
 
-constexpr std::array<std::pair<Id, const char *>, 9> toolbarShortLabels{{
-    {Id::TransportGoToStart, "처음으로"},
+constexpr std::array<std::pair<Id, const char *>, 10> toolbarShortLabels{{
+    {Id::TransportPlayFromStart, "처음부터"},
+    {Id::TransportStop, "정지"},
     {Id::TransportPlayPause, "재생"},
     {Id::TransportLoop, "루프"},
     {Id::TransportCountIn, "카운트인"},
@@ -437,7 +441,8 @@ void Shell::wireActions()
     connect(m_actions->action(Id::TransportPlayPause), &QAction::triggered, this, [this, countIn] {
         m_audio->togglePlay(countIn());
     });
-    connect(m_actions->action(Id::TransportGoToStart), &QAction::triggered, this, &Shell::goToStart);
+    connect(m_actions->action(Id::TransportPlayFromStart), &QAction::triggered, this, &Shell::playFromStart);
+    connect(m_actions->action(Id::TransportStop), &QAction::triggered, this, &Shell::goToStart);
     connect(m_actions->action(Id::TransportLoop), &QAction::toggled, m_audio, &AudioService::setLoopEnabled);
     connect(m_actions->action(Id::TransportMetronome), &QAction::toggled, m_audio, &AudioService::setMetronomeEnabled);
     connect(m_actions->action(Id::TransportPanic), &QAction::triggered, m_audio, &AudioService::panic);
@@ -551,7 +556,7 @@ void Shell::importScore(const std::filesystem::path &file)
                    .arg(imported->warnings.size()));
 }
 
-/// "처음으로" (user 2026-11-27, was "play from the start"): stop and put the playhead at the first bar.
+/// The stop button (user 2026-11-27): stop and put the playhead at the first bar.
 void Shell::goToStart()
 {
     m_audio->stop();
@@ -561,11 +566,19 @@ void Shell::goToStart()
     }
 }
 
+/// Ctrl+Space: from the first bar, with the count-in if it is on.
+void Shell::playFromStart()
+{
+    goToStart();
+    m_audio->play(m_actions->action(Id::TransportCountIn)->isChecked());
+}
+
 void Shell::showTransportState(audio::EngineState state)
 {
     const bool playing = state == audio::EngineState::Playing || state == audio::EngineState::CountIn;
     QAction *play = m_actions->action(Id::TransportPlayPause);
     play->setIcon(m_icons->icon(playing ? QStringLiteral("pause") : QStringLiteral("play")));
+    play->setIconText(playing ? tr("일시정지") : tr("재생")); // the toolbar word follows the state (user 2026-11-27)
     m_contextLabel->setText(playing ? tr("재생 중 · %1 BPM").arg(m_tempo->value()) : QString());
 }
 

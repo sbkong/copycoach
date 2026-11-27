@@ -109,6 +109,8 @@ set(CC_UI_SOURCES
     routine/navigatorpanel.cpp
     routine/inspectorpanel.h
     routine/inspectorpanel.cpp
+    routine/routinehelp.h
+    routine/routinehelp.cpp
     routine/statsmodel.h
     routine/statsmodel.cpp
     routine/statspanel.h

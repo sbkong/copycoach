@@ -46,6 +46,7 @@ private:
     void syncKeys();
     Segment addSegment(QVBoxLayout *into,
                        const QString &title,
+                       const QString &help,
                        const std::vector<std::string> &values,
                        const std::vector<QString> &labels);
 

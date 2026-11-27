@@ -3,6 +3,7 @@
 #include "ui/routine/inspectorpanel.h"
 
 #include "core/theory/pitch.h"
+#include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
@@ -49,20 +50,21 @@ QToolButton *segmentButton(const QString &label, QWidget *parent)
     return button;
 }
 
-/// Option value labels: the data file keeps machine values; the inspector shows them as written in the spec.
+/// Option value labels: the data file keeps machine values; the inspector shows short Korean words (user
+/// 2026-11-27: the English ones ran past the dock's edge). The title row carries the long name.
 QString optionLabel(const std::string &name, const std::string &value)
 {
     static const std::map<std::string, QString> labels{
-        {"circle5", QStringLiteral("Circle of 5ths")},
-        {"scale", QStringLiteral("Scale Order")},
+        {"circle5", QStringLiteral("5도권")},
+        {"scale", QStringLiteral("스케일")},
         {"off", QStringLiteral("끔")},
         {"on", QStringLiteral("켬")},
         {"diatonic", QStringLiteral("다이어토닉")},
         {"chromatic", QStringLiteral("크로매틱")},
         {"auto", QStringLiteral("자동")},
         {"root", QStringLiteral("기본")},
-        {"1st", QStringLiteral("1전위")},
-        {"2nd", QStringLiteral("2전위")},
+        {"1st", QStringLiteral("1")},
+        {"2nd", QStringLiteral("2")},
         {"up", QStringLiteral("↑")},
         {"down", QStringLiteral("↓")},
     };
@@ -70,22 +72,22 @@ QString optionLabel(const std::string &name, const std::string &value)
     if (it != labels.end()) {
         return it->second;
     }
-    if (name == "mode") {
-        return QStringLiteral("선법 ") + QString::fromStdString(value);
+    if (name == "cycle") {
+        return QString::fromStdString(value).replace(QLatin1Char('-'), QStringLiteral("·"));
     }
-    return QString::fromStdString(value);
+    return QString::fromStdString(value); // mode 1..7, strings 123.., root_on 5A/6E
 }
 
 QString optionTitle(const std::string &name)
 {
     static const std::map<std::string, QString> titles{
         {"order", QStringLiteral("순서")},
-        {"upper", QStringLiteral("Upper Structure")},
-        {"root_on", QStringLiteral("Root On")},
+        {"upper", QStringLiteral("어퍼 스트럭처")},
+        {"root_on", QStringLiteral("루트 줄")},
         {"mode", QStringLiteral("선법")},
-        {"strings", QStringLiteral("Strings")},
-        {"inversion", QStringLiteral("Inversion")},
-        {"cycle", QStringLiteral("Cycle")},
+        {"strings", QStringLiteral("줄")},
+        {"inversion", QStringLiteral("전위")},
+        {"cycle", QStringLiteral("사이클")},
         {"direction", QStringLiteral("방향")},
     };
     const auto it = titles.find(name);
@@ -123,15 +125,24 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     });
 }
 
+/// Title (with its "?" when there is help) on one line, the buttons on the next: a row never runs past the
+/// dock's edge, and the dock scrolls (user 2026-11-27).
 InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
                                                    const QString &title,
+                                                   const QString &help,
                                                    const std::vector<std::string> &values,
                                                    const std::vector<QString> &labels)
 {
     Segment segment;
     segment.values = values;
+    auto *titleRow = new QHBoxLayout();
+    titleRow->addWidget(groupLabel(title, *m_theme, this));
+    if (!help.isEmpty()) {
+        titleRow->addWidget(helpButton(title, help, this));
+    }
+    titleRow->addStretch();
+    into->addLayout(titleRow);
     auto *row = new QHBoxLayout();
-    row->addWidget(groupLabel(title, *m_theme, this));
     for (std::size_t i = 0; i < values.size(); ++i) {
         QToolButton *button = segmentButton(labels[i], this);
         row->addWidget(button);
@@ -157,7 +168,7 @@ void InspectorPanel::buildDisplaySegment(setting::Key key, const QString &title)
         values.push_back(v.get<std::string>());
         texts.push_back(labels.at(values.back()));
     }
-    Segment segment = addSegment(m_layout, title, values, texts);
+    Segment segment = addSegment(m_layout, title, QString(), values, texts);
     for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
         connect(segment.buttons[i], &QToolButton::clicked, this, [this, key, value = values[i]] {
             m_settings->setValue(key, nlohmann::json(value));
@@ -201,7 +212,7 @@ void InspectorPanel::clearOptionGroups()
 {
     QLayout *host = m_optionsHost->layout();
     while (QLayoutItem *item = host->takeAt(0)) {
-        if (QLayout *row = item->layout()) {
+        if (QLayout *row = item->layout()) { // a title row or a button row
             clearRow(row);
         }
         delete item;
@@ -230,7 +241,7 @@ void InspectorPanel::addOptionSegment(const std::string &name, const std::vector
     for (const std::string &value : values) {
         labels.push_back(optionLabel(name, value));
     }
-    Segment segment = addSegment(host, optionTitle(name), values, labels);
+    Segment segment = addSegment(host, optionTitle(name), optionHelp(name), values, labels);
     for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
         connect(segment.buttons[i], &QToolButton::clicked, this, [this, option = name, value = values[i]] {
             m_session->setOption(option, value);

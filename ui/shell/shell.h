@@ -299,6 +299,7 @@ private:
     void reloadThemeFromSettings();
     void maximizePanel();
     void goToStart();
+    void playFromStart();
     void restorePanel();
     void saveLayout();
     void restoreLayout(workspace::Id id);

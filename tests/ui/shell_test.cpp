@@ -256,9 +256,16 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
     }
     INFO("degree labels on rings at slot 1: " << degreeLabels);
     REQUIRE(degreeLabels >= 0);
+    // the caption names the upper four: drop 2 once the root is hidden (spec 2.4)
+    f.session.setOption("upper", "on");
+    REQUIRE(panel.fretboard()->scene().caption.contains(QStringLiteral("윗 4음 ")));
+    f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("hide"));
+    REQUIRE(panel.fretboard()->scene().caption.contains(QStringLiteral("드랍 2 = ")));
+    f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("show"));
+    f.session.setOption("upper", "off");
 }
 
-TEST_CASE("shell: play starts at the selected chord and go-to-start stops at bar one")
+TEST_CASE("shell: play starts at the selected chord, stop goes to bar one, Ctrl+Space plays from there")
 {
     // User 2026-11-27: play used to resume wherever the engine was; the selected chord is the playhead now.
     Fixture f;
@@ -269,11 +276,21 @@ TEST_CASE("shell: play starts at the selected chord and go-to-start stops at bar
     f.session.setSelectedSlot(3);
     QTest::qWait(60);
     REQUIRE(audio.positionTicks() == 3 * 4 * theory::ticksPerQuarter); // 4/4, one bar per slot
-    f.actions.action(action::Id::TransportGoToStart)->trigger();
+    f.actions.action(action::Id::TransportStop)->trigger();
     QTest::qWait(60);
     REQUIRE_FALSE(audio.isPlaying());
     REQUIRE(audio.positionTicks() == 0);
     REQUIRE(f.session.selectedSlot() == 0);
+    f.session.setSelectedSlot(2);
+    f.actions.action(action::Id::TransportPlayFromStart)->trigger();
+    QTest::qWait(120);
+    REQUIRE(audio.isPlaying());
+    REQUIRE(f.session.selectedSlot() == 0);
+    REQUIRE(f.actions.action(action::Id::TransportPlayPause)->iconText() == QStringLiteral("일시정지"));
+    f.actions.action(action::Id::TransportStop)->trigger();
+    QTest::qWait(120);
+    REQUIRE_FALSE(audio.isPlaying());
+    REQUIRE(f.actions.action(action::Id::TransportPlayPause)->iconText() == QStringLiteral("재생"));
 }
 
 TEST_CASE("shell: workspace switch, panel maximize and routine actions")

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 sbkong
 // RoutineSession: slotList for the three implemented modules, selection, mix masks, score building.
+#include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -47,6 +48,23 @@ TEST_CASE("routine session: module 02 in C gives the eight shell slotList with r
     REQUIRE(session.slotList()[0].notes[3].kind == DotKind::Upper);
     REQUIRE(session.slotList()[0].notes[3].degreeLabel == QStringLiteral("5"));
     REQUIRE(session.slotList()[0].notes[4].degreeLabel == QStringLiteral("9"));
+}
+
+TEST_CASE("routine help: every built-in module, mode and option has a line")
+{
+    for (const routine::ModuleDefinition &module : routine::builtInRoutineDefinition().modules) {
+        INFO(module.id);
+        REQUIRE_FALSE(moduleHelp(module.id).isEmpty());
+        for (const routine::ModeDefinition &mode : module.modes) {
+            INFO(mode.id);
+            REQUIRE_FALSE(modeHelp(mode.id).isEmpty());
+            for (const auto &[name, values] : mode.options) {
+                INFO(name);
+                REQUIRE_FALSE(optionHelp(name).isEmpty());
+            }
+        }
+    }
+    REQUIRE(optionHelp("no-such-option").isEmpty());
 }
 
 TEST_CASE("routine session: a loaded state gets the mode's default options and drops another mode's value")

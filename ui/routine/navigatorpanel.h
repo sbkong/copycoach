@@ -6,6 +6,7 @@
 
 #include <array>
 
+class QHBoxLayout;
 class QLabel;
 class QStandardItem;
 class QStandardItemModel;
@@ -30,6 +31,7 @@ public:
                    QWidget *parent = nullptr);
 
 private:
+    [[nodiscard]] QHBoxLayout *moduleTitleRow();
     void fillTree();
     void syncSelection();
     [[nodiscard]] QStandardItem *findModeItem(const QString &module, const QString &mode) const;
@@ -42,6 +44,7 @@ private:
     QStandardItemModel *m_model;
     QTreeView *m_tree;
     QLabel *m_today;
+    QLabel *m_help;
     RoutineTimerController *m_timer;
     std::array<QLabel *, 4> m_progress{};
 };

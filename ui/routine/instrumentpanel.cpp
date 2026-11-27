@@ -160,6 +160,11 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
     if (!slot.isScaleRun && !slot.rootString.isEmpty()) {
         scene.caption += QStringLiteral(" · ") + slot.rootString;
     }
+    if (!slot.upperFour.isEmpty()) { // spec 2.4: root hidden + upper on is the module's "drop 2" (user 2026-11-27)
+        const bool rootHidden =
+            rootDisplayOf(m_settings->stringValue(setting::Key::ViewFretboardRoot)) == RootDisplay::Hide;
+        scene.caption += rootHidden ? tr(" · 드랍 2 = %1").arg(slot.upperFour) : tr(" · 윗 4음 %1").arg(slot.upperFour);
+    }
     return scene;
 }
 
