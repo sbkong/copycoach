@@ -213,6 +213,7 @@ void Engine::applyTransport(const Command &command)
     case CommandType::Stop:
         m_transport.stop();
         m_player.allNotesOff(*m_synth);
+        m_lastSlot = -1; // the UI drops the current slot on Stopped; resuming must announce it again
         publish(EventType::Stopped, position);
         break;
     case CommandType::Seek:

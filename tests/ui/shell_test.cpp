@@ -265,6 +265,33 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
     f.session.setOption("upper", "off");
 }
 
+TEST_CASE("shell: resuming after a pause shows the playing chord again")
+{
+    // User 2026-11-27 "일시정지 → 재생 → 제대로 된 위치에서 시작하지 않음": the engine only announced a slot when
+    // it changed, and the UI had dropped it on pause, so the resumed chord stayed unmarked until the next one.
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(50);
+    f.actions.action(action::Id::TransportCountIn)->setChecked(false);
+    QAction *play = f.actions.action(action::Id::TransportPlayPause);
+    play->trigger();
+    QTest::qWait(300);
+    REQUIRE(f.session.playingSlot() == 0);
+    play->trigger(); // pause
+    QTest::qWait(150);
+    REQUIRE(f.session.playingSlot() == -1);
+    const std::int64_t paused = audio.positionTicks();
+    play->trigger(); // resume
+    QTest::qWait(300);
+    REQUIRE(f.session.playingSlot() == 0);
+    REQUIRE(audio.positionTicks() > paused);
+    REQUIRE(audio.positionTicks() < paused + theory::ticksPerQuarter); // resumed where it paused, not at a bar
+    play->trigger();
+    QTest::qWait(150);
+}
+
 TEST_CASE("shell: play starts at the selected chord, stop goes to bar one, Ctrl+Space plays from there")
 {
     // User 2026-11-27: play used to resume wherever the engine was; the selected chord is the playhead now.
