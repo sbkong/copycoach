@@ -116,12 +116,13 @@ QColor InstrumentPanel::fillFor(const SlotNote &note, const Slot &slot) const
     return m_theme->color(degree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor);
 }
 
-/// Next-slot preview: dashed dots behind the current ones. A position the current slot already plays gets a
+/// Next-slot preview: dashed dots behind the current ones, upper notes as dashed diamonds (they were left out
+/// until the user asked where to press next, 2026-11-27). A position the current slot already plays gets a
 /// ring on its own dot instead; the dashed dot sat hidden under it before (user 2026-11-27).
 void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const
 {
     for (const SlotNote &note : next.notes) {
-        if (!showsNote(note) || note.kind == DotKind::Upper) {
+        if (!showsNote(note)) {
             continue;
         }
         const auto same = std::ranges::find(current, note.position, &FretDot::position);
@@ -131,7 +132,8 @@ void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, st
             same->nextLabel = label == same->label ? QString() : label; // a degree changes; a note name cannot
             continue;
         }
-        scene.dots.push_back(FretDot{note.position, label, QColor(), DotShape::Dashed, false, false, {}});
+        const DotShape shape = note.kind == DotKind::Upper ? DotShape::DashedDiamond : DotShape::Dashed;
+        scene.dots.push_back(FretDot{note.position, label, QColor(), shape, false, false, {}});
     }
 }
 

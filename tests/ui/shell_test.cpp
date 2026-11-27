@@ -294,6 +294,42 @@ TEST_CASE("shell: every inspector segment keeps its own checked button")
     REQUIRE_FALSE(button(QStringLiteral("2·7"))->isChecked());
 }
 
+TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows either one")
+{
+    // User 2026-11-27: drop 2 had no button of its own; it belongs in the inspector.
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(50);
+    const auto button = [&](const QString &name) -> QToolButton * {
+        for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+            if (b->accessibleName() == name) {
+                return b;
+            }
+        }
+        return nullptr;
+    };
+    f.session.setModule("01");
+    QTest::qWait(20);
+    REQUIRE(button(QStringLiteral("드랍 2 켬")) == nullptr); // module 02 only
+    f.session.setModule("02");
+    QTest::qWait(20);
+    REQUIRE(button(QStringLiteral("드랍 2 끔"))->isChecked());
+    button(QStringLiteral("드랍 2 켬"))->click();
+    QTest::qWait(20);
+    REQUIRE(f.session.state().options.at("upper") == "on");
+    REQUIRE(f.settings.stringValue(setting::Key::ViewFretboardRoot) == QStringLiteral("hide"));
+    REQUIRE(button(QStringLiteral("드랍 2 켬"))->isChecked());
+    f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("show")); // one half changed by hand
+    QTest::qWait(20);
+    REQUIRE(button(QStringLiteral("드랍 2 끔"))->isChecked());
+    REQUIRE(f.session.state().options.at("upper") == "on"); // the switch only reads; it does not undo
+    button(QStringLiteral("드랍 2 끔"))->click();
+    QTest::qWait(20);
+    REQUIRE(f.session.state().options.at("upper") == "off");
+}
+
 TEST_CASE("shell: resuming after a pause shows the playing chord again")
 {
     // User 2026-11-27 "일시정지 → 재생 → 제대로 된 위치에서 시작하지 않음": the engine only announced a slot when

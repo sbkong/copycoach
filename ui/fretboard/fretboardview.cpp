@@ -179,19 +179,19 @@ void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
 
 void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const QRectF &box) const
 {
-    const qreal r = box.width() / 2.0;
-    if (dot.shape == DotShape::Dashed) {
+    const bool preview = dot.shape == DotShape::Dashed || dot.shape == DotShape::DashedDiamond;
+    const bool diamond = dot.shape == DotShape::Diamond || dot.shape == DotShape::DashedDiamond;
+    if (preview) {
         painter.setBrush(m_theme->color(Token::BackgroundLayer3Color));
         painter.setPen(QPen(m_theme->color(Token::BorderColorEmphasis), dashedPen, Qt::DashLine));
-        painter.drawEllipse(box);
-        painter.setPen(m_theme->color(Token::ContentColorSecondary));
-        return;
+    } else {
+        const QColor outline =
+            dot.emphasized ? m_theme->color(Token::AccentColorDefault) : m_theme->color(Token::BackgroundContentColor);
+        painter.setBrush(dot.fill);
+        painter.setPen(QPen(outline, dot.emphasized ? 3.0 : 2.0));
     }
-    const QColor outline =
-        dot.emphasized ? m_theme->color(Token::AccentColorDefault) : m_theme->color(Token::BackgroundContentColor);
-    painter.setBrush(dot.fill);
-    painter.setPen(QPen(outline, dot.emphasized ? 3.0 : 2.0));
-    if (dot.shape == DotShape::Diamond) {
+    if (diamond) {
+        const qreal r = box.width() / 2.0;
         painter.save();
         painter.translate(box.center());
         painter.rotate(45.0);
@@ -199,6 +199,10 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
         painter.restore();
     } else {
         painter.drawEllipse(box);
+    }
+    if (preview) {
+        painter.setPen(m_theme->color(Token::ContentColorSecondary));
+        return;
     }
     if (dot.nextToo) {
         paintNextRing(painter, box);

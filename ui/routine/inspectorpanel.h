@@ -40,6 +40,9 @@ private:
     void buildOptionGroups();
     void clearOptionGroups();
     void addOptionSegment(const std::string &name, const std::vector<std::string> &values);
+    void addDrop2Segment();
+    void setDrop2(bool on);
+    void syncDrop2();
     void buildKeyGrid();
     void syncDisplay();
     void syncOptions();
@@ -57,6 +60,7 @@ private:
     QWidget *m_optionsHost;
     std::map<setting::Key, Segment> m_display;
     std::map<std::string, Segment> m_options;
+    Segment m_drop2; // module 02 only: root hidden + upper on, as one switch (empty elsewhere)
     std::vector<QToolButton *> m_keyButtons;
 };
 

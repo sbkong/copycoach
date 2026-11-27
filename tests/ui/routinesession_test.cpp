@@ -64,6 +64,7 @@ TEST_CASE("routine help: every built-in module, mode and option has a line")
             }
         }
     }
+    REQUIRE_FALSE(optionHelp("drop2").isEmpty()); // the inspector's switch, not a mode option
     REQUIRE(optionHelp("no-such-option").isEmpty());
 }
 

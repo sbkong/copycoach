@@ -118,6 +118,7 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     syncKeys();
     connect(m_settings, &Settings::valueChanged, this, [this](setting::Key) {
         syncDisplay();
+        syncDrop2();
     });
     connect(m_session, &RoutineSession::slotsChanged, this, [this] {
         buildOptionGroups();
@@ -223,6 +224,7 @@ void InspectorPanel::clearOptionGroups()
         delete item;
     }
     m_options.clear();
+    m_drop2 = {};
 }
 
 void InspectorPanel::buildOptionGroups()
@@ -235,7 +237,57 @@ void InspectorPanel::buildOptionGroups()
     for (const auto &[name, values] : mode->options) {
         addOptionSegment(name, values);
     }
+    if (mode->options.contains("upper")) {
+        addDrop2Segment();
+    }
     syncOptions();
+}
+
+/// Drop 2 is not a mode option: routine-spec.md 2.4 defines it as root hidden + upper on, which took two clicks in
+/// two groups and so had no visible home (user 2026-11-27). This switch sets both; changing either one by hand
+/// flips it back.
+void InspectorPanel::addDrop2Segment()
+{
+    auto *host = qobject_cast<QVBoxLayout *>(m_optionsHost->layout());
+    const QString title = tr("드랍 2");
+    m_drop2 = addSegment(host, title, optionHelp("drop2"), {"off", "on"}, {tr("끔"), tr("켬")});
+    for (std::size_t i = 0; i < m_drop2.buttons.size(); ++i) {
+        QToolButton *button = m_drop2.buttons[i];
+        button->setAccessibleName(title + QLatin1Char(' ') + button->text()); // the upper segment has 끔/켬 too
+        connect(button, &QToolButton::clicked, this, [this, on = i == 1] {
+            setDrop2(on);
+        });
+    }
+    syncDrop2();
+}
+
+void InspectorPanel::setDrop2(bool on)
+{
+    const routine::ModeDefinition *mode = m_session->mode();
+    if (mode == nullptr) {
+        return;
+    }
+    const std::vector<std::string> &upper = mode->options.at("upper");
+    const bool upperOff = m_session->state().options.at("upper") == upper.front();
+    if (on && upperOff) {
+        m_session->setOption("upper", upper[1]); // on, or diatonic for the secondary mode
+    } else if (!on) {
+        m_session->setOption("upper", upper.front());
+    }
+    m_settings->setValue(setting::Key::ViewFretboardRoot, nlohmann::json(on ? "hide" : "show"));
+}
+
+void InspectorPanel::syncDrop2()
+{
+    if (m_drop2.buttons.empty()) {
+        return;
+    }
+    const auto upper = m_session->state().options.find("upper");
+    const bool upperOn = upper != m_session->state().options.end() && upper->second != "off";
+    const bool rootHidden = m_settings->stringValue(setting::Key::ViewFretboardRoot) == QStringLiteral("hide");
+    const bool on = upperOn && rootHidden;
+    m_drop2.buttons[0]->setChecked(!on);
+    m_drop2.buttons[1]->setChecked(on);
 }
 
 void InspectorPanel::addOptionSegment(const std::string &name, const std::vector<std::string> &values)
@@ -264,6 +316,7 @@ void InspectorPanel::syncOptions()
             segment.buttons[i]->setChecked(segment.values[i] == current);
         }
     }
+    syncDrop2();
 }
 
 void InspectorPanel::buildKeyGrid()

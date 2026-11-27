@@ -22,7 +22,8 @@ class Theme;
 enum class DotShape : std::uint8_t {
     Circle,
     Diamond,
-    Dashed,
+    Dashed, // next-slot preview of a chord tone
+    DashedDiamond, // next-slot preview of an upper note (user 2026-11-27: "where to press next" was missing)
 };
 
 enum class DotSize : std::uint8_t {
