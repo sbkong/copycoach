@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/instrumentpanel.h"
 
+#include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
@@ -21,11 +22,22 @@ namespace cc::ui
 namespace
 {
 
-constexpr std::array<const char *, 8> circled{"①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"};
-
-QString circledNumber(int slot)
+/// The module line above the fretboard: caption font, secondary ink, the panel's side margins.
+void styleHelp(QLabel &help, const Theme &theme, int edge)
 {
-    return slot >= 0 && slot < 8 ? QString::fromUtf8(circled[static_cast<std::size_t>(slot)]) : QString();
+    help.setWordWrap(true);
+    help.setContentsMargins(edge, 0, edge, theme.spacing(theme::Spacing::Unit));
+    help.setFont(theme.font(theme::TypeStyle::Caption));
+    QPalette palette = help.palette();
+    palette.setColor(QPalette::WindowText, theme.color(theme::Token::ContentColorSecondary));
+    help.setPalette(palette);
+    help.setAccessibleName(InstrumentPanel::tr("모듈 설명"));
+}
+
+/// "Cmaj7 6th": the chord and the string its root sits on.
+QString chordText(const Slot &slot)
+{
+    return slot.rootString.isEmpty() ? slot.name : slot.name + QLatin1Char(' ') + slot.rootString;
 }
 
 } // namespace
@@ -38,23 +50,15 @@ InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, Routine
     , m_fretboard(new FretboardView(theme, this))
     , m_keyboard(new KeyboardStrip(theme, this))
     , m_keyboardToggle(new QToolButton(this))
+    , m_help(new QLabel(this))
 {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    auto *header = new QHBoxLayout();
     const int edge = theme.spacing(theme::Spacing::ContentArea);
-    header->setContentsMargins(edge, theme.spacing(theme::Spacing::Unit), edge, theme.spacing(theme::Spacing::Unit));
-    auto *title = new QLabel(tr("인스트루먼트 · 지판"), this);
-    title->setFont(theme.font(theme::TypeStyle::BodyStrong));
-    header->addWidget(title);
-    header->addStretch();
-    m_keyboardToggle->setText(tr("건반"));
-    m_keyboardToggle->setCheckable(true);
-    m_keyboardToggle->setToolTip(tr("건반 보조 스트립 켬/끔"));
-    m_keyboardToggle->setAccessibleName(tr("건반 보조 스트립 켬/끔"));
-    header->addWidget(m_keyboardToggle);
-    layout->addLayout(header);
+    layout->addLayout(headerRow(edge));
+    styleHelp(*m_help, theme, edge);
+    layout->addWidget(m_help);
     layout->addWidget(m_fretboard, 1);
     layout->addWidget(m_keyboard);
 
@@ -77,6 +81,24 @@ InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, Routine
     connect(m_keyboard, &KeyboardStrip::pitchClicked, this, &InstrumentPanel::noteClicked);
     applySettings();
     refresh();
+}
+
+/// Title on the left, the keyboard-strip toggle on the right.
+QHBoxLayout *InstrumentPanel::headerRow(int edge)
+{
+    auto *header = new QHBoxLayout();
+    const int unit = m_theme->spacing(theme::Spacing::Unit);
+    header->setContentsMargins(edge, unit, edge, unit);
+    auto *title = new QLabel(tr("인스트루먼트 · 지판"), this);
+    title->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
+    header->addWidget(title);
+    header->addStretch();
+    m_keyboardToggle->setText(tr("건반"));
+    m_keyboardToggle->setCheckable(true);
+    m_keyboardToggle->setToolTip(tr("건반 보조 스트립 켬/끔"));
+    m_keyboardToggle->setAccessibleName(tr("건반 보조 스트립 켬/끔"));
+    header->addWidget(m_keyboardToggle);
+    return header;
 }
 
 FretboardView *InstrumentPanel::fretboard() const
@@ -129,11 +151,12 @@ void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, st
         const QString label = labelFor(note);
         if (same != current.end()) {
             same->nextToo = true;
+            same->nextUpper = note.kind == DotKind::Upper;
             same->nextLabel = label == same->label ? QString() : label; // a degree changes; a note name cannot
             continue;
         }
         const DotShape shape = note.kind == DotKind::Upper ? DotShape::DashedDiamond : DotShape::Dashed;
-        scene.dots.push_back(FretDot{note.position, label, QColor(), shape, false, false, {}});
+        scene.dots.push_back(FretDot{note.position, label, QColor(), shape, false, false, false, {}});
     }
 }
 
@@ -151,17 +174,16 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
             continue;
         }
         const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-        current.push_back(FretDot{note.position, labelFor(note), fillFor(note, slot), shape, note.altered, false, {}});
+        current.push_back(
+            FretDot{note.position, labelFor(note), fillFor(note, slot), shape, note.altered, false, false, {}});
     }
+    scene.caption = chordText(slot);
     if (slotList.size() > 1 && !slot.isScaleRun) {
         const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
         addPreviewDots(scene, next, current);
+        scene.caption += QStringLiteral(" → ") + chordText(next); // the preview's chord (user 2026-11-28)
     }
     scene.dots.insert(scene.dots.end(), current.begin(), current.end());
-    scene.caption = slot.isScaleRun ? slot.name : circledNumber(shownSlot) + QLatin1Char(' ') + slot.name;
-    if (!slot.isScaleRun && !slot.rootString.isEmpty()) {
-        scene.caption += QStringLiteral(" · ") + slot.rootString;
-    }
     if (!slot.upperFour.isEmpty()) { // spec 2.4: root hidden + upper on is the module's "drop 2" (user 2026-11-27)
         const bool rootHidden =
             rootDisplayOf(m_settings->stringValue(setting::Key::ViewFretboardRoot)) == RootDisplay::Hide;
@@ -192,6 +214,8 @@ void InstrumentPanel::refresh()
     const int shown = m_session->playingSlot() >= 0 ? m_session->playingSlot() : m_session->selectedSlot();
     m_fretboard->setScene(sceneFor(shown));
     m_keyboard->setMarks(marksFor(shown));
+    const QString line = modeHelp(m_session->state().modeId);
+    m_help->setText(line.isEmpty() ? moduleHelp(m_session->state().moduleId) : line);
 }
 
 } // namespace cc::ui

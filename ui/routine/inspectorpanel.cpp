@@ -14,6 +14,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <utility>
 
 namespace cc::ui
@@ -23,6 +24,7 @@ namespace
 {
 
 constexpr int keysPerRow = 6;
+constexpr int segmentColumns = 4; // seven mode names do not fit one row of the dock (user 2026-11-28)
 constexpr std::array<int, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7}; // C F Bb Eb Ab Db Gb B E A D G
 
 QString fromView(std::string_view view)
@@ -68,6 +70,18 @@ QString optionLabel(const std::string &name, const std::string &value)
         {"up", QStringLiteral("↑")},
         {"down", QStringLiteral("↓")},
     };
+    static const std::map<std::string, QString> modeNames{
+        {"1", QStringLiteral("이오니안")},
+        {"2", QStringLiteral("도리안")},
+        {"3", QStringLiteral("프리지안")},
+        {"4", QStringLiteral("리디안")},
+        {"5", QStringLiteral("믹솔리디안")},
+        {"6", QStringLiteral("에올리안")},
+        {"7", QStringLiteral("로크리안")},
+    };
+    if (name == "mode" && modeNames.contains(value)) { // user 2026-11-28: words, not 1..7
+        return modeNames.at(value);
+    }
     const auto it = labels.find(value);
     if (it != labels.end()) {
         return it->second;
@@ -146,14 +160,15 @@ InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
     // Auto-exclusive buttons form one group per parent widget: with the panel as parent every segment shared a
     // group and checking one unchecked the others (user 2026-11-27). Each row is its own parent.
     auto *row = new QWidget(this);
-    auto *buttons = new QHBoxLayout(row);
+    auto *buttons = new QGridLayout(row);
     buttons->setContentsMargins(0, 0, 0, 0);
+    const int columns = std::min(static_cast<int>(values.size()), segmentColumns);
     for (std::size_t i = 0; i < values.size(); ++i) {
         QToolButton *button = segmentButton(labels[i], row);
-        buttons->addWidget(button);
+        buttons->addWidget(button, static_cast<int>(i) / columns, static_cast<int>(i) % columns);
         segment.buttons.push_back(button);
     }
-    buttons->addStretch();
+    buttons->setColumnStretch(columns, 1);
     into->addWidget(row);
     return segment;
 }

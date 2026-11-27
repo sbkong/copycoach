@@ -38,12 +38,13 @@ struct FretDot {
     DotShape shape = DotShape::Circle;
     bool emphasized = false; // accent outline: an altered note (routine-spec.md section 2.5) / the cursor note
     bool nextToo = false; // the next slot plays this position as well: a dashed ring outside the dot
+    bool nextUpper = false; // ... and there it is an upper note: the ring is a diamond (user 2026-11-28)
     QString nextLabel; // its label there when it differs from ours (a degree; the note name never differs)
 };
 
 struct FretboardScene {
     std::vector<FretDot> dots;
-    QString caption; // top-left, e.g. "① Cmaj7 · 6th"
+    QString caption; // top-left, e.g. "Cmaj7 6th → Fmaj7 5th"
 };
 
 class FretboardView final : public QWidget
@@ -81,7 +82,7 @@ private:
     void paintBoard(QPainter &painter, const Geometry &g) const;
     void paintDots(QPainter &painter, const Geometry &g) const;
     void paintDotShape(QPainter &painter, const FretDot &dot, const QRectF &box) const;
-    void paintNextRing(QPainter &painter, const QRectF &box) const;
+    void paintNextRing(QPainter &painter, const QRectF &box, bool diamond) const;
     void paintNextLabel(QPainter &painter, const FretDot &dot, const QRectF &box) const;
     [[nodiscard]] int dotRadius() const;
     [[nodiscard]] int labelPx() const;

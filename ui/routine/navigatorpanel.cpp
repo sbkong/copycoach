@@ -58,7 +58,6 @@ NavigatorPanel::NavigatorPanel(const Theme &theme,
     , m_model(new QStandardItemModel(this))
     , m_tree(new QTreeView(this))
     , m_today(new QLabel(this))
-    , m_help(new QLabel(this))
     , m_timer(&timer)
 {
     auto *layout = new QVBoxLayout(this);
@@ -72,10 +71,6 @@ NavigatorPanel::NavigatorPanel(const Theme &theme,
     m_tree->setItemsExpandable(false);
     m_tree->setAccessibleName(tr("루틴 모듈"));
     layout->addWidget(m_tree, 1);
-    m_help->setWordWrap(true); // one line on the selected mode (user 2026-11-27)
-    m_help->setFont(theme.font(theme::TypeStyle::Caption));
-    m_help->setAccessibleName(tr("모드 설명"));
-    layout->addWidget(m_help);
     layout->addWidget(groupLabel(tr("오늘 루틴"), theme, this));
     m_today->setWordWrap(true);
     layout->addWidget(m_today);
@@ -168,8 +163,6 @@ void NavigatorPanel::syncSelection()
         const QSignalBlocker blocker(m_tree->selectionModel());
         m_tree->setCurrentIndex(item->index());
     }
-    const QString line = modeHelp(m_session->state().modeId);
-    m_help->setText(line.isEmpty() ? moduleHelp(m_session->state().moduleId) : line);
 }
 
 /// "진행": one row per module, mm:ss practised this session against the segment length, a check when done.

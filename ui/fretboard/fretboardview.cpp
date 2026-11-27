@@ -177,6 +177,22 @@ void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
     }
 }
 
+namespace
+{
+
+/// A rounded square turned 45 degrees inside `box`: the upper-note dot and its preview ring.
+void drawDiamond(QPainter &painter, const QRectF &box)
+{
+    const qreal r = box.width() / 2.0;
+    painter.save();
+    painter.translate(box.center());
+    painter.rotate(45.0);
+    painter.drawRoundedRect(QRectF(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6), 2.0, 2.0);
+    painter.restore();
+}
+
+} // namespace
+
 void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const QRectF &box) const
 {
     const bool preview = dot.shape == DotShape::Dashed || dot.shape == DotShape::DashedDiamond;
@@ -191,12 +207,7 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
         painter.setPen(QPen(outline, dot.emphasized ? 3.0 : 2.0));
     }
     if (diamond) {
-        const qreal r = box.width() / 2.0;
-        painter.save();
-        painter.translate(box.center());
-        painter.rotate(45.0);
-        painter.drawRoundedRect(QRectF(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6), 2.0, 2.0);
-        painter.restore();
+        drawDiamond(painter, box);
     } else {
         painter.drawEllipse(box);
     }
@@ -205,18 +216,23 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
         return;
     }
     if (dot.nextToo) {
-        paintNextRing(painter, box);
+        paintNextRing(painter, box, dot.nextUpper);
     }
     painter.setPen(inkFor(dot.fill, *m_theme));
 }
 
 /// The next slot plays this position too. The dashed preview dot used to sit under the solid one, unseen (user
-/// 2026-11-27), so the preview becomes a dashed ring outside it instead.
-void FretboardView::paintNextRing(QPainter &painter, const QRectF &box) const
+/// 2026-11-27), so the preview becomes a dashed ring outside it instead, shaped like the next note's dot.
+void FretboardView::paintNextRing(QPainter &painter, const QRectF &box, bool diamond) const
 {
     painter.setBrush(Qt::NoBrush);
     painter.setPen(QPen(m_theme->color(Token::BorderColorEmphasis), dashedPen, Qt::DashLine));
-    painter.drawEllipse(box.adjusted(-nextRingGap, -nextRingGap, nextRingGap, nextRingGap));
+    const QRectF ring = box.adjusted(-nextRingGap, -nextRingGap, nextRingGap, nextRingGap);
+    if (diamond) {
+        drawDiamond(painter, ring);
+    } else {
+        painter.drawEllipse(ring);
+    }
 }
 
 void FretboardView::paintDots(QPainter &painter, const Geometry &g) const

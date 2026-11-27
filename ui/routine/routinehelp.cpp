@@ -51,19 +51,28 @@ const std::map<std::string, QString> &optionTexts()
 const std::map<std::string, QString> &lineTexts()
 {
     static const std::map<std::string, QString> texts{
-        {"01", QStringLiteral("메이저 스케일을 대각선 폼으로. 한 자리에 머물지 않고 손이 옆으로 기어간다.")},
+        {"01",
+         QStringLiteral("솔로 차례가 왔는데 프레이즈가 포지션 상자 벽에서 끊길 때. 대각선 폼은 복도라 손이 "
+                        "옆으로 기어가며 지판을 가로지른다. 목표는 스케일이 아니라 지금 어디에 있는지 아는 감각.")},
         {"diagonal", QStringLiteral("루트 줄(5A/6E)과 선법을 고르면 폼이 바뀐다. 키 12개 전부 열려 있다.")},
-        {"02", QStringLiteral("키의 일곱 7th 코드를 쉘(루트·3·7)로 한 바퀴. 어퍼 켬 + 루트 숨김이 드랍 2.")},
+        {"02",
+         QStringLiteral("베이스가 있는 밴드에서 컴핑할 때. 루트는 베이스 몫이라 기타는 3·7만 잡고, 코드가 바뀌면 "
+                        "반음 두 개만 움직인다. 어퍼를 얹고 루트를 숨기면 빅밴드 편곡처럼 멜로디 아래로 짜는 드랍 2.")},
         {"diatonic-loop", QStringLiteral("5도권 또는 스케일 순서로 쉘 보이싱 8슬롯. 토닉/넌토닉을 말하며 친다.")},
         {"secondary-dominant",
          QStringLiteral("5도권 루프에서 다음 코드로 가는 자리를 V7로 바꿔 친다(목표가 다이어토닉이고 원래 V7 "
                         "자리가 아닐 때). 바뀐 음은 테두리로 표시.")},
-        {"03", QStringLiteral("세 줄 위 트라이어드를 사이클로 잇는다. 사이클 × 줄세트 × 전위 중 오늘 한 조합만.")},
+        {"03",
+         QStringLiteral("스탠다드 진행(All the Things You Are 같은 4도 사이클)에서 다음 코드로 갈 때 손이 멈추는 "
+                        "자리를 없애는 연습. 세 줄 위 트라이어드는 코드 솔로와 멜로디 아래 받침의 재료다. "
+                        "사이클 × 줄세트 × 전위 중 오늘 한 조합만.")},
         {"closed",
          QStringLiteral(
              "인접 세 줄에 한 음씩(클로즈드). 2·7은 평행 이동, 3·6과 4·5는 공통음을 두고 나머지만 움직인다.")},
         {"open", QStringLiteral("가운데 음을 옥타브 위로 올려 줄 하나를 건너뛴 오픈 트라이어드.")},
-        {"04", QStringLiteral("웨스 몽고메리 라인. 운지를 채우기 전이라 보류.")},
+        {"04",
+         QStringLiteral("2-5-1에서 코드를 치던 자리에서 바로 솔로 라인을 뽑을 때(웨스). 2와 5 사이에서는 라인을 "
+                        "바꾸지 않고 해결(1)에서만 바꾼다. 운지를 채우기 전이라 보류.")},
     };
     return texts;
 }

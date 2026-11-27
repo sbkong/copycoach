@@ -8,6 +8,8 @@
 
 #include <QWidget>
 
+class QHBoxLayout;
+class QLabel;
 class QToolButton;
 
 // The instrument panel (ia.md section 1-2): fretboard + keyboard helper strip, the routine's central widget.
@@ -35,6 +37,7 @@ signals:
 private:
     void refresh();
     void applySettings();
+    [[nodiscard]] QHBoxLayout *headerRow(int edge);
     [[nodiscard]] FretboardScene sceneFor(int shownSlot) const;
     void addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const;
     [[nodiscard]] std::vector<KeyMark> marksFor(int shownSlot) const;
@@ -48,6 +51,7 @@ private:
     FretboardView *m_fretboard;
     KeyboardStrip *m_keyboard;
     QToolButton *m_keyboardToggle;
+    QLabel *m_help; // what the selected mode is for, above the fretboard (user 2026-11-28: not in the navigator)
 };
 
 } // namespace cc::ui

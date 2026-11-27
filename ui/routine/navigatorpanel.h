@@ -44,7 +44,6 @@ private:
     QStandardItemModel *m_model;
     QTreeView *m_tree;
     QLabel *m_today;
-    QLabel *m_help;
     RoutineTimerController *m_timer;
     std::array<QLabel *, 4> m_progress{};
 };
