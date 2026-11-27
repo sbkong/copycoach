@@ -142,14 +142,18 @@ InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
     }
     titleRow->addStretch();
     into->addLayout(titleRow);
-    auto *row = new QHBoxLayout();
+    // Auto-exclusive buttons form one group per parent widget: with the panel as parent every segment shared a
+    // group and checking one unchecked the others (user 2026-11-27). Each row is its own parent.
+    auto *row = new QWidget(this);
+    auto *buttons = new QHBoxLayout(row);
+    buttons->setContentsMargins(0, 0, 0, 0);
     for (std::size_t i = 0; i < values.size(); ++i) {
-        QToolButton *button = segmentButton(labels[i], this);
-        row->addWidget(button);
+        QToolButton *button = segmentButton(labels[i], row);
+        buttons->addWidget(button);
         segment.buttons.push_back(button);
     }
-    row->addStretch();
-    into->addLayout(row);
+    buttons->addStretch();
+    into->addWidget(row);
     return segment;
 }
 
@@ -212,9 +216,10 @@ void InspectorPanel::clearOptionGroups()
 {
     QLayout *host = m_optionsHost->layout();
     while (QLayoutItem *item = host->takeAt(0)) {
-        if (QLayout *row = item->layout()) { // a title row or a button row
+        if (QLayout *row = item->layout()) { // a title row
             clearRow(row);
         }
+        delete item->widget(); // a button row (nullptr for a layout item)
         delete item;
     }
     m_options.clear();

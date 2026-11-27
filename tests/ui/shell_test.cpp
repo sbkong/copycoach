@@ -265,6 +265,35 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
     f.session.setOption("upper", "off");
 }
 
+TEST_CASE("shell: every inspector segment keeps its own checked button")
+{
+    // User 2026-11-27: in module 03 only one of cycle / direction / inversion / strings showed as selected.
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(50);
+    f.session.setModule("03");
+    QTest::qWait(20);
+    const auto button = [&](const QString &name) -> QToolButton * {
+        for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+            if (b->accessibleName() == name) {
+                return b;
+            }
+        }
+        return nullptr;
+    };
+    REQUIRE(button(QStringLiteral("3·6")) != nullptr);
+    button(QStringLiteral("3·6"))->click();
+    QTest::qWait(20);
+    REQUIRE(f.session.state().options.at("cycle") == "3-6");
+    REQUIRE(button(QStringLiteral("3·6"))->isChecked());
+    REQUIRE(button(QStringLiteral("↑"))->isChecked());
+    REQUIRE(button(QStringLiteral("자동"))->isChecked());
+    REQUIRE(button(QStringLiteral("123"))->isChecked());
+    REQUIRE_FALSE(button(QStringLiteral("2·7"))->isChecked());
+}
+
 TEST_CASE("shell: resuming after a pause shows the playing chord again")
 {
     // User 2026-11-27 "일시정지 → 재생 → 제대로 된 위치에서 시작하지 않음": the engine only announced a slot when
