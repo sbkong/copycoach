@@ -298,6 +298,7 @@ private:
     void applyAppearanceSettings(setting::Key key);
     void reloadThemeFromSettings();
     void maximizePanel();
+    void goToStart();
     void restorePanel();
     void saveLayout();
     void restoreLayout(workspace::Id id);

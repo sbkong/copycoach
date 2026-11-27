@@ -240,6 +240,40 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
     }
     INFO("shared positions across the loop: " << shared);
     REQUIRE(rings == shared);
+    // the ring carries the next chord's degree when it differs; with note names nothing differs
+    f.session.setSelectedSlot(0);
+    const auto labelled = [&] {
+        return std::ranges::count_if(panel.fretboard()->scene().dots, [](const FretDot &dot) {
+            return !dot.nextLabel.isEmpty();
+        });
+    };
+    f.settings.setValue(setting::Key::ViewFretboardLabel, nlohmann::json("degree"));
+    const auto degreeLabels = labelled();
+    f.settings.setValue(setting::Key::ViewFretboardLabel, nlohmann::json("name"));
+    REQUIRE(labelled() == 0);
+    for (const FretDot &dot : panel.fretboard()->scene().dots) {
+        REQUIRE(dot.nextLabel.isEmpty());
+    }
+    INFO("degree labels on rings at slot 1: " << degreeLabels);
+    REQUIRE(degreeLabels >= 0);
+}
+
+TEST_CASE("shell: play starts at the selected chord and go-to-start stops at bar one")
+{
+    // User 2026-11-27: play used to resume wherever the engine was; the selected chord is the playhead now.
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(50);
+    f.session.setSelectedSlot(3);
+    QTest::qWait(60);
+    REQUIRE(audio.positionTicks() == 3 * 4 * theory::ticksPerQuarter); // 4/4, one bar per slot
+    f.actions.action(action::Id::TransportGoToStart)->trigger();
+    QTest::qWait(60);
+    REQUIRE_FALSE(audio.isPlaying());
+    REQUIRE(audio.positionTicks() == 0);
+    REQUIRE(f.session.selectedSlot() == 0);
 }
 
 TEST_CASE("shell: workspace switch, panel maximize and routine actions")

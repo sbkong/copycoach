@@ -125,11 +125,13 @@ void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, st
             continue;
         }
         const auto same = std::ranges::find(current, note.position, &FretDot::position);
+        const QString label = labelFor(note);
         if (same != current.end()) {
             same->nextToo = true;
+            same->nextLabel = label == same->label ? QString() : label; // a degree changes; a note name cannot
             continue;
         }
-        scene.dots.push_back(FretDot{note.position, labelFor(note), QColor(), DotShape::Dashed, false});
+        scene.dots.push_back(FretDot{note.position, label, QColor(), DotShape::Dashed, false, false, {}});
     }
 }
 
@@ -147,7 +149,7 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
             continue;
         }
         const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-        current.push_back(FretDot{note.position, labelFor(note), fillFor(note, slot), shape, note.altered});
+        current.push_back(FretDot{note.position, labelFor(note), fillFor(note, slot), shape, note.altered, false, {}});
     }
     if (slotList.size() > 1 && !slot.isScaleRun) {
         const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];

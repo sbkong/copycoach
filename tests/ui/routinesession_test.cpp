@@ -49,6 +49,19 @@ TEST_CASE("routine session: module 02 in C gives the eight shell slotList with r
     REQUIRE(session.slotList()[0].notes[4].degreeLabel == QStringLiteral("9"));
 }
 
+TEST_CASE("routine session: a loaded state gets the mode's default options and drops another mode's value")
+{
+    // User 2026-11-27: at start the inspector showed no option selected, and an "upper" value saved by the
+    // secondary-dominant mode made the diatonic loop draw no upper layer while looking switched on.
+    routine::RoutineState state;
+    state.moduleId = "02";
+    state.modeId = "diatonic-loop";
+    state.options["upper"] = "diatonic";
+    const RoutineSession session(routine::builtInRoutineDefinition(), state);
+    REQUIRE(session.state().options.at("order") == "circle5");
+    REQUIRE(session.state().options.at("upper") == "off");
+}
+
 TEST_CASE("routine session: secondary dominant mode names the turned slots V7/x and layers tensions")
 {
     RoutineSession session = makeSession();

@@ -96,7 +96,7 @@ constexpr std::array viewMenu{Id::WorkspaceRoutine,
                               separator,
                               Id::AppCommandPalette};
 constexpr std::array playMenu{Id::TransportPlayPause,
-                              Id::TransportPlayFromStart,
+                              Id::TransportGoToStart,
                               Id::TransportLoop,
                               Id::TransportCountIn,
                               Id::TransportMetronome,
@@ -153,7 +153,7 @@ constexpr std::array checkableActions{Id::TransportLoop,
                                       Id::WorkspaceRoutine,
                                       Id::WorkspaceCopy};
 
-constexpr std::array toolbarTransport{Id::TransportPlayFromStart,
+constexpr std::array toolbarTransport{Id::TransportGoToStart,
                                       Id::TransportPlayPause,
                                       Id::TransportLoop,
                                       Id::TransportCountIn,
@@ -161,7 +161,7 @@ constexpr std::array toolbarTransport{Id::TransportPlayFromStart,
                                       Id::TransportRecord};
 
 constexpr std::array<std::pair<Id, const char *>, 10> toolbarIcons{{
-    {Id::TransportPlayFromStart, "skip-back"},
+    {Id::TransportGoToStart, "skip-back"},
     {Id::TransportPlayPause, "play"},
     {Id::TransportLoop, "repeat"},
     {Id::TransportCountIn, "list-ordered"},
@@ -240,7 +240,7 @@ constexpr std::array notYetImplemented{
 };
 
 constexpr std::array<std::pair<Id, const char *>, 9> toolbarShortLabels{{
-    {Id::TransportPlayFromStart, "처음부터"},
+    {Id::TransportGoToStart, "처음으로"},
     {Id::TransportPlayPause, "재생"},
     {Id::TransportLoop, "루프"},
     {Id::TransportCountIn, "카운트인"},
@@ -437,9 +437,7 @@ void Shell::wireActions()
     connect(m_actions->action(Id::TransportPlayPause), &QAction::triggered, this, [this, countIn] {
         m_audio->togglePlay(countIn());
     });
-    connect(m_actions->action(Id::TransportPlayFromStart), &QAction::triggered, this, [this, countIn] {
-        m_audio->playFromStart(countIn());
-    });
+    connect(m_actions->action(Id::TransportGoToStart), &QAction::triggered, this, &Shell::goToStart);
     connect(m_actions->action(Id::TransportLoop), &QAction::toggled, m_audio, &AudioService::setLoopEnabled);
     connect(m_actions->action(Id::TransportMetronome), &QAction::toggled, m_audio, &AudioService::setMetronomeEnabled);
     connect(m_actions->action(Id::TransportPanic), &QAction::triggered, m_audio, &AudioService::panic);
@@ -553,6 +551,16 @@ void Shell::importScore(const std::filesystem::path &file)
                    .arg(imported->warnings.size()));
 }
 
+/// "처음으로" (user 2026-11-27, was "play from the start"): stop and put the playhead at the first bar.
+void Shell::goToStart()
+{
+    m_audio->stop();
+    m_audio->seekToTick(0);
+    if (m_active == workspace::Id::Routine) {
+        m_session->setSelectedSlot(0);
+    }
+}
+
 void Shell::showTransportState(audio::EngineState state)
 {
     const bool playing = state == audio::EngineState::Playing || state == audio::EngineState::CountIn;
@@ -623,6 +631,12 @@ void Shell::wireRoutineActions()
     pushRootDisplay();
     connect(m_session, &RoutineSession::playbackStyleChanged, this, [pushScore](routine::PlaybackStyle) {
         pushScore();
+    });
+    // Play starts at the selected chord (user 2026-11-27): selecting while stopped moves the playhead there.
+    connect(m_session, &RoutineSession::selectionChanged, this, [this](int slot) {
+        if (m_active == workspace::Id::Routine && !m_audio->isPlaying()) {
+            m_audio->seekToSlot(m_session->measureOfSlot(slot));
+        }
     });
     connect(m_actions->action(Id::RoutinePlaybackStyle), &QAction::triggered, this, [this] {
         const bool arp = m_session->playbackStyle() == routine::PlaybackStyle::Arp;

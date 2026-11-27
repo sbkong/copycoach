@@ -346,6 +346,11 @@ void AudioService::play(bool countIn)
     static_cast<void>(post(command(CommandType::Play, bars * m_measureTicks)));
 }
 
+std::int64_t AudioService::positionTicks() const
+{
+    return m_lastTicks;
+}
+
 void AudioService::stop()
 {
     static_cast<void>(post(command(CommandType::Stop)));
@@ -360,19 +365,12 @@ void AudioService::togglePlay(bool countIn)
     }
 }
 
-void AudioService::playFromStart(bool countIn)
-{
-    stop();
-    seekToTick(0);
-    play(countIn);
-}
-
 void AudioService::seekToSlot(int slot)
 {
     if (!m_sequence || slot < 0 || std::cmp_greater_equal(slot, m_sequence->slotStartTicks.size())) {
         return;
     }
-    static_cast<void>(post(command(CommandType::Seek, m_sequence->slotStartTicks[static_cast<std::size_t>(slot)])));
+    seekToTick(m_sequence->slotStartTicks[static_cast<std::size_t>(slot)]); // keeps positionTicks() current
 }
 
 void AudioService::setTempo(double bpm)

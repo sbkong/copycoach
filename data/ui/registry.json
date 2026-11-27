@@ -248,13 +248,13 @@
       "v1": true
     },
     {
-      "id": "transport.play-from-start",
+      "id": "transport.go-to-start",
       "ctx": "global",
-      "label": "처음부터 재생",
+      "label": "처음으로",
       "keys": [
         "Ctrl+Space"
       ],
-      "source": "GP8",
+      "source": "GP8 Ctrl+Space → 대체",
       "v1": true
     },
     {
@@ -2256,6 +2256,12 @@
   },
   "$legacy_note": "개명·분리된 ID. kind = action|panel|setting|workspace. 로더가 old를 new로 바꿔 읽고 new로 저장한다. 항목은 지우지 않는다.",
   "legacy": [
+    {
+      "kind": "action",
+      "old": "transport.play-from-start",
+      "new": "transport.go-to-start",
+      "since": "2026-11-27"
+    },
     {
       "kind": "action",
       "old": "routine.chord.mute",

@@ -25,6 +25,8 @@ RoutineSession::RoutineSession(routine::RoutineDefinition definition, routine::R
     if (m_state.keys.empty()) {
         m_state.keys.push_back(m_state.currentKey);
     }
+    applyModeDefaults(); // a loaded state may lack options or carry another mode's values (user 2026-11-27:
+                         // the inspector showed no selection, and "upper" from another mode drew no layer)
     applyModeDefaults();
     rebuild();
 }
@@ -160,7 +162,9 @@ void RoutineSession::applyModeDefaults()
         return;
     }
     for (const auto &[name, values] : m->options) {
-        if (!m_state.options.contains(name) && !values.empty()) {
+        const auto it = m_state.options.find(name);
+        const bool valid = it != m_state.options.end() && std::ranges::find(values, it->second) != values.end();
+        if (!valid && !values.empty()) {
             m_state.options[name] = values.front();
         }
     }

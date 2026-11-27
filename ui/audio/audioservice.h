@@ -49,6 +49,8 @@ public:
     [[nodiscard]] audio::EngineState state() const;
     [[nodiscard]] bool isPlaying() const;
     [[nodiscard]] std::int64_t lengthTicks() const;
+    /// The playhead: the last polled tick, or the tick last sought while stopped.
+    [[nodiscard]] std::int64_t positionTicks() const;
     [[nodiscard]] const std::vector<QString> &startupMessages() const;
     [[nodiscard]] const audio::SoundCatalog *catalog() const;
 
@@ -67,7 +69,6 @@ public:
     void play(bool countIn);
     void stop();
     void togglePlay(bool countIn);
-    void playFromStart(bool countIn);
     void seekToSlot(int slot);
     void setTempo(double bpm);
     void setLoopEnabled(bool enabled);

@@ -232,7 +232,24 @@ void FretboardView::paintDots(QPainter &painter, const Geometry &g) const
         const QRectF box(center.x() - r, center.y() - r, 2 * r, 2 * r);
         paintDotShape(painter, dot, box);
         painter.drawText(box, Qt::AlignCenter, dot.label);
+        if (!dot.nextLabel.isEmpty()) {
+            paintNextLabel(painter, dot, box);
+            painter.setFont(labelFont);
+        }
     }
+}
+
+/// The next slot's degree at a shared position (user 2026-11-27): small, in the preview ink, just outside the
+/// ring at two o'clock, so the dot keeps its own label readable.
+void FretboardView::paintNextLabel(QPainter &painter, const FretDot &dot, const QRectF &box) const
+{
+    QFont small = painter.font();
+    small.setPixelSize(std::max(8, (labelPx() * 3) / 4));
+    painter.setFont(small);
+    painter.setPen(m_theme->color(Token::ContentColorSecondary));
+    const qreal lineHeight = small.pixelSize() + 2.0;
+    const QRectF at(box.right() - (box.width() / 4.0), box.top() - nextRingGap - lineHeight, box.width(), lineHeight);
+    painter.drawText(at, Qt::AlignLeft | Qt::AlignBottom, dot.nextLabel);
 }
 
 std::optional<theory::StringFret> FretboardView::hitTest(QPointF point) const
