@@ -98,16 +98,16 @@ Qt::DockWidgetArea areaFor(panel::Id id)
     }
 }
 
-/// The header's collapse chevron points where the dock folds away.
-QString collapseIconFor(Qt::DockWidgetArea area)
+/// The fold chevron points where the dock folds away; the unfold one points back.
+std::pair<QString, QString> foldIconsFor(Qt::DockWidgetArea area)
 {
     switch (area) {
     case Qt::LeftDockWidgetArea:
-        return QStringLiteral("chevron-left");
+        return {QStringLiteral("chevron-left"), QStringLiteral("chevron-right")};
     case Qt::RightDockWidgetArea:
-        return QStringLiteral("chevron-right");
+        return {QStringLiteral("chevron-right"), QStringLiteral("chevron-left")};
     default:
-        return QStringLiteral("chevron-down");
+        return {QStringLiteral("chevron-down"), QStringLiteral("chevron-up")};
     }
 }
 
@@ -277,10 +277,10 @@ void Shell::addDock(panel::Id id, QStackedWidget *stack)
         dock->widget()->setMinimumWidth(inspectorWidth);
     }
     placeDock(id, dock);
-    PanelHeader *header = qobject_cast<PanelFrame *>(dock->widget())->header();
-    connect(header, &PanelHeader::maximizeRequested, this, &Shell::maximizePanel);
-    header->setCollapseIcon(m_icons->icon(collapseIconFor(areaFor(id))));
-    connect(header, &PanelHeader::collapseRequested, dock, &QWidget::hide); // view.dock.* brings it back
+    auto *frame = qobject_cast<PanelFrame *>(dock->widget());
+    connect(frame->header(), &PanelHeader::maximizeRequested, this, &Shell::maximizePanel);
+    const auto [fold, unfold] = foldIconsFor(areaFor(id));
+    frame->setCollapsible(areaFor(id), m_icons->icon(fold), m_icons->icon(unfold));
     connect(dock, &QDockWidget::visibilityChanged, this, [this](bool) {
         syncDockActions();
     });

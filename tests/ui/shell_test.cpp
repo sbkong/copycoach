@@ -168,7 +168,7 @@ TEST_CASE("shell: closing while the timer runs pauses it first, so the stop even
     REQUIRE(sink.events.back().payload["elapsed"] == 70);
 }
 
-TEST_CASE("shell: a dock header's collapse button hides the dock and the view action reopens it")
+TEST_CASE("shell: a dock folds to a thin rail whose button unfolds it, and the view action still hides it")
 {
     Fixture f;
     AudioService audio(f.paths, f.settings);
@@ -184,21 +184,33 @@ TEST_CASE("shell: a dock header's collapse button hides the dock and the view ac
     }
     REQUIRE(inspector != nullptr);
     REQUIRE(inspector->isVisible());
-    QToolButton *collapse = nullptr;
-    for (QToolButton *button : inspector->findChildren<QToolButton *>()) {
-        if (button->accessibleName() == QStringLiteral("인스펙터 접기")) {
-            collapse = button;
+    const auto buttonNamed = [&](const QString &name) -> QToolButton * {
+        for (QToolButton *button : inspector->findChildren<QToolButton *>()) {
+            if (button->accessibleName() == name) {
+                return button;
+            }
         }
-    }
-    REQUIRE(collapse != nullptr);
-    REQUIRE_FALSE(collapse->icon().isNull());
-    collapse->click();
-    QTest::qWait(20);
-    REQUIRE(inspector->isHidden());
-    REQUIRE_FALSE(f.actions.action(action::Id::ViewDockInspector)->isChecked());
+        return nullptr;
+    };
+    QToolButton *fold = buttonNamed(QStringLiteral("인스펙터 접기"));
+    QToolButton *unfold = buttonNamed(QStringLiteral("인스펙터 펴기"));
+    REQUIRE(fold != nullptr);
+    REQUIRE(unfold != nullptr);
+    REQUIRE_FALSE(fold->icon().isNull());
+    REQUIRE_FALSE(unfold->icon().isNull());
+    const int wide = inspector->width();
+    fold->click();
+    QTest::qWait(50);
+    REQUIRE(inspector->isVisible()); // folded, not gone: the rail stays (user 2026-11-27 "펴는 버튼도 있어야지")
+    REQUIRE(unfold->isVisible());
+    REQUIRE(inspector->width() <= 2 * f.theme.spacing(theme::Spacing::TargetMin));
+    unfold->click();
+    QTest::qWait(50);
+    REQUIRE(inspector->width() == wide);
+    REQUIRE(fold->isVisible());
     f.actions.action(action::Id::ViewDockInspector)->trigger();
     QTest::qWait(20);
-    REQUIRE(inspector->isVisible());
+    REQUIRE(inspector->isHidden());
 }
 
 TEST_CASE("instrument panel: a position the next slot keeps rings the current dot instead of hiding a dashed one")

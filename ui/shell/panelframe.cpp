@@ -4,6 +4,7 @@
 
 #include "ui/theme/theme.h"
 
+#include <QBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
@@ -64,6 +65,8 @@ PanelFrame::PanelFrame(const QString &title, const Theme &theme, QWidget *conten
     , m_chrome(PanelChrome::flat())
     , m_header(new PanelHeader(title, theme, this))
     , m_content(content)
+    , m_rail(new QWidget(this))
+    , m_expand(new QToolButton(m_rail))
 {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -71,7 +74,59 @@ PanelFrame::PanelFrame(const QString &title, const Theme &theme, QWidget *conten
     layout->addWidget(m_header);
     content->setParent(this);
     layout->addWidget(content, 1);
+    m_expand->setAutoRaise(true);
+    m_expand->setToolTip(tr("펴기"));
+    m_expand->setAccessibleName(tr("%1 펴기").arg(title));
+    m_rail->hide();
+    layout->addWidget(m_rail);
+    connect(m_header, &PanelHeader::collapseRequested, this, [this] {
+        setCollapsed(true);
+    });
+    connect(m_expand, &QToolButton::clicked, this, [this] {
+        setCollapsed(false);
+    });
     applyTheme();
+}
+
+void PanelFrame::setCollapsible(Qt::DockWidgetArea area, const QIcon &fold, const QIcon &unfold)
+{
+    m_vertical = area == Qt::LeftDockWidgetArea || area == Qt::RightDockWidgetArea;
+    m_header->setCollapseIcon(fold);
+    m_expand->setIcon(unfold);
+    // the unfold button sits where the fold button was: top of a side rail, right end of a bottom rail
+    auto *rail = new QBoxLayout(m_vertical ? QBoxLayout::TopToBottom : QBoxLayout::RightToLeft, m_rail);
+    rail->setContentsMargins(0, 0, 0, 0);
+    rail->addWidget(m_expand);
+    rail->addStretch();
+}
+
+void PanelFrame::setCollapsed(bool collapsed)
+{
+    if (collapsed == m_collapsed) {
+        return;
+    }
+    m_collapsed = collapsed;
+    m_header->setVisible(!collapsed);
+    m_content->setVisible(!collapsed);
+    m_rail->setVisible(collapsed);
+    if (collapsed) {
+        m_expandedMinimum = minimumSize(); // the shell's dock minimum width comes back on expand
+        setMinimumSize(0, 0);
+        const int rail = m_theme->spacing(Spacing::TargetMin);
+        if (m_vertical) {
+            setFixedWidth(rail);
+        } else {
+            setFixedHeight(rail);
+        }
+        return;
+    }
+    setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    setMinimumSize(m_expandedMinimum);
+}
+
+bool PanelFrame::isCollapsed() const
+{
+    return m_collapsed;
 }
 
 PanelHeader *PanelFrame::header() const

@@ -57,6 +57,11 @@ public:
     [[nodiscard]] PanelHeader *header() const;
     [[nodiscard]] QWidget *content() const;
     void applyTheme();
+    /// Collapsing (user 2026-11-27): the header's fold button shrinks the frame to a thin rail along the dock's
+    /// edge that holds the unfold button; the icons point where the panel goes and comes back from.
+    void setCollapsible(Qt::DockWidgetArea area, const QIcon &fold, const QIcon &unfold);
+    void setCollapsed(bool collapsed);
+    [[nodiscard]] bool isCollapsed() const;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -66,6 +71,11 @@ private:
     PanelChrome m_chrome;
     PanelHeader *m_header;
     QWidget *m_content;
+    QWidget *m_rail;
+    QToolButton *m_expand;
+    bool m_vertical = true; // left / right dock: the rail is a column
+    bool m_collapsed = false;
+    QSize m_expandedMinimum;
 };
 
 /// A QDockWidget whose objectName is the panel id and whose title bar is a PanelHeader.
