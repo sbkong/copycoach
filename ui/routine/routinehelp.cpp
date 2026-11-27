@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/routinehelp.h"
 
+#include "ui/theme/icons.h"
+
 #include <QToolButton>
 #include <QWhatsThis>
 
@@ -85,10 +87,10 @@ QString modeHelp(const std::string &modeId)
     return lookup(lineTexts(), modeId);
 }
 
-QToolButton *helpButton(const QString &subject, const QString &text, QWidget *parent)
+QToolButton *helpButton(const QString &subject, const QString &text, const Theme &theme, QWidget *parent)
 {
     auto *button = new QToolButton(parent);
-    button->setText(QStringLiteral("?"));
+    button->setIcon(Icons(theme).icon(QStringLiteral("circle-question-mark")));
     button->setAutoRaise(true);
     button->setToolTip(QStringLiteral("설명"));
     button->setAccessibleName(QStringLiteral("%1 도움말").arg(subject));

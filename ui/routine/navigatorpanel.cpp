@@ -107,7 +107,7 @@ QHBoxLayout *NavigatorPanel::moduleTitleRow()
     for (const routine::ModuleDefinition &module : m_session->definition().modules) {
         all += fromStd(module.id) + QLatin1Char(' ') + moduleHelp(module.id) + QLatin1Char('\n');
     }
-    row->addWidget(helpButton(tr("모듈"), all.trimmed(), this));
+    row->addWidget(helpButton(tr("모듈"), all.trimmed(), *m_theme, this));
     row->addStretch();
     return row;
 }

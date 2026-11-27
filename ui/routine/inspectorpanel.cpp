@@ -138,7 +138,7 @@ InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
     auto *titleRow = new QHBoxLayout();
     titleRow->addWidget(groupLabel(title, *m_theme, this));
     if (!help.isEmpty()) {
-        titleRow->addWidget(helpButton(title, help, this));
+        titleRow->addWidget(helpButton(title, help, *m_theme, this));
     }
     titleRow->addStretch();
     into->addLayout(titleRow);

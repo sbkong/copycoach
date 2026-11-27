@@ -7,7 +7,6 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
-#include <QStyleOption>
 
 #include <algorithm>
 #include <array>
@@ -64,7 +63,8 @@ FretboardView::FretboardView(const Theme &theme, QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)
 {
-    setFocusPolicy(Qt::StrongFocus);
+    setFocusPolicy(Qt::NoFocus); // click = sound only, no keyboard use; the focus frame a click drew around the
+                                 // board looked like a selection (user 2026-11-27)
     setAccessibleName(tr("지판"));
     setMinimumHeight(minimumSizeHint().height());
 }
@@ -133,11 +133,6 @@ void FretboardView::paintEvent(QPaintEvent * /*event*/)
     const Geometry g = geometry();
     paintBoard(painter, g);
     paintDots(painter, g);
-    if (hasFocus()) {
-        QStyleOptionFocusRect option;
-        option.initFrom(this);
-        style()->drawPrimitive(QStyle::PE_FrameFocusRect, &option, &painter, this);
-    }
 }
 
 void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
@@ -265,7 +260,6 @@ std::optional<theory::StringFret> FretboardView::hitTest(QPointF point) const
 
 void FretboardView::mousePressEvent(QMouseEvent *event)
 {
-    setFocus();
     if (const auto hit = hitTest(event->position())) {
         emit positionClicked(*hit);
     }

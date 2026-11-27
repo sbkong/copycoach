@@ -22,8 +22,10 @@ constexpr int whiteKeysPerOctave = 7;
 constexpr std::array<int, 12> whiteIndexOfPitchClass{0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6}; // C..B -> white key
 constexpr std::array<bool, 12> isBlack{false, true, false, true, false, false, true, false, true, false, true, false};
 constexpr qreal blackKeyWidthRatio = 0.6;
-constexpr qreal blackKeyHeightRatio = 0.62;
-constexpr qreal markRadius = 7.0;
+constexpr qreal blackKeyHeightRatio = 0.6;
+constexpr qreal markRadius = 6.0;
+constexpr int octaveNumberPx = 9; // "C4" in the free top-left corner of each C key
+constexpr int whiteKeyHintPx = 20;
 
 } // namespace
 
@@ -38,16 +40,12 @@ KeyboardStrip::KeyboardStrip(const Theme &theme, QWidget *parent)
 void KeyboardStrip::setMarks(std::vector<KeyMark> marks)
 {
     m_marks = std::move(marks);
-    if (!m_marks.empty()) {
-        const auto lowest = std::ranges::min_element(m_marks, {}, &KeyMark::pitch)->pitch;
-        m_firstPitch = lowest - theory::wrapPitchClass(lowest); // start of that octave
-    }
     update();
 }
 
 QSize KeyboardStrip::sizeHint() const
 {
-    return {octaves * whiteKeysPerOctave * 24, stripHeight};
+    return {octaves * whiteKeysPerOctave * whiteKeyHintPx, stripHeight};
 }
 
 qreal KeyboardStrip::whiteKeyWidth() const
@@ -57,7 +55,7 @@ qreal KeyboardStrip::whiteKeyWidth() const
 
 QRectF KeyboardStrip::keyRect(theory::Midi pitch) const
 {
-    const int offset = pitch - m_firstPitch;
+    const int offset = pitch - firstPitch;
     const int octave = offset / theory::semitonesPerOctave;
     const auto pc = static_cast<std::size_t>(theory::wrapPitchClass(offset));
     const qreal w = whiteKeyWidth();
@@ -79,18 +77,19 @@ void KeyboardStrip::paintEvent(QPaintEvent * /*event*/)
     for (int i = 0; i < count; ++i) {
         if (!isBlack[static_cast<std::size_t>(i % theory::semitonesPerOctave)]) {
             painter.setBrush(m_theme->color(Token::KeyboardWhiteKeyColor));
-            painter.drawRect(keyRect(m_firstPitch + i));
+            painter.drawRect(keyRect(firstPitch + i));
         }
     }
     for (int i = 0; i < count; ++i) {
         if (isBlack[static_cast<std::size_t>(i % theory::semitonesPerOctave)]) {
             painter.setBrush(m_theme->color(Token::KeyboardBlackKeyColor));
-            painter.drawRect(keyRect(m_firstPitch + i));
+            painter.drawRect(keyRect(firstPitch + i));
         }
     }
+    paintOctaveNumbers(painter);
     painter.setPen(QPen(m_theme->color(Token::BackgroundContentColor), 1.5));
     for (const KeyMark &mark : m_marks) {
-        if (mark.pitch < m_firstPitch || mark.pitch >= m_firstPitch + count) {
+        if (mark.pitch < firstPitch || mark.pitch >= firstPitch + count) {
             continue;
         }
         const QRectF key = keyRect(mark.pitch);
@@ -108,17 +107,36 @@ void KeyboardStrip::paintEvent(QPaintEvent * /*event*/)
     }
 }
 
+/// Scientific pitch numbers on the C keys (C4 = middle C), dark on the white key, left of the C# key.
+void KeyboardStrip::paintOctaveNumbers(QPainter &painter) const
+{
+    QFont font = m_theme->font(theme::TypeStyle::Caption);
+    font.setPixelSize(octaveNumberPx);
+    painter.setFont(font);
+    painter.setPen(m_theme->color(Token::KeyboardBlackKeyColor));
+    for (int octave = 0; octave < octaves; ++octave) {
+        const theory::Midi c = firstPitch + (octave * theory::semitonesPerOctave);
+        const QRectF key = keyRect(c);
+        const QRectF corner(key.left() + 2.0,
+                            key.top() + 1.0,
+                            (key.width() * (1.0 - (blackKeyWidthRatio / 2.0))) - 3.0,
+                            octaveNumberPx + 3.0);
+        const int number = (c / theory::semitonesPerOctave) - 1;
+        painter.drawText(corner, Qt::AlignLeft | Qt::AlignTop, QStringLiteral("C%1").arg(number));
+    }
+}
+
 theory::Midi KeyboardStrip::pitchAt(QPointF point) const
 {
     const int count = octaves * theory::semitonesPerOctave;
     for (int i = 0; i < count; ++i) { // black keys sit on top: test them first
-        const theory::Midi pitch = m_firstPitch + i;
+        const theory::Midi pitch = firstPitch + i;
         if (isBlack[static_cast<std::size_t>(i % theory::semitonesPerOctave)] && keyRect(pitch).contains(point)) {
             return pitch;
         }
     }
     for (int i = 0; i < count; ++i) {
-        const theory::Midi pitch = m_firstPitch + i;
+        const theory::Midi pitch = firstPitch + i;
         if (!isBlack[static_cast<std::size_t>(i % theory::semitonesPerOctave)] && keyRect(pitch).contains(point)) {
             return pitch;
         }

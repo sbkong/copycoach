@@ -15,14 +15,16 @@ class QWidget;
 namespace cc::ui
 {
 
+class Theme;
+
 /// Two or three sentences for a mode option name ("order", "cycle", ...); empty for an unknown name.
 [[nodiscard]] QString optionHelp(const std::string &name);
 /// One line for a module id ("01".."04") or a mode id ("diatonic-loop", ...); empty when unknown.
 [[nodiscard]] QString moduleHelp(const std::string &moduleId);
 [[nodiscard]] QString modeHelp(const std::string &modeId);
 
-/// A flat "?" button; clicking it shows `text` in a balloon under the button (QWhatsThis: no dialog, any
+/// A flat help-icon button; clicking it shows `text` in a balloon under the button (QWhatsThis: no dialog, any
 /// click closes it).
-[[nodiscard]] QToolButton *helpButton(const QString &subject, const QString &text, QWidget *parent);
+[[nodiscard]] QToolButton *helpButton(const QString &subject, const QString &text, const Theme &theme, QWidget *parent);
 
 } // namespace cc::ui

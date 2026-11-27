@@ -10,8 +10,9 @@
 
 #include <vector>
 
-// Keyboard helper strip below the fretboard (ia.md section 2, components.md section 2.3): two octaves, the
-// fretboard's notes marked in the same colour and shape, in pitch order. Click = sound.
+// Keyboard helper strip below the fretboard (ia.md section 2, components.md section 2.3): five fixed octaves
+// C2..B6 (the guitar's range, user 2026-11-27: more keys, thinner, octave numbers), the fretboard's notes
+// marked in the same colour and shape, in pitch order. Click = sound.
 namespace cc::ui
 {
 
@@ -27,12 +28,13 @@ class KeyboardStrip final : public QWidget
 {
     Q_OBJECT
 public:
-    static constexpr int octaves = 2;
-    static constexpr int stripHeight = 56; // ia.md section 2
+    static constexpr int octaves = 5;
+    static constexpr int stripHeight = 40;
+    static constexpr theory::Midi firstPitch = theory::middleC - (2 * theory::semitonesPerOctave); // C2
 
     explicit KeyboardStrip(const Theme &theme, QWidget *parent = nullptr);
 
-    /// Marks to show; the strip scrolls so the lowest mark's octave is the first one.
+    /// Marks to show (those outside C2..B6 are skipped).
     void setMarks(std::vector<KeyMark> marks);
     [[nodiscard]] QSize sizeHint() const override;
 
@@ -48,9 +50,10 @@ private:
     [[nodiscard]] QRectF keyRect(theory::Midi pitch) const;
     [[nodiscard]] theory::Midi pitchAt(QPointF point) const;
 
+    void paintOctaveNumbers(QPainter &painter) const;
+
     const Theme *m_theme;
     std::vector<KeyMark> m_marks;
-    theory::Midi m_firstPitch = theory::middleC - theory::semitonesPerOctave; // C3
 };
 
 } // namespace cc::ui
