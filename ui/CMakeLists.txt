@@ -141,6 +141,9 @@ set(CC_UI_SOURCES
     prefs/videopage.cpp
 )
 qt_add_library(cc_ui STATIC ${CC_UI_SOURCES})
+# icons.txt is read at configure time: without this a new icon name never reaches the resource file
+# until something else reconfigures (the Release app shipped without circle-question-mark, 2026-11-27).
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS icons/icons.txt)
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/icons/icons.txt" CC_ICON_NAMES)
 set(CC_ICON_FILES "")
 foreach(name IN LISTS CC_ICON_NAMES)
