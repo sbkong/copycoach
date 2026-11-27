@@ -17,12 +17,14 @@
 #include "ui/copy/stemmixer.h"
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/inlinemessage.h"
+#include "ui/routine/instrumentpanel.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
 #include "ui/shell/commandpalette.h"
 #include "ui/shell/keymap.h"
+#include "ui/shell/panelframe.h"
 #include "ui/shell/settings.h"
 #include "ui/shell/shell.h"
 #include "ui/theme/style.h"
@@ -44,6 +46,7 @@
 #include <QPrinter>
 #include <QStatusBar>
 #include <QTest>
+#include <QToolButton>
 #include <QUrl>
 #include <algorithm>
 #include <cmath>
@@ -163,6 +166,68 @@ TEST_CASE("shell: closing while the timer runs pauses it first, so the stop even
     REQUIRE(sink.events.size() == 3);
     REQUIRE(sink.events.back().type == stats::event::routineModuleStop);
     REQUIRE(sink.events.back().payload["elapsed"] == 70);
+}
+
+TEST_CASE("shell: a dock header's collapse button hides the dock and the view action reopens it")
+{
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(50);
+
+    QDockWidget *inspector = nullptr;
+    for (QDockWidget *dock : shell.findChildren<QDockWidget *>()) {
+        if (dock->objectName() == fromView(panel::idOf(panel::Id::DockInspector))) {
+            inspector = dock;
+        }
+    }
+    REQUIRE(inspector != nullptr);
+    REQUIRE(inspector->isVisible());
+    QToolButton *collapse = nullptr;
+    for (QToolButton *button : inspector->findChildren<QToolButton *>()) {
+        if (button->accessibleName() == QStringLiteral("인스펙터 접기")) {
+            collapse = button;
+        }
+    }
+    REQUIRE(collapse != nullptr);
+    REQUIRE_FALSE(collapse->icon().isNull());
+    collapse->click();
+    QTest::qWait(20);
+    REQUIRE(inspector->isHidden());
+    REQUIRE_FALSE(f.actions.action(action::Id::ViewDockInspector)->isChecked());
+    f.actions.action(action::Id::ViewDockInspector)->trigger();
+    QTest::qWait(20);
+    REQUIRE(inspector->isVisible());
+}
+
+TEST_CASE("instrument panel: a position the next slot keeps rings the current dot instead of hiding a dashed one")
+{
+    // User 2026-11-27: when the next voicing shared a position with the current one, only the current dot showed.
+    Fixture f;
+    InstrumentPanel panel(f.theme, f.settings, f.session);
+    int rings = 0;
+    int shared = 0;
+    const std::vector<Slot> &slotList = f.session.slotList();
+    const int count = static_cast<int>(slotList.size());
+    for (int i = 0; i < count; ++i) {
+        f.session.setSelectedSlot(i);
+        const Slot &next = slotList[static_cast<std::size_t>((i + 1) % count)];
+        for (const SlotNote &note : next.notes) {
+            const bool current =
+                std::ranges::any_of(slotList[static_cast<std::size_t>(i)].notes, [&](const SlotNote &n) {
+                    return n.position == note.position;
+                });
+            shared += (note.kind != DotKind::Upper && current) ? 1 : 0;
+        }
+        const FretboardScene &scene = panel.fretboard()->scene();
+        for (const FretDot &dot : scene.dots) {
+            REQUIRE(std::ranges::count(scene.dots, dot.position, &FretDot::position) == 1); // nothing hides a dot
+            rings += dot.nextToo ? 1 : 0;
+        }
+    }
+    INFO("shared positions across the loop: " << shared);
+    REQUIRE(rings == shared);
 }
 
 TEST_CASE("shell: workspace switch, panel maximize and routine actions")

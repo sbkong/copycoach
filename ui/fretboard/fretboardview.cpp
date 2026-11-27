@@ -36,6 +36,8 @@ constexpr qreal numbersPx = 16.0; // fret number row
 constexpr qreal numberGap = 4.0; // between the numbers and the top string's dots (they overlapped, 2026-11-24)
 constexpr qreal maxGapPerDot = 2.2; // strings at most this many dot diameters apart (user 2026-11-24: a taller
                                     // panel spread them until the form was hard to read); the rest is centred
+constexpr qreal nextRingGap = 4.0; // between a dot and the dashed "next slot too" ring around it
+constexpr qreal dashedPen = 1.5;
 constexpr qreal lightnessForDarkInk = 0.6;
 
 /// Label ink for a dot: dark text on light fills, light text on dark ones (token fretboard-dot-label-color is
@@ -71,6 +73,11 @@ void FretboardView::setScene(FretboardScene scene)
 {
     m_scene = std::move(scene);
     update();
+}
+
+const FretboardScene &FretboardView::scene() const
+{
+    return m_scene;
 }
 
 void FretboardView::setDotSize(DotSize size)
@@ -180,7 +187,7 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
     const qreal r = box.width() / 2.0;
     if (dot.shape == DotShape::Dashed) {
         painter.setBrush(m_theme->color(Token::BackgroundLayer3Color));
-        painter.setPen(QPen(m_theme->color(Token::BorderColorEmphasis), 1.5, Qt::DashLine));
+        painter.setPen(QPen(m_theme->color(Token::BorderColorEmphasis), dashedPen, Qt::DashLine));
         painter.drawEllipse(box);
         painter.setPen(m_theme->color(Token::ContentColorSecondary));
         return;
@@ -198,7 +205,19 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
     } else {
         painter.drawEllipse(box);
     }
+    if (dot.nextToo) {
+        paintNextRing(painter, box);
+    }
     painter.setPen(inkFor(dot.fill, *m_theme));
+}
+
+/// The next slot plays this position too. The dashed preview dot used to sit under the solid one, unseen (user
+/// 2026-11-27), so the preview becomes a dashed ring outside it instead.
+void FretboardView::paintNextRing(QPainter &painter, const QRectF &box) const
+{
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(m_theme->color(Token::BorderColorEmphasis), dashedPen, Qt::DashLine));
+    painter.drawEllipse(box.adjusted(-nextRingGap, -nextRingGap, nextRingGap, nextRingGap));
 }
 
 void FretboardView::paintDots(QPainter &painter, const Geometry &g) const

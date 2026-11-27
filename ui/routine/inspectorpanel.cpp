@@ -7,7 +7,6 @@
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
 
-#include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -102,8 +101,6 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     , m_session(&session)
     , m_layout(new QVBoxLayout(this))
     , m_optionsHost(new QWidget(this))
-    , m_chordTitle(new QLabel(this))
-    , m_chordForm(new QFormLayout())
 {
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     m_layout->setContentsMargins(edge, edge, edge, edge);
@@ -113,24 +110,16 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     optionsLayout->setContentsMargins(0, 0, 0, 0);
     m_layout->addWidget(m_optionsHost);
     buildKeyGrid();
-    m_chordTitle->setFont(theme.font(theme::TypeStyle::Caption));
-    m_layout->addWidget(m_chordTitle);
-    m_layout->addLayout(m_chordForm);
     m_layout->addStretch();
     buildOptionGroups();
     syncDisplay();
     syncKeys();
-    syncSelectedChord();
     connect(m_settings, &Settings::valueChanged, this, [this](setting::Key) {
         syncDisplay();
     });
     connect(m_session, &RoutineSession::slotsChanged, this, [this] {
         buildOptionGroups();
         syncKeys();
-        syncSelectedChord();
-    });
-    connect(m_session, &RoutineSession::selectionChanged, this, [this](int) {
-        syncSelectedChord();
     });
 }
 
@@ -286,36 +275,6 @@ void InspectorPanel::syncKeys()
     for (int i = 0; i < 12; ++i) {
         const theory::PitchClass key = circleOfFourths[static_cast<std::size_t>(i)];
         m_keyButtons[static_cast<std::size_t>(i)]->setChecked(key == m_session->state().currentKey);
-    }
-}
-
-void InspectorPanel::syncSelectedChord()
-{
-    while (m_chordForm->rowCount() > 0) {
-        m_chordForm->removeRow(0);
-    }
-    const int selected = m_session->selectedSlot();
-    const std::vector<Slot> &slotList = m_session->slotList();
-    if (selected < 0 || std::cmp_greater_equal(selected, slotList.size())) {
-        m_chordTitle->clear();
-        return;
-    }
-    const Slot &slot = slotList[static_cast<std::size_t>(selected)];
-    m_chordTitle->setText(tr("선택 · %1").arg(slot.name));
-    if (!slot.upperFour.isEmpty()) {
-        m_chordForm->addRow(tr("윗 4음"), new QLabel(slot.upperFour, this));
-    }
-    for (const SlotNote &note : slot.notes) {
-        const QString where = tr("%1번줄 %2프렛").arg(note.position.string).arg(note.position.fret);
-        auto *value =
-            new QLabel(note.noteName + QStringLiteral(" (") + note.degreeLabel + QStringLiteral(") · ") + where, this);
-        QString role = tr("음");
-        if (note.kind == DotKind::Upper) {
-            role = tr("어퍼");
-        } else if (note.isRoot) {
-            role = tr("루트");
-        }
-        m_chordForm->addRow(role, value);
     }
 }
 

@@ -10,13 +10,12 @@
 #include <string>
 #include <vector>
 
-class QFormLayout;
-class QLabel;
 class QToolButton;
 class QVBoxLayout;
 
 // Routine inspector dock (components.md section 2.4): fretboard display segments (label / colour / root), module
-// options generated from the mode definition, the 12 practice keys, and the selected chord's properties.
+// options generated from the mode definition and the 12 practice keys. The selected chord's note list that used
+// to follow was dropped 2026-11-27 (user: noise under the keys, in every module).
 namespace cc::ui
 {
 
@@ -45,7 +44,6 @@ private:
     void syncDisplay();
     void syncOptions();
     void syncKeys();
-    void syncSelectedChord();
     Segment addSegment(QVBoxLayout *into,
                        const QString &title,
                        const std::vector<std::string> &values,
@@ -59,9 +57,6 @@ private:
     std::map<setting::Key, Segment> m_display;
     std::map<std::string, Segment> m_options;
     std::vector<QToolButton *> m_keyButtons;
-    QLabel *m_chordTitle;
-    QFormLayout *m_chordForm;
-    std::vector<QLabel *> m_chordValues;
 };
 
 } // namespace cc::ui

@@ -5,7 +5,9 @@
 #include <QDockWidget>
 #include <QWidget>
 
+class QIcon;
 class QLabel;
+class QToolButton;
 
 // Dock panel chrome (spike (d), components.md section 2.1): PanelChrome holds the only values that differ
 // between the flat look and the JetBrains Islands look; PanelHeader is the custom title bar (title, maximize);
@@ -31,15 +33,19 @@ public:
     PanelHeader(const QString &title, const Theme &theme, QWidget *parent = nullptr);
 
     void setTitle(const QString &title);
+    /// The collapse button at the right edge (user 2026-11-27); the icon points where the dock folds away.
+    void setCollapseIcon(const QIcon &icon);
 
 signals:
     void maximizeRequested();
+    void collapseRequested();
 
 protected:
     void mouseDoubleClickEvent(QMouseEvent *event) override;
 
 private:
     QLabel *m_label;
+    QToolButton *m_collapse;
 };
 
 class PanelFrame final : public QWidget

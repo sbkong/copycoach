@@ -36,7 +36,7 @@ private:
     void refresh();
     void applySettings();
     [[nodiscard]] FretboardScene sceneFor(int shownSlot) const;
-    void addPreviewDots(FretboardScene &scene, const Slot &next) const;
+    void addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const;
     [[nodiscard]] std::vector<KeyMark> marksFor(int shownSlot) const;
     [[nodiscard]] QColor fillFor(const SlotNote &note, const Slot &slot) const;
     [[nodiscard]] QString labelFor(const SlotNote &note) const;

@@ -4,7 +4,7 @@
 
 #include <QWidget>
 
-// Timeline (components.md section 2.3): one cell per slot with its colour bar and roman numeral, the current
+// Timeline (components.md section 2.3): one cell per slot with its colour bar and "I (Cmaj7)", the current
 // cell outlined in accent, and a playhead at the transport position. Click = select, double-click = seek.
 namespace cc::ui
 {

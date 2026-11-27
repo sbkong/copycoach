@@ -18,7 +18,12 @@ using theme::Token;
 
 constexpr int barWidth = 5;
 constexpr int playheadWidth = 3;
-constexpr std::array<const char *, 8> circled{"①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"};
+
+/// "I (Cmaj7)"; a scale run has no numeral, so just its name (user 2026-11-27: the circled numbers went).
+QString cellText(const Slot &slot)
+{
+    return slot.roman.isEmpty() ? slot.name : slot.roman + QStringLiteral(" (") + slot.name + QLatin1Char(')');
+}
 
 } // namespace
 
@@ -86,12 +91,9 @@ void TimelineView::paintEvent(QPaintEvent * /*event*/)
                          m_theme->color(slot.chordColor));
         painter.setPen(m_theme->color(Token::ContentColorDefault));
         painter.setFont(m_theme->font(theme::TypeStyle::Caption));
-        const QString number =
-            i < 8 ? QString::fromUtf8(circled[static_cast<std::size_t>(i)]) + QLatin1Char(' ') : QString();
-        const QString text = slot.roman.isEmpty() ? slot.name : slot.roman;
         painter.drawText(box.adjusted(barWidth + (gap * 2), 0, -gap, 0),
                          Qt::AlignVCenter | Qt::AlignLeft,
-                         number + text);
+                         cellText(slot));
         painter.setPen(m_theme->color(Token::ContentColorSecondary));
         painter.drawText(box.adjusted(0, 0, -gap * 2, 0), Qt::AlignVCenter | Qt::AlignRight, slot.rootString);
     }

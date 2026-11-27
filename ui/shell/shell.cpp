@@ -99,6 +99,19 @@ Qt::DockWidgetArea areaFor(panel::Id id)
     }
 }
 
+/// The header's collapse chevron points where the dock folds away.
+QString collapseIconFor(Qt::DockWidgetArea area)
+{
+    switch (area) {
+    case Qt::LeftDockWidgetArea:
+        return QStringLiteral("chevron-left");
+    case Qt::RightDockWidgetArea:
+        return QStringLiteral("chevron-right");
+    default:
+        return QStringLiteral("chevron-down");
+    }
+}
+
 } // namespace
 
 Shell::Shell(const ShellContext &context, QWidget *parent)
@@ -270,10 +283,10 @@ void Shell::addDock(panel::Id id, QStackedWidget *stack)
         dock->widget()->setMinimumWidth(inspectorWidth);
     }
     placeDock(id, dock);
-    connect(qobject_cast<PanelFrame *>(dock->widget())->header(),
-            &PanelHeader::maximizeRequested,
-            this,
-            &Shell::maximizePanel);
+    PanelHeader *header = qobject_cast<PanelFrame *>(dock->widget())->header();
+    connect(header, &PanelHeader::maximizeRequested, this, &Shell::maximizePanel);
+    header->setCollapseIcon(m_icons->icon(collapseIconFor(areaFor(id))));
+    connect(header, &PanelHeader::collapseRequested, dock, &QWidget::hide); // view.dock.* brings it back
     connect(dock, &QDockWidget::visibilityChanged, this, [this](bool) {
         syncDockActions();
     });

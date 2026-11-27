@@ -36,6 +36,7 @@ struct FretDot {
     QColor fill;
     DotShape shape = DotShape::Circle;
     bool emphasized = false; // accent outline: an altered note (routine-spec.md section 2.5) / the cursor note
+    bool nextToo = false; // the next slot plays this position as well: a dashed ring outside the dot
 };
 
 struct FretboardScene {
@@ -53,6 +54,7 @@ public:
     explicit FretboardView(const Theme &theme, QWidget *parent = nullptr);
 
     void setScene(FretboardScene scene);
+    [[nodiscard]] const FretboardScene &scene() const;
     void setDotSize(DotSize size);
     void setStringCount(int count);
     [[nodiscard]] QSize sizeHint() const override;
@@ -77,6 +79,7 @@ private:
     void paintBoard(QPainter &painter, const Geometry &g) const;
     void paintDots(QPainter &painter, const Geometry &g) const;
     void paintDotShape(QPainter &painter, const FretDot &dot, const QRectF &box) const;
+    void paintNextRing(QPainter &painter, const QRectF &box) const;
     [[nodiscard]] int dotRadius() const;
     [[nodiscard]] int labelPx() const;
 

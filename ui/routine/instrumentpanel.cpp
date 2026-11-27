@@ -11,6 +11,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <array>
 #include <utility>
 
@@ -115,12 +116,20 @@ QColor InstrumentPanel::fillFor(const SlotNote &note, const Slot &slot) const
     return m_theme->color(degree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor);
 }
 
-void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next) const
+/// Next-slot preview: dashed dots behind the current ones. A position the current slot already plays gets a
+/// ring on its own dot instead; the dashed dot sat hidden under it before (user 2026-11-27).
+void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const
 {
     for (const SlotNote &note : next.notes) {
-        if (showsNote(note) && note.kind != DotKind::Upper) {
-            scene.dots.push_back(FretDot{note.position, labelFor(note), QColor(), DotShape::Dashed, false});
+        if (!showsNote(note) || note.kind == DotKind::Upper) {
+            continue;
         }
+        const auto same = std::ranges::find(current, note.position, &FretDot::position);
+        if (same != current.end()) {
+            same->nextToo = true;
+            continue;
+        }
+        scene.dots.push_back(FretDot{note.position, labelFor(note), QColor(), DotShape::Dashed, false});
     }
 }
 
@@ -132,16 +141,19 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
         return scene;
     }
     const Slot &slot = slotList[static_cast<std::size_t>(shownSlot)];
-    if (slotList.size() > 1 && !slot.isScaleRun) {
-        addPreviewDots(scene, slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))]);
-    }
+    std::vector<FretDot> current;
     for (const SlotNote &note : slot.notes) {
         if (!showsNote(note)) {
             continue;
         }
         const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-        scene.dots.push_back(FretDot{note.position, labelFor(note), fillFor(note, slot), shape, note.altered});
+        current.push_back(FretDot{note.position, labelFor(note), fillFor(note, slot), shape, note.altered});
     }
+    if (slotList.size() > 1 && !slot.isScaleRun) {
+        const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
+        addPreviewDots(scene, next, current);
+    }
+    scene.dots.insert(scene.dots.end(), current.begin(), current.end());
     scene.caption = slot.isScaleRun ? slot.name : circledNumber(shownSlot) + QLatin1Char(' ') + slot.name;
     if (!slot.isScaleRun && !slot.rootString.isEmpty()) {
         scene.caption += QStringLiteral(" · ") + slot.rootString;

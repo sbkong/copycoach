@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace cc::ui
@@ -24,19 +25,32 @@ PanelChrome PanelChrome::flat()
 PanelHeader::PanelHeader(const QString &title, const Theme &theme, QWidget *parent)
     : QWidget(parent)
     , m_label(new QLabel(title, this))
+    , m_collapse(new QToolButton(this))
 {
     auto *layout = new QHBoxLayout(this);
     const int edge = theme.spacing(Spacing::ContentArea);
-    layout->setContentsMargins(edge, theme.spacing(Spacing::Unit), edge, theme.spacing(Spacing::Unit));
+    layout->setContentsMargins(edge, 0, theme.spacing(Spacing::Unit), 0);
     m_label->setFont(theme.font(theme::TypeStyle::BodyStrong));
     layout->addWidget(m_label);
     layout->addStretch();
+    m_collapse->setAutoRaise(true);
+    m_collapse->setToolTip(tr("접기 · 보기 메뉴에서 다시 엽니다"));
+    m_collapse->setAccessibleName(tr("%1 접기").arg(title));
+    m_collapse->hide(); // until the shell gives it an icon
+    layout->addWidget(m_collapse);
     setAccessibleName(title);
+    connect(m_collapse, &QToolButton::clicked, this, &PanelHeader::collapseRequested);
 }
 
 void PanelHeader::setTitle(const QString &title)
 {
     m_label->setText(title);
+}
+
+void PanelHeader::setCollapseIcon(const QIcon &icon)
+{
+    m_collapse->setIcon(icon);
+    m_collapse->show();
 }
 
 void PanelHeader::mouseDoubleClickEvent(QMouseEvent * /*event*/)
