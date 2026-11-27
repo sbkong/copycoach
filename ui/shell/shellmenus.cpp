@@ -573,7 +573,6 @@ void Shell::pushCopyScore()
     m_audio->setTimeSignature(score.initialTimeSig.count, score.initialTimeSig.unit);
     m_audio->setTempo(score.measures.empty() ? score.initialTempoBpm : score.tempoAt(0));
     m_audio->setScore(score);
-    m_audio->setSlotMask(~std::uint64_t{0});
     const auto sourcePath = m_project->activeSourcePath();
     const auto sourceId = m_project->activeSourceId();
     if (!sourcePath || !sourceId) {
@@ -602,7 +601,6 @@ void Shell::pushRoutineScore()
     m_audio->setTimeSignature(score.initialTimeSig.count, score.initialTimeSig.unit);
     m_audio->setTempo(m_session->state().tempoBpm);
     m_audio->setScore(score);
-    m_audio->setSlotMask(m_session->audibleMask());
 }
 
 void Shell::wireRoutineActions()
@@ -612,7 +610,6 @@ void Shell::wireRoutineActions()
             return; // the routine's score goes in again when its workspace comes back
         }
         m_audio->setScore(m_session->buildScore());
-        m_audio->setSlotMask(m_session->audibleMask());
     };
     connect(m_session, &RoutineSession::slotsChanged, this, pushScore);
     const auto pushRootDisplay = [this] {
@@ -626,9 +623,6 @@ void Shell::wireRoutineActions()
     pushRootDisplay();
     connect(m_session, &RoutineSession::playbackStyleChanged, this, [pushScore](routine::PlaybackStyle) {
         pushScore();
-    });
-    connect(m_session, &RoutineSession::mixChanged, this, [this] {
-        m_audio->setSlotMask(m_session->audibleMask());
     });
     connect(m_actions->action(Id::RoutinePlaybackStyle), &QAction::triggered, this, [this] {
         const bool arp = m_session->playbackStyle() == routine::PlaybackStyle::Arp;
@@ -712,14 +706,6 @@ void Shell::wireRoutineNavigation()
             m_session->setSelectedSlot(n - 1);
         });
     }
-    connect(m_actions->action(Id::RoutineChordMute), &QAction::triggered, this, [this] {
-        m_session->toggleMute(m_session->selectedSlot());
-    });
-    connect(m_actions->action(Id::RoutineChordSolo), &QAction::triggered, this, [this] {
-        m_session->toggleSolo(m_session->selectedSlot());
-    });
-    connect(m_actions->action(Id::RoutineChordMuteAll), &QAction::triggered, m_session, &RoutineSession::muteAll);
-    connect(m_actions->action(Id::RoutineChordClearSolo), &QAction::triggered, m_session, &RoutineSession::clearSolo);
     for (int n = 1; n <= 4; ++n) {
         connect(m_actions->action(Id::RoutineModuleN, n), &QAction::triggered, this, [this, n] {
             m_session->setModule(QStringLiteral("0%1").arg(n).toStdString());

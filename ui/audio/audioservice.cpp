@@ -155,7 +155,6 @@ void AudioService::resendState()
     static_cast<void>(post(command(CommandType::SetTimeSignature, m_beatsPerMeasure, m_beatTicks)));
     static_cast<void>(post(command(CommandType::SetTempo, 0, 0, m_tempoBpm)));
     static_cast<void>(post(command(CommandType::SetMetronome, 0, m_metronome ? 1 : 0)));
-    static_cast<void>(post(command(CommandType::SetSlotMask, static_cast<std::int64_t>(m_slotMask))));
     static_cast<void>(post(command(CommandType::SetInstrument, m_channel)));
     if (m_sequence) {
         static_cast<void>(post(command(CommandType::SwapSequence, 0, 0, 0.0, m_sequence.get())));
@@ -392,12 +391,6 @@ void AudioService::setMetronomeEnabled(bool enabled)
 {
     m_metronome = enabled;
     static_cast<void>(post(command(CommandType::SetMetronome, 0, enabled ? 1 : 0)));
-}
-
-void AudioService::setSlotMask(std::uint64_t audible)
-{
-    m_slotMask = audible;
-    static_cast<void>(post(command(CommandType::SetSlotMask, static_cast<std::int64_t>(audible))));
 }
 
 void AudioService::setInstrument(int channel)

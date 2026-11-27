@@ -72,7 +72,6 @@ public:
     void setTempo(double bpm);
     void setLoopEnabled(bool enabled);
     void setMetronomeEnabled(bool enabled);
-    void setSlotMask(std::uint64_t audible);
     void setInstrument(int channel);
     void setTimeSignature(int count, int unit);
     /// A fretboard / keyboard click: note on now, note off after the click length.
@@ -177,7 +176,6 @@ private:
     bool m_loop = true;
     bool m_metronome = false;
     double m_tempoBpm = theory::tempoMinBpm;
-    std::uint64_t m_slotMask = ~std::uint64_t{0};
     std::int64_t m_measureTicks = 4 * theory::ticksPerQuarter; // 4/4 until setTimeSignature
     std::int64_t m_beatTicks = theory::ticksPerQuarter;
     int m_beatsPerMeasure = 4;

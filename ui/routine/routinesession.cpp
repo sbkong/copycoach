@@ -10,16 +10,6 @@
 namespace cc::ui
 {
 
-namespace
-{
-
-std::uint32_t bit(int slot)
-{
-    return slot >= 0 && slot < RoutineSession::maxSlots ? 1U << static_cast<unsigned>(slot) : 0U;
-}
-
-} // namespace
-
 RoutineSession::RoutineSession(routine::RoutineDefinition definition, routine::RoutineState state, QObject *parent)
     : QObject(parent)
     , m_definition(std::move(definition))
@@ -83,37 +73,6 @@ int RoutineSession::selectedSlot() const
 int RoutineSession::playingSlot() const
 {
     return m_playing;
-}
-
-bool RoutineSession::isMuted(int slot) const
-{
-    return (m_muteMask & bit(slot)) != 0U;
-}
-
-bool RoutineSession::isSoloed(int slot) const
-{
-    return (m_soloMask & bit(slot)) != 0U;
-}
-
-bool RoutineSession::hasSolo() const
-{
-    return m_soloMask != 0U;
-}
-
-std::uint64_t RoutineSession::audibleMask() const
-{
-    const std::uint32_t audible = hasSolo() ? m_soloMask : ~m_muteMask;
-    std::uint64_t mask = 0;
-    std::size_t measure = 0;
-    const std::vector<std::size_t> counts = measureCounts();
-    for (std::size_t slot = 0; slot < counts.size(); ++slot) {
-        const std::uint64_t on = (audible & bit(static_cast<int>(slot))) != 0U ? 1 : 0;
-        const std::size_t end = std::min<std::size_t>(measure + counts[slot], 64);
-        for (; measure < end; ++measure) {
-            mask |= on << measure;
-        }
-    }
-    return mask;
 }
 
 /// Measures each slot takes in the playable score: one, or the length of a scale run (sequencer.h).
@@ -321,30 +280,6 @@ void RoutineSession::setPlayingSlot(int slot)
 void RoutineSession::setPlayingMeasure(int measure)
 {
     setPlayingSlot(slotOfMeasure(measure));
-}
-
-void RoutineSession::toggleMute(int slot)
-{
-    m_muteMask ^= bit(slot);
-    emit mixChanged();
-}
-
-void RoutineSession::toggleSolo(int slot)
-{
-    m_soloMask ^= bit(slot);
-    emit mixChanged();
-}
-
-void RoutineSession::muteAll()
-{
-    m_muteMask = (1U << static_cast<unsigned>(m_slots.size())) - 1U;
-    emit mixChanged();
-}
-
-void RoutineSession::clearSolo()
-{
-    m_soloMask = 0U;
-    emit mixChanged();
 }
 
 } // namespace cc::ui

@@ -558,46 +558,6 @@
       "v1": true
     },
     {
-      "id": "routine.chord.mute",
-      "ctx": "routine",
-      "label": "선택 코드 뮤트",
-      "keys": [
-        "M"
-      ],
-      "source": "자체",
-      "v1": true
-    },
-    {
-      "id": "routine.chord.solo",
-      "ctx": "routine",
-      "label": "선택 코드 솔로",
-      "keys": [
-        "S"
-      ],
-      "source": "자체",
-      "v1": true
-    },
-    {
-      "id": "routine.chord.mute-all",
-      "ctx": "routine",
-      "label": "Mute All",
-      "keys": [
-        "Ctrl+Shift+Q"
-      ],
-      "source": "자체",
-      "v1": true
-    },
-    {
-      "id": "routine.chord.clear-solo",
-      "ctx": "routine",
-      "label": "Clear Solo",
-      "keys": [
-        "Ctrl+Shift+W"
-      ],
-      "source": "자체",
-      "v1": true
-    },
-    {
       "id": "routine.playback-style",
       "ctx": "routine",
       "label": "재생 방식 Arp ↔ Chord",
@@ -2296,6 +2256,30 @@
   },
   "$legacy_note": "개명·분리된 ID. kind = action|panel|setting|workspace. 로더가 old를 new로 바꿔 읽고 new로 저장한다. 항목은 지우지 않는다.",
   "legacy": [
+    {
+      "kind": "action",
+      "old": "routine.chord.mute",
+      "new": "",
+      "since": "2026-11-27"
+    },
+    {
+      "kind": "action",
+      "old": "routine.chord.solo",
+      "new": "",
+      "since": "2026-11-27"
+    },
+    {
+      "kind": "action",
+      "old": "routine.chord.mute-all",
+      "new": "",
+      "since": "2026-11-27"
+    },
+    {
+      "kind": "action",
+      "old": "routine.chord.clear-solo",
+      "new": "",
+      "since": "2026-11-27"
+    },
     {
       "kind": "action",
       "old": "copy.ab.cycle",

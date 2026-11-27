@@ -11,7 +11,6 @@
 #include "ui/copy/stemmixer.h"
 #include "ui/prefs/inlinemessage.h"
 #include "ui/prefs/preferencesdialog.h"
-#include "ui/routine/chordstrip.h"
 #include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
 #include "ui/routine/navigatorpanel.h"
@@ -184,18 +183,13 @@ Shell::~Shell()
 void Shell::buildWorkspaces()
 {
     m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, this);
-    m_timeline = new TimelineView(*m_theme, *m_session, this);
-    auto *routineCentral = new QWidget(this);
-    auto *layout = new QVBoxLayout(routineCentral);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
-    layout->addWidget(new ChordStrip(*m_theme, *m_actions, *m_session, routineCentral));
-    layout->addWidget(m_instrument, 1);
-    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, routineCentral, {}};
+    auto *timelineDock = new TimelineDock(*m_theme, *m_session, this);
+    m_timeline = timelineDock->view();
+    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, m_instrument, {}};
     routine.panels[panel::Id::DockNavigator] = new NavigatorPanel(*m_theme, *m_session, *m_timer, this);
     routine.panels[panel::Id::DockInspector] =
         scrollable(new InspectorPanel(*m_theme, *m_settings, *m_session, this), this); // the dock stacks both
-    routine.panels[panel::Id::DockTimeline] = m_timeline;
+    routine.panels[panel::Id::DockTimeline] = timelineDock;
     routine.panels[panel::Id::DockStats] = new StatsPanel(*m_theme, *m_statsModel, *m_timer, this);
     m_workspaces.push_back(std::move(routine));
     buildCopyWorkspace();

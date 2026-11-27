@@ -179,7 +179,7 @@ TEST_CASE("routine session: modules 01 and 03 build their slotList; options rese
     REQUIRE(session.slotList().size() == 8);
 }
 
-TEST_CASE("routine session: a scale run spans several measures that all show, mute and seek as its one slot")
+TEST_CASE("routine session: a scale run spans several measures that all show and seek as its one slot")
 {
     RoutineSession session = makeSession();
     session.setModule("01");
@@ -193,15 +193,12 @@ TEST_CASE("routine session: a scale run spans several measures that all show, mu
     REQUIRE(session.playingSlot() == 0);
     session.setPlayingMeasure(-1);
     REQUIRE(session.playingSlot() == -1);
-    session.toggleMute(0);
-    const std::uint64_t runBits = (std::uint64_t{1} << score.measures.size()) - 1;
-    REQUIRE((session.audibleMask() & runBits) == 0); // every measure of the run goes quiet
     session.setModule("02"); // one measure per slot again
     REQUIRE(session.measureOfSlot(3) == 3);
     REQUIRE(session.slotOfMeasure(7) == 7);
 }
 
-TEST_CASE("routine session: selection, mute / solo masks and the playable score")
+TEST_CASE("routine session: selection and the playable score")
 {
     RoutineSession session = makeSession();
     const QSignalSpy selected(&session, &RoutineSession::selectionChanged);
@@ -210,15 +207,6 @@ TEST_CASE("routine session: selection, mute / solo masks and the playable score"
     session.setSelectedSlot(8); // out of range: ignored
     REQUIRE(session.selectedSlot() == 3);
     REQUIRE(selected.count() == 1);
-
-    REQUIRE(session.audibleMask() == 0xFFULL); // a bit per measure: eight one-measure slots
-    session.toggleMute(1);
-    REQUIRE((session.audibleMask() & 0x2ULL) == 0);
-    session.toggleSolo(6);
-    REQUIRE(session.audibleMask() == 0x40ULL); // solo wins
-    session.clearSolo();
-    session.muteAll();
-    REQUIRE((session.audibleMask() & 0xFFULL) == 0);
 
     session.setTempo(300.0);
     REQUIRE(session.state().tempoBpm == theory::tempoMaxBpm);

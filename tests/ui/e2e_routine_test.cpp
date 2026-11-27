@@ -12,7 +12,6 @@
 #include "ui/audio/audioservice.h"
 #include "ui/fretboard/fretboardview.h"
 #include "ui/prefs/preferencesdialog.h"
-#include "ui/routine/chordstrip.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/statsmodel.h"
@@ -198,14 +197,13 @@ void requireOpenChain(const std::vector<Slot> &chain, bool reversed)
     }
 }
 
-/// Step 1: module 02, the chord strip has eight chips, the stats dock sits under the inspector and is empty.
+/// Step 1: module 02 has eight slots, the stats dock sits under the inspector and is empty.
 void step1Module02(Fixture &f, Shell &shell)
 {
     f.session.setModule("02");
     f.session.setMode("diatonic-loop");
     REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);
     REQUIRE(f.session.slotList().size() == 8);
-    REQUIRE(shell.findChildren<ChordChip *>().size() == 8);
     QDockWidget *dock = dockOf(shell, panel::Id::DockStats);
     REQUIRE(dock != nullptr);
     REQUIRE_FALSE(dock->isHidden());

@@ -35,12 +35,6 @@ public:
 
     [[nodiscard]] int selectedSlot() const;
     [[nodiscard]] int playingSlot() const;
-    [[nodiscard]] bool isMuted(int slot) const;
-    [[nodiscard]] bool isSoloed(int slot) const;
-    [[nodiscard]] bool hasSolo() const;
-    /// Bit per measure of the playable score that should sound (solo wins over mute), for the engine's
-    /// SetSlotMask: the engine masks by measure (sequence.h), and a scale run spans several.
-    [[nodiscard]] std::uint64_t audibleMask() const;
     /// Where slot k starts in the playable score, and which slot a measure belongs to (-1 when out of range).
     [[nodiscard]] int measureOfSlot(int slot) const;
     [[nodiscard]] int slotOfMeasure(int measure) const;
@@ -62,16 +56,11 @@ public:
     void setSelectedSlot(int slot);
     void setPlayingSlot(int slot); // -1 when stopped
     void setPlayingMeasure(int measure); // from the engine's SlotChanged, which counts measures
-    void toggleMute(int slot);
-    void toggleSolo(int slot);
-    void muteAll();
-    void clearSolo();
 
 signals:
     void slotsChanged(); // module, mode, option or key changed: everything derived is new
     void selectionChanged(int slot);
     void playingSlotChanged(int slot);
-    void mixChanged(); // mute / solo
     void tempoChanged(double bpm);
     void playbackStyleChanged(cc::routine::PlaybackStyle style);
 
@@ -87,8 +76,6 @@ private:
     std::vector<Slot> m_slots;
     int m_selected = 0;
     int m_playing = -1;
-    std::uint32_t m_muteMask = 0;
-    std::uint32_t m_soloMask = 0;
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;
     RootDisplay m_rootDisplay = RootDisplay::Show;
 };

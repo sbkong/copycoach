@@ -103,8 +103,6 @@ set(CC_UI_SOURCES
     routine/routinerecorder.cpp
     routine/instrumentpanel.h
     routine/instrumentpanel.cpp
-    routine/chordstrip.h
-    routine/chordstrip.cpp
     routine/timelineview.h
     routine/timelineview.cpp
     routine/navigatorpanel.h

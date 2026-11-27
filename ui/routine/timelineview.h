@@ -4,8 +4,12 @@
 
 #include <QWidget>
 
+class QToolButton;
+
 // Timeline (components.md section 2.3): one cell per slot with its colour bar and "I (Cmaj7)", the current
 // cell outlined in accent, and a playhead at the transport position. Click = select, double-click = seek.
+// TimelineDock puts the Arp / Chord switch in front of it: the chord strip that used to hold it (and the
+// per-slot mute / solo) was dropped 2026-11-27, the timeline already showed the same chords.
 namespace cc::ui
 {
 
@@ -38,6 +42,23 @@ private:
     const Theme *m_theme;
     RoutineSession *m_session;
     double m_progress = -1.0;
+};
+
+class TimelineDock final : public QWidget
+{
+    Q_OBJECT
+public:
+    TimelineDock(const Theme &theme, RoutineSession &session, QWidget *parent = nullptr);
+
+    [[nodiscard]] TimelineView *view() const;
+
+private:
+    void syncStyle();
+
+    RoutineSession *m_session;
+    QToolButton *m_arp;
+    QToolButton *m_chord;
+    TimelineView *m_view;
 };
 
 } // namespace cc::ui
