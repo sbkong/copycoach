@@ -382,9 +382,7 @@ void step6DockAction(const Fixture &f, Shell &shell)
     REQUIRE_FALSE(toggle->isChecked());
     toggle->trigger();
     REQUIRE_FALSE(dock->isHidden());
-    const QDockWidget *timeline = dockOf(shell, panel::Id::DockTimeline);
-    REQUIRE(timeline != nullptr);
-    REQUIRE(timeline->isHidden()); // routine-only
+    REQUIRE(dockOf(shell, panel::Id::DockTimeline) == nullptr); // the timeline sits in the routine central (2026-11-28)
     shoot(&shell, QStringLiteral("e2e-10-copy-workspace.png"));
     f.actions.action(action::Id::WorkspaceRoutine)->trigger();
     REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);

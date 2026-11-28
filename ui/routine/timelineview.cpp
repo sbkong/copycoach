@@ -5,11 +5,8 @@
 #include "ui/routine/routinesession.h"
 #include "ui/theme/theme.h"
 
-#include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QToolButton>
-#include <QVBoxLayout>
 
 namespace cc::ui
 {
@@ -121,54 +118,6 @@ void TimelineView::mouseDoubleClickEvent(QMouseEvent *event)
     if (slot >= 0) {
         emit seekRequested(slot);
     }
-}
-
-TimelineDock::TimelineDock(const Theme &theme, RoutineSession &session, QWidget *parent)
-    : QWidget(parent)
-    , m_session(&session)
-    , m_arp(new QToolButton(this))
-    , m_chord(new QToolButton(this))
-    , m_view(new TimelineView(theme, session, this))
-{
-    auto *layout = new QHBoxLayout(this);
-    const int edge = theme.spacing(theme::Spacing::ContentArea);
-    layout->setContentsMargins(edge, 0, edge, 0);
-    layout->setSpacing(theme.spacing(theme::Spacing::Control));
-    auto *styles = new QVBoxLayout();
-    styles->setSpacing(theme.spacing(theme::Spacing::Unit));
-    for (auto *button : {m_arp, m_chord}) {
-        button->setCheckable(true);
-        button->setAutoExclusive(true);
-        styles->addWidget(button);
-    }
-    m_arp->setText(tr("Arp"));
-    m_chord->setText(tr("Chord"));
-    m_arp->setAccessibleName(tr("재생 방식 Arp"));
-    m_chord->setAccessibleName(tr("재생 방식 Chord"));
-    layout->addLayout(styles);
-    layout->addWidget(m_view, 1);
-    setFixedHeight(m_view->height());
-    connect(m_arp, &QToolButton::clicked, this, [this] {
-        m_session->setPlaybackStyle(routine::PlaybackStyle::Arp);
-    });
-    connect(m_chord, &QToolButton::clicked, this, [this] {
-        m_session->setPlaybackStyle(routine::PlaybackStyle::Chord);
-    });
-    connect(m_session, &RoutineSession::playbackStyleChanged, this, [this](routine::PlaybackStyle) {
-        syncStyle();
-    });
-    syncStyle();
-}
-
-TimelineView *TimelineDock::view() const
-{
-    return m_view;
-}
-
-void TimelineDock::syncStyle()
-{
-    m_arp->setChecked(m_session->playbackStyle() == routine::PlaybackStyle::Arp);
-    m_chord->setChecked(m_session->playbackStyle() == routine::PlaybackStyle::Chord);
 }
 
 } // namespace cc::ui

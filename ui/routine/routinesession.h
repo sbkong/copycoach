@@ -27,6 +27,7 @@ public:
     RoutineSession(routine::RoutineDefinition definition, routine::RoutineState state, QObject *parent = nullptr);
 
     [[nodiscard]] const routine::RoutineDefinition &definition() const;
+    [[nodiscard]] const theory::WeekdayPlan &todayPlan() const; // the weekday plan for today's date
     [[nodiscard]] const routine::RoutineState &state() const;
     [[nodiscard]] const routine::ModuleDefinition *module() const;
     [[nodiscard]] const routine::ModeDefinition *mode() const;

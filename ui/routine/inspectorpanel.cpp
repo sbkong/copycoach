@@ -121,11 +121,13 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     m_layout->setContentsMargins(edge, edge, edge, edge);
     m_layout->setSpacing(theme.spacing(theme::Spacing::Control));
-    buildDisplayGroup();
+    // Top to bottom in the order the player decides (user 2026-11-28): which key, which options, then how
+    // the fretboard draws it.
+    buildKeyGrid();
     auto *optionsLayout = new QVBoxLayout(m_optionsHost);
     optionsLayout->setContentsMargins(0, 0, 0, 0);
     m_layout->addWidget(m_optionsHost);
-    buildKeyGrid();
+    buildDisplayGroup();
     m_layout->addStretch();
     buildOptionGroups();
     syncDisplay();
@@ -349,6 +351,10 @@ void InspectorPanel::buildKeyGrid()
         button->setText(fromView(theory::flatName(key)));
         button->setCheckable(true);
         button->setAccessibleName(tr("키 %1").arg(button->text()));
+        if (std::ranges::find(m_session->todayPlan().keys, key) != m_session->todayPlan().keys.end()) {
+            button->setFont(m_theme->font(theme::TypeStyle::BodyStrong)); // today's two keys stand out
+            button->setToolTip(tr("오늘 루틴의 키"));
+        }
         grid->addWidget(button, i / keysPerRow, i % keysPerRow);
         connect(button, &QToolButton::clicked, this, [this, key] {
             m_session->setCurrentKey(key);

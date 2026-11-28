@@ -31,6 +31,7 @@
 #include <QComboBox>
 #include <QDockWidget>
 #include <QFileDialog>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMenuBar>
 #include <QSpinBox>
@@ -334,17 +335,8 @@ void Shell::buildToolbar()
     for (const Workspace &ws : m_workspaces) {
         bar->addAction(m_actions->action(ws.switchAction));
     }
-    bar->addSeparator();
-    for (const Id id : toolbarTransport) {
-        bar->addAction(m_actions->action(id));
-    }
-    bar->addSeparator();
-    buildToolbarControls(bar);
-    m_timerChip = new QToolButton(bar);
-    m_timerChip->setDefaultAction(m_actions->action(Id::RoutineTimerToggle));
-    m_timerChip->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_timerChip->setFont(m_theme->font(theme::TypeStyle::Caption, true));
-    bar->addWidget(m_timerChip);
+    // Transport, tempo, key and the timer left the toolbar 2026-11-28: they sit with what they act on
+    // (the playback row under the timeline, the today row above the tabs).
     auto *spacer = new QWidget(bar);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     bar->addWidget(spacer);
@@ -352,21 +344,85 @@ void Shell::buildToolbar()
     bar->addAction(m_actions->action(Id::AppCommandPalette));
 }
 
-void Shell::buildToolbarControls(QToolBar *bar)
+/// Under the timeline (user 2026-11-28, mockup G): everything about playing the loop in one row, next to
+/// the chords it plays.
+QWidget *Shell::buildPlaybackRow()
 {
-    m_tempo = new QSpinBox(bar);
+    auto *row = new QWidget(this);
+    auto *layout = new QHBoxLayout(row);
+    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
+    const int unit = m_theme->spacing(theme::Spacing::Unit);
+    layout->setContentsMargins(edge, unit, edge, unit);
+    layout->setSpacing(unit);
+    const QSize iconSize(m_theme->spacing(theme::Spacing::Icon), m_theme->spacing(theme::Spacing::Icon));
+    for (const Id id : toolbarTransport) {
+        auto *button = new QToolButton(row);
+        button->setDefaultAction(m_actions->action(id));
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        button->setIconSize(iconSize);
+        button->setAutoRaise(true);
+        layout->addWidget(button);
+    }
+    layout->addSpacing(edge);
+    buildTempoAndKey(layout, row);
+    layout->addSpacing(edge);
+    buildPlaybackStyle(layout, row);
+    layout->addStretch();
+    return row;
+}
+
+/// Arp / Chord: one parent widget = one exclusive pair (was in front of the timeline dock until 2026-11-28).
+void Shell::buildPlaybackStyle(QBoxLayout *into, QWidget *parent)
+{
+    auto *host = new QWidget(parent);
+    auto *layout = new QHBoxLayout(host);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(m_theme->spacing(theme::Spacing::Unit));
+    m_arp = new QToolButton(host);
+    m_chord = new QToolButton(host);
+    for (auto *button : {m_arp, m_chord}) {
+        button->setCheckable(true);
+        button->setAutoExclusive(true);
+        layout->addWidget(button);
+    }
+    m_arp->setText(tr("Arp"));
+    m_chord->setText(tr("Chord"));
+    m_arp->setAccessibleName(tr("재생 방식 Arp"));
+    m_chord->setAccessibleName(tr("재생 방식 Chord"));
+    connect(m_arp, &QToolButton::clicked, this, [this] {
+        m_session->setPlaybackStyle(routine::PlaybackStyle::Arp);
+    });
+    connect(m_chord, &QToolButton::clicked, this, [this] {
+        m_session->setPlaybackStyle(routine::PlaybackStyle::Chord);
+    });
+    connect(m_session, &RoutineSession::playbackStyleChanged, this, [this](routine::PlaybackStyle) {
+        syncPlaybackStyle();
+    });
+    syncPlaybackStyle();
+    into->addWidget(host);
+}
+
+void Shell::syncPlaybackStyle()
+{
+    m_arp->setChecked(m_session->playbackStyle() == routine::PlaybackStyle::Arp);
+    m_chord->setChecked(m_session->playbackStyle() == routine::PlaybackStyle::Chord);
+}
+
+void Shell::buildTempoAndKey(QBoxLayout *into, QWidget *parent)
+{
+    m_tempo = new QSpinBox(parent);
     m_tempo->setRange(static_cast<int>(theory::tempoMinBpm), static_cast<int>(theory::tempoMaxBpm));
     m_tempo->setPrefix(QStringLiteral("♩ "));
     m_tempo->setFont(m_theme->font(theme::TypeStyle::Body, true));
     m_tempo->setAccessibleName(tr("템포 BPM"));
     m_tempo->setValue(static_cast<int>(m_session->state().tempoBpm));
-    bar->addWidget(m_tempo);
-    m_key = new QComboBox(bar);
+    into->addWidget(m_tempo);
+    m_key = new QComboBox(parent);
     for (const int key : circleOfFourths) {
         m_key->addItem(tr("키 %1").arg(fromView(theory::flatName(key))), key);
     }
     m_key->setAccessibleName(tr("현재 키"));
-    bar->addWidget(m_key);
+    into->addWidget(m_key);
 }
 
 void Shell::buildStatusBar()
@@ -793,28 +849,12 @@ void Shell::wireTimerActions()
 {
     connect(m_actions->action(Id::RoutineTimerToggle), &QAction::triggered, m_timer, &RoutineTimerController::toggle);
     connect(m_actions->action(Id::RoutineTimerReset), &QAction::triggered, m_timer, &RoutineTimerController::reset);
-    connect(m_timer, &RoutineTimerController::changed, this, &Shell::updateTimerChip);
     connect(m_timer, &RoutineTimerController::segmentFinished, this, [this](int module) {
         showStatus(tr("%1 · %2분 완료").arg(m_timer->moduleLabel(module)).arg(m_timer->lengthSeconds(module) / 60));
         if (!isActiveWindow()) {
             QApplication::alert(this); // states.md section 7: once, no sound; the notification-center toast is TODO
         }
     });
-    updateTimerChip();
-}
-
-/// Toolbar chip "mm:ss · module" (components.md section 2.1): paused shows the secondary text colour.
-void Shell::updateTimerChip()
-{
-    const routine::TimerState state = m_timer->timer().state();
-    m_timerChip->setText(m_timer->remainingText() + QStringLiteral(" · ")
-                         + m_timer->moduleLabel(m_timer->currentModule()));
-    m_timerChip->setToolTip(state == routine::TimerState::Running ? tr("타이머 일시정지") : tr("타이머 시작"));
-    QPalette palette = m_timerChip->palette();
-    const bool dimmed = state == routine::TimerState::Paused || state == routine::TimerState::Finished;
-    palette.setColor(QPalette::ButtonText,
-                     m_theme->color(dimmed ? theme::Token::ContentColorSecondary : theme::Token::ContentColorDefault));
-    m_timerChip->setPalette(palette);
 }
 
 void Shell::wireSettingActions()

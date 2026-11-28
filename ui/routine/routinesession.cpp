@@ -4,6 +4,8 @@
 
 #include "core/model/scorebuilder.h"
 
+#include <QDate>
+
 #include <algorithm>
 #include <utility>
 
@@ -34,6 +36,12 @@ RoutineSession::RoutineSession(routine::RoutineDefinition definition, routine::R
 const routine::RoutineDefinition &RoutineSession::definition() const
 {
     return m_definition;
+}
+
+const theory::WeekdayPlan &RoutineSession::todayPlan() const
+{
+    const int qtDay = QDate::currentDate().dayOfWeek(); // 1 = Monday .. 7 = Sunday
+    return m_definition.weekdayPlan[static_cast<std::size_t>(qtDay % 7)];
 }
 
 const routine::RoutineState &RoutineSession::state() const

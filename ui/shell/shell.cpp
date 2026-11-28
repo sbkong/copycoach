@@ -34,6 +34,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDockWidget>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QPixmapCache>
 #include <QScrollArea>
@@ -183,11 +184,13 @@ Shell::~Shell()
 void Shell::buildWorkspaces()
 {
     m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, *m_timer, this);
-    auto *timelineDock = new TimelineDock(*m_theme, *m_session, this);
-    m_timeline = timelineDock->view();
-    // No navigator dock in the routine workspace (user 2026-11-28): modules are tabs on the instrument panel,
-    // today's routine is one line under it, just above the timeline dock.
-    auto *today = new TodayStrip(*m_theme, *m_session, this);
+    m_timeline = new TimelineView(*m_theme, *m_session, this);
+    // The routine central widget reads top to bottom the way a practice goes (user 2026-11-28, mockup G):
+    // today + timer, module tabs and the fretboard, the chord timeline, the playback row. No navigator or
+    // timeline dock in this workspace.
+    const TimerActions timerActions{m_actions->action(action::Id::RoutineTimerToggle),
+                                    m_actions->action(action::Id::RoutineTimerReset)};
+    auto *today = new TodayStrip(*m_theme, *m_session, *m_timer, timerActions, this);
     connect(today, &TodayStrip::reassignRequested, this, [this] {
         m_actions->action(action::Id::RoutineTodayReassign)->trigger();
     });
@@ -195,12 +198,17 @@ void Shell::buildWorkspaces()
     auto *routineLayout = new QVBoxLayout(routineCentral);
     routineLayout->setContentsMargins(0, 0, 0, 0);
     routineLayout->setSpacing(0);
-    routineLayout->addWidget(m_instrument, 1);
     routineLayout->addWidget(today);
+    routineLayout->addWidget(m_instrument, 1);
+    auto *timelineRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
+    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
+    timelineRow->setContentsMargins(edge, 0, edge, 0);
+    timelineRow->addWidget(m_timeline);
+    routineLayout->addLayout(timelineRow);
+    routineLayout->addWidget(buildPlaybackRow());
     Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, routineCentral, {}};
     routine.panels[panel::Id::DockInspector] =
         scrollable(new InspectorPanel(*m_theme, *m_settings, *m_session, this), this); // the dock stacks both
-    routine.panels[panel::Id::DockTimeline] = timelineDock;
     routine.panels[panel::Id::DockStats] = new StatsPanel(*m_theme, *m_statsModel, *m_timer, this);
     m_workspaces.push_back(std::move(routine));
     buildCopyWorkspace();

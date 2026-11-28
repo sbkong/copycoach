@@ -119,7 +119,8 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     REQUIRE(shell.menuBar()->actions().size() == 8);
     REQUIRE(shell.minimumHeight() == 660);
     const auto docks = shell.findChildren<QDockWidget *>();
-    REQUIRE(docks.size() == 7); // navigator, inspector, timeline, stats, audio track, video, stem mixer
+    REQUIRE(docks.size()
+            == 6); // navigator, inspector, stats, audio track, video, stem mixer (no timeline dock since 2026-11-28)
     for (const QDockWidget *dock : docks) {
         bool known = false;
         for (const panel::Info &info : panel::infos) {
@@ -398,6 +399,24 @@ TEST_CASE("shell: today's routine sits under the instrument panel and offers the
     QTest::qWait(20);
     REQUIRE(back->isHidden());
     REQUIRE(f.session.state().keys.size() == 2);
+    // the timer lives in the same row (mockup G): its button shows start / pause with the remaining time
+    QToolButton *timerButton = nullptr;
+    for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+        timerButton = b->accessibleName() == QStringLiteral("타이머 시작/일시정지") ? b : timerButton;
+    }
+    REQUIRE(timerButton != nullptr);
+    REQUIRE(timerButton->text().startsWith(QStringLiteral("시작 · ")));
+    timerButton->click();
+    REQUIRE(shell.timer()->timer().state() == routine::TimerState::Running);
+    REQUIRE(timerButton->text().startsWith(QStringLiteral("일시정지 · ")));
+    // Arp / Chord moved from the timeline dock to the playback row under the timeline
+    QToolButton *chord = nullptr;
+    for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+        chord = b->accessibleName() == QStringLiteral("재생 방식 Chord") ? b : chord;
+    }
+    REQUIRE(chord != nullptr);
+    chord->click();
+    REQUIRE(f.session.playbackStyle() == routine::PlaybackStyle::Chord);
 }
 
 TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows either one")

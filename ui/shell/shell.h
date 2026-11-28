@@ -38,6 +38,7 @@ class IStatsSink;
 class IStatsReader;
 } // namespace cc::stats
 
+class QBoxLayout;
 class QComboBox;
 class QMenu;
 class QDockWidget;
@@ -127,7 +128,10 @@ private:
     // shellmenus.cpp
     void buildMenus();
     void buildToolbar();
-    void buildToolbarControls(QToolBar *bar);
+    [[nodiscard]] QWidget *buildPlaybackRow(); // transport · tempo · key · Arp/Chord under the timeline
+    void buildTempoAndKey(QBoxLayout *into, QWidget *parent);
+    void buildPlaybackStyle(QBoxLayout *into, QWidget *parent);
+    void syncPlaybackStyle();
     void buildStatusBar();
     void wireActions();
     void wireRoutineActions();
@@ -139,7 +143,6 @@ private:
     void wireViewActions();
     void wireSettingActions();
     void wireTimerActions();
-    void updateTimerChip();
     void updateTodayMinutes();
     void showJobResult(const jobs::JobEvent &event);
     void importFile(); // file.import: MusicXML or a recording, told apart by the extension
@@ -325,12 +328,13 @@ private:
     InstrumentPanel *m_instrument = nullptr;
     RoutineTimerController *m_timer = nullptr;
     StatsModel *m_statsModel = nullptr;
-    QToolButton *m_timerChip = nullptr;
     QLabel *m_todayLabel = nullptr;
     CommandPalette *m_palette = nullptr;
     TimelineView *m_timeline = nullptr;
     QSpinBox *m_tempo = nullptr;
     QComboBox *m_key = nullptr;
+    QToolButton *m_arp = nullptr;
+    QToolButton *m_chord = nullptr;
     QToolButton *m_deviceChip = nullptr;
     JobsChip *m_jobsChip = nullptr;
     ScoreView *m_scoreView = nullptr;
