@@ -44,7 +44,7 @@ struct FretDot {
 
 struct FretboardScene {
     std::vector<FretDot> dots;
-    QString caption; // top-left, e.g. "Cmaj7 6th → Fmaj7 5th"
+    QString caption; // top-left, e.g. "Cmaj7 → Fmaj7"
 };
 
 class FretboardView final : public QWidget

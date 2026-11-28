@@ -34,12 +34,6 @@ void styleHelp(QLabel &help, const Theme &theme, int edge)
     help.setAccessibleName(InstrumentPanel::tr("모듈 설명"));
 }
 
-/// "Cmaj7 6th": the chord and the string its root sits on.
-QString chordText(const Slot &slot)
-{
-    return slot.rootString.isEmpty() ? slot.name : slot.name + QLatin1Char(' ') + slot.rootString;
-}
-
 } // namespace
 
 InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent)
@@ -177,11 +171,11 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
         current.push_back(
             FretDot{note.position, labelFor(note), fillFor(note, slot), shape, note.altered, false, false, {}});
     }
-    scene.caption = chordText(slot);
+    scene.caption = slot.name; // the root's string is on the dots and in the timeline cell (user 2026-11-28)
     if (slotList.size() > 1 && !slot.isScaleRun) {
         const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
         addPreviewDots(scene, next, current);
-        scene.caption += QStringLiteral(" → ") + chordText(next); // the preview's chord (user 2026-11-28)
+        scene.caption += QStringLiteral(" → ") + next.name; // the preview's chord (user 2026-11-28)
     }
     scene.dots.insert(scene.dots.end(), current.begin(), current.end());
     if (!slot.upperFour.isEmpty()) { // spec 2.4: root hidden + upper on is the module's "drop 2" (user 2026-11-27)
