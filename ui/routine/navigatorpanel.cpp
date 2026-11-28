@@ -12,9 +12,8 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QStandardItemModel>
+#include <QRadioButton>
 #include <QToolButton>
-#include <QTreeView>
 #include <QVBoxLayout>
 
 namespace cc::ui
@@ -22,9 +21,6 @@ namespace cc::ui
 
 namespace
 {
-
-constexpr int moduleIdRole = Qt::UserRole + 1;
-constexpr int modeIdRole = Qt::UserRole + 2;
 
 QString fromStd(const std::string &text)
 {
@@ -55,8 +51,7 @@ NavigatorPanel::NavigatorPanel(const Theme &theme,
     : QWidget(parent)
     , m_theme(&theme)
     , m_session(&session)
-    , m_model(new QStandardItemModel(this))
-    , m_tree(new QTreeView(this))
+    , m_modes(new QWidget(this))
     , m_today(new QLabel(this))
     , m_timer(&timer)
 {
@@ -65,31 +60,25 @@ NavigatorPanel::NavigatorPanel(const Theme &theme,
     layout->setContentsMargins(edge, edge, edge, edge);
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     layout->addLayout(moduleTitleRow());
-    m_tree->setModel(m_model);
-    m_tree->setHeaderHidden(true);
-    m_tree->setRootIsDecorated(false);
-    m_tree->setItemsExpandable(false);
-    m_tree->setAccessibleName(tr("루틴 모듈"));
-    layout->addWidget(m_tree, 1);
+    // Sections + radios instead of a tree (user 2026-11-28): the tree had no expand marks, its module rows were
+    // selectable but only moved the highlight, and its box took the whole dock.
+    auto *modes = new QVBoxLayout(m_modes);
+    modes->setContentsMargins(0, 0, 0, 0);
+    modes->setSpacing(theme.spacing(theme::Spacing::Control));
+    m_modes->setAccessibleName(tr("루틴 모듈"));
+    for (const routine::ModuleDefinition &module : m_session->definition().modules) {
+        addModule(modes, module);
+    }
+    layout->addWidget(m_modes);
     layout->addWidget(groupLabel(tr("오늘 루틴"), theme, this));
     m_today->setWordWrap(true);
     layout->addWidget(m_today);
     buildProgress();
-    fillTree();
+    layout->addStretch(); // content-sized sections; the empty space goes last
+    syncSelection();
     updateToday();
     updateProgress();
     connect(m_timer, &RoutineTimerController::changed, this, &NavigatorPanel::updateProgress);
-    connect(m_tree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &index) {
-        if (!index.isValid()) {
-            return;
-        }
-        const QString module = index.data(moduleIdRole).toString();
-        const QString mode = index.data(modeIdRole).toString();
-        m_session->setModule(module.toStdString());
-        if (!mode.isEmpty()) {
-            m_session->setMode(mode.toStdString());
-        }
-    });
     connect(m_session, &RoutineSession::slotsChanged, this, &NavigatorPanel::syncSelection);
 }
 
@@ -107,61 +96,47 @@ QHBoxLayout *NavigatorPanel::moduleTitleRow()
     return row;
 }
 
-void NavigatorPanel::fillTree()
+/// One section: the module name as a heading (not clickable), then a radio per mode. A module without modes
+/// says why instead ("운지 미정": 04 waits for the user's Wes fingerings).
+void NavigatorPanel::addModule(QVBoxLayout *into, const routine::ModuleDefinition &module)
 {
-    m_model->clear();
-    for (const routine::ModuleDefinition &module : m_session->definition().modules) {
-        auto *item = new QStandardItem(fromStd(module.name)); // no "01 " prefix (user 2026-11-28)
-        item->setData(fromStd(module.id), moduleIdRole);
-        item->setEditable(false);
-        item->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
-        item->setEnabled(!module.modes.empty()); // modules on hold stay visible but disabled (KDE 2.2)
-        for (const routine::ModeDefinition &mode : module.modes) {
-            auto *child = new QStandardItem(QStringLiteral("   ") + fromStd(mode.name));
-            child->setData(fromStd(module.id), moduleIdRole);
-            child->setData(fromStd(mode.id), modeIdRole);
-            child->setEditable(false);
-            item->appendRow(child);
-        }
-        m_model->appendRow(item);
+    auto *title = new QHBoxLayout();
+    auto *name = new QLabel(fromStd(module.name), m_modes);
+    name->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
+    title->addWidget(name);
+    if (module.modes.empty()) {
+        title->addWidget(groupLabel(tr("운지 미정"), *m_theme, m_modes));
     }
-    m_tree->expandAll();
-    syncSelection();
+    title->addStretch();
+    into->addLayout(title);
+    for (const routine::ModeDefinition &mode : module.modes) {
+        auto *radio = new QRadioButton(fromStd(mode.name), m_modes); // one parent = one exclusive group
+        radio->setAccessibleName(fromStd(mode.name));
+        connect(radio, &QRadioButton::clicked, this, [this, moduleId = module.id, modeId = mode.id] {
+            m_session->setModule(moduleId);
+            m_session->setMode(modeId);
+        });
+        auto *row = new QHBoxLayout();
+        row->addSpacing(m_theme->spacing(theme::Spacing::ContentArea));
+        row->addWidget(radio);
+        into->addLayout(row);
+        m_modeButtons[module.id + "/" + mode.id] = radio;
+    }
 }
 
-namespace
-{
-
-QStandardItem *modeItemOf(const QStandardItem *moduleItem, const QString &mode)
-{
-    for (int child = 0; child < moduleItem->rowCount(); ++child) {
-        QStandardItem *modeItem = moduleItem->child(child);
-        if (modeItem->data(modeIdRole) == mode) {
-            return modeItem;
-        }
-    }
-    return nullptr;
-}
-
-} // namespace
-
-QStandardItem *NavigatorPanel::findModeItem(const QString &module, const QString &mode) const
-{
-    for (int row = 0; row < m_model->rowCount(); ++row) {
-        const QStandardItem *item = m_model->item(row);
-        if (item->data(moduleIdRole) == module) {
-            return modeItemOf(item, mode);
-        }
-    }
-    return nullptr;
-}
-
+/// The checked radio follows the session; a module without modes (04) leaves every radio unchecked.
 void NavigatorPanel::syncSelection()
 {
-    const QStandardItem *item = findModeItem(fromStd(m_session->state().moduleId), fromStd(m_session->state().modeId));
-    if (item != nullptr) {
-        const QSignalBlocker blocker(m_tree->selectionModel());
-        m_tree->setCurrentIndex(item->index());
+    const std::string key = m_session->state().moduleId + "/" + m_session->state().modeId;
+    for (auto &[id, radio] : m_modeButtons) {
+        const bool checked = id == key;
+        if (radio->isChecked() == checked) {
+            continue;
+        }
+        // an auto-exclusive radio refuses setChecked(false); lift the exclusivity for that one call
+        radio->setAutoExclusive(checked);
+        radio->setChecked(checked);
+        radio->setAutoExclusive(true);
     }
 }
 

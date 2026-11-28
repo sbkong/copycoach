@@ -45,6 +45,7 @@
 #include <QMenuBar>
 #include <QMimeData>
 #include <QPrinter>
+#include <QRadioButton>
 #include <QStatusBar>
 #include <QTest>
 #include <QToolButton>
@@ -315,7 +316,7 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     };
     REQUIRE(label(QStringLiteral("모듈 이름"))->text() == QStringLiteral("쉘 + 드랍 2"));
     REQUIRE(label(QStringLiteral("모듈 설명"))->text() == moduleHelp("02"));
-    REQUIRE(label(QStringLiteral("모드 이름"))->text() == QStringLiteral("Diatonic Loop"));
+    REQUIRE(label(QStringLiteral("모드 이름"))->text() == QStringLiteral("다이어토닉 루프"));
     REQUIRE(label(QStringLiteral("모드 설명"))->text() == modeHelp("diatonic-loop"));
     f.session.setModule("04");
     QTest::qWait(20);
@@ -324,6 +325,37 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     // Left / Right walk the chords too (user 2026-11-28), next to the PgUp / PgDown they had.
     REQUIRE(f.actions.action(action::Id::RoutineChordNext)->shortcuts().contains(QKeySequence(Qt::Key_Right)));
     REQUIRE(f.actions.action(action::Id::RoutineChordPrev)->shortcuts().contains(QKeySequence(Qt::Key_Left)));
+}
+
+TEST_CASE("shell: navigator radios follow the session and drive it")
+{
+    // User 2026-11-28: the module tree became sections with one radio per mode; module rows are headings.
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(50);
+    const auto radio = [&](const QString &name) -> QRadioButton * {
+        for (QRadioButton *r : shell.findChildren<QRadioButton *>()) {
+            if (r->accessibleName() == name) {
+                return r;
+            }
+        }
+        return nullptr;
+    };
+    f.session.setModule("02");
+    f.session.setMode("secondary-dominant");
+    QTest::qWait(20);
+    REQUIRE(radio(QStringLiteral("세컨더리 도미넌트"))->isChecked());
+    REQUIRE_FALSE(radio(QStringLiteral("다이어토닉 루프"))->isChecked());
+    radio(QStringLiteral("클로즈드"))->click();
+    REQUIRE(f.session.state().moduleId == "03");
+    REQUIRE(f.session.state().modeId == "closed");
+    f.session.setModule("04"); // no modes: nothing checked
+    QTest::qWait(20);
+    for (const QRadioButton *r : shell.findChildren<QRadioButton *>()) {
+        REQUIRE_FALSE(r->isChecked());
+    }
 }
 
 TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows either one")

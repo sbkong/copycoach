@@ -5,15 +5,21 @@
 #include <QWidget>
 
 #include <array>
+#include <map>
+#include <string>
 
 class QHBoxLayout;
 class QLabel;
-class QStandardItem;
-class QStandardItemModel;
-class QTreeView;
+class QRadioButton;
+class QVBoxLayout;
 
-// Routine navigator dock (components.md section 2.2): module tree (module -> modes), today's assignment, and the
-// per-module progress rows. The tree mirrors RoutineDefinition; the selection follows the session.
+namespace cc::routine
+{
+struct ModuleDefinition;
+}
+
+// Routine navigator dock (components.md section 2.2): module sections with one radio per mode, today's
+// assignment, and the per-module progress rows. The checked radio follows the session.
 namespace cc::ui
 {
 
@@ -32,17 +38,16 @@ public:
 
 private:
     [[nodiscard]] QHBoxLayout *moduleTitleRow();
-    void fillTree();
+    void addModule(QVBoxLayout *into, const routine::ModuleDefinition &module);
     void syncSelection();
-    [[nodiscard]] QStandardItem *findModeItem(const QString &module, const QString &mode) const;
     void updateToday();
     void buildProgress();
     void updateProgress();
 
     const Theme *m_theme;
     RoutineSession *m_session;
-    QStandardItemModel *m_model;
-    QTreeView *m_tree;
+    QWidget *m_modes; // parent of every mode radio: one exclusive group across all modules
+    std::map<std::string, QRadioButton *> m_modeButtons; // "<module>/<mode>" -> radio
     QLabel *m_today;
     RoutineTimerController *m_timer;
     std::array<QLabel *, 4> m_progress{};

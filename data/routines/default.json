@@ -9,7 +9,7 @@
       "modes": [
         {
           "id": "diagonal",
-          "name": "대각선 메이저 스케일",
+          "name": "대각선",
           "options": {
             "root_on": ["5A", "6E"],
             "mode": ["1", "2", "3", "4", "5", "6", "7"]
@@ -24,7 +24,7 @@
       "modes": [
         {
           "id": "diatonic-loop",
-          "name": "Diatonic Loop",
+          "name": "다이어토닉 루프",
           "options": {
             "order": ["circle5", "scale"],
             "upper": ["off", "on"]
@@ -32,7 +32,7 @@
         },
         {
           "id": "secondary-dominant",
-          "name": "Secondary Dominant",
+          "name": "세컨더리 도미넌트",
           "options": {
             "upper": ["off", "diatonic", "chromatic"]
           }
@@ -46,7 +46,7 @@
       "modes": [
         {
           "id": "closed",
-          "name": "Closed Voicing",
+          "name": "클로즈드",
           "options": {
             "strings": ["123", "234", "345", "456"],
             "inversion": ["auto", "root", "1st", "2nd"],
@@ -56,7 +56,7 @@
         },
         {
           "id": "open",
-          "name": "Open Voicing",
+          "name": "오픈",
           "options": {
             "cycle": ["2-7", "3-6"],
             "direction": ["up", "down"]
