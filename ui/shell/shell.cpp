@@ -13,7 +13,6 @@
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
-#include "ui/routine/navigatorpanel.h"
 #include "ui/routine/routinerecorder.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
@@ -182,11 +181,15 @@ Shell::~Shell()
 
 void Shell::buildWorkspaces()
 {
-    m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, this);
+    m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, *m_timer, this);
     auto *timelineDock = new TimelineDock(*m_theme, *m_session, this);
     m_timeline = timelineDock->view();
     Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, m_instrument, {}};
-    routine.panels[panel::Id::DockNavigator] = new NavigatorPanel(*m_theme, *m_session, *m_timer, this);
+    // No navigator dock in the routine workspace (user 2026-11-28): modules are tabs on the instrument panel,
+    // today's routine sits in the timeline dock.
+    connect(timelineDock, &TimelineDock::reassignRequested, this, [this] {
+        m_actions->action(action::Id::RoutineTodayReassign)->trigger();
+    });
     routine.panels[panel::Id::DockInspector] =
         scrollable(new InspectorPanel(*m_theme, *m_settings, *m_session, this), this); // the dock stacks both
     routine.panels[panel::Id::DockTimeline] = timelineDock;
@@ -334,6 +337,11 @@ void Shell::switchTo(workspace::Id id)
         m_docks[panelId]->setVisible(owned);
     }
     restoreLayout(id);
+    for (auto &[panelId, stack] : m_dockStacks) { // a saved layout may re-show a dock this workspace lacks
+        if (!ws.panels.contains(panelId)) {
+            m_docks[panelId]->hide();
+        }
+    }
     updateVideoDock(); // hidden for projects without video, whatever the layout says
     for (const Workspace &each : m_workspaces) {
         m_actions->action(each.switchAction)->setChecked(each.id == id);

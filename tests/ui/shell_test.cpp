@@ -45,8 +45,8 @@
 #include <QMenuBar>
 #include <QMimeData>
 #include <QPrinter>
-#include <QRadioButton>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTest>
 #include <QToolButton>
 #include <QUrl>
@@ -219,7 +219,8 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
 {
     // User 2026-11-27: when the next voicing shared a position with the current one, only the current dot showed.
     Fixture f;
-    InstrumentPanel panel(f.theme, f.settings, f.session);
+    RoutineTimerController timer(f.settings, f.session);
+    InstrumentPanel panel(f.theme, f.settings, f.session, timer);
     int rings = 0;
     int shared = 0;
     const std::vector<Slot> &slotList = f.session.slotList();
@@ -314,31 +315,42 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
         }
         return nullptr;
     };
-    REQUIRE(label(QStringLiteral("모듈 이름"))->text() == QStringLiteral("쉘 + 드랍 2"));
+    QTabBar *tabs = nullptr; // the copy dock has tab bars too
+    for (QTabBar *bar : shell.findChildren<QTabBar *>()) {
+        tabs = bar->accessibleName() == QStringLiteral("루틴 모듈") ? bar : tabs;
+    }
+    REQUIRE(tabs != nullptr);
+    REQUIRE(tabs->tabText(tabs->currentIndex()).startsWith(QStringLiteral("쉘 + 드랍 2 · ")));
     REQUIRE(label(QStringLiteral("모듈 설명"))->text() == moduleHelp("02"));
-    REQUIRE(label(QStringLiteral("모드 이름"))->text() == QStringLiteral("다이어토닉 루프"));
     REQUIRE(label(QStringLiteral("모드 설명"))->text() == modeHelp("diatonic-loop"));
     f.session.setModule("04");
     QTest::qWait(20);
-    REQUIRE(label(QStringLiteral("모듈 이름"))->text() == QStringLiteral("라인")); // no "04", no "(보류)"
-    REQUIRE_FALSE(label(QStringLiteral("모드 이름"))->isVisible());
+    REQUIRE(tabs->tabText(tabs->currentIndex()) == QStringLiteral("라인 · 운지 미정")); // no "04", no "(보류)"
+    REQUIRE_FALSE(label(QStringLiteral("모드 설명"))->isVisible());
     // Left / Right walk the chords too (user 2026-11-28), next to the PgUp / PgDown they had.
     REQUIRE(f.actions.action(action::Id::RoutineChordNext)->shortcuts().contains(QKeySequence(Qt::Key_Right)));
     REQUIRE(f.actions.action(action::Id::RoutineChordPrev)->shortcuts().contains(QKeySequence(Qt::Key_Left)));
 }
 
-TEST_CASE("shell: navigator radios follow the session and drive it")
+TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
 {
-    // User 2026-11-28: the module tree became sections with one radio per mode; module rows are headings.
+    // User 2026-11-28 (option C): module tabs above the fretboard, a mode segment under them, no navigator dock.
     Fixture f;
     AudioService audio(f.paths, f.settings);
     Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
     shell.show();
     QTest::qWait(50);
-    const auto radio = [&](const QString &name) -> QRadioButton * {
-        for (QRadioButton *r : shell.findChildren<QRadioButton *>()) {
-            if (r->accessibleName() == name) {
-                return r;
+    QTabBar *tabs = nullptr; // the copy dock has tab bars too
+    for (QTabBar *bar : shell.findChildren<QTabBar *>()) {
+        tabs = bar->accessibleName() == QStringLiteral("루틴 모듈") ? bar : tabs;
+    }
+    REQUIRE(tabs != nullptr);
+    REQUIRE(tabs->count() == 4);
+    REQUIRE_FALSE(tabs->isTabEnabled(3)); // 라인: no fingerings yet
+    const auto modeButton = [&](const QString &name) -> QToolButton * {
+        for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+            if (b->accessibleName() == name) {
+                return b;
             }
         }
         return nullptr;
@@ -346,16 +358,21 @@ TEST_CASE("shell: navigator radios follow the session and drive it")
     f.session.setModule("02");
     f.session.setMode("secondary-dominant");
     QTest::qWait(20);
-    REQUIRE(radio(QStringLiteral("세컨더리 도미넌트"))->isChecked());
-    REQUIRE_FALSE(radio(QStringLiteral("다이어토닉 루프"))->isChecked());
-    radio(QStringLiteral("클로즈드"))->click();
+    REQUIRE(tabs->currentIndex() == 1);
+    REQUIRE(modeButton(QStringLiteral("세컨더리 도미넌트"))->isChecked());
+    REQUIRE_FALSE(modeButton(QStringLiteral("다이어토닉 루프"))->isChecked());
+    tabs->setCurrentIndex(2); // a click on the tab
     REQUIRE(f.session.state().moduleId == "03");
     REQUIRE(f.session.state().modeId == "closed");
-    f.session.setModule("04"); // no modes: nothing checked
-    QTest::qWait(20);
-    for (const QRadioButton *r : shell.findChildren<QRadioButton *>()) {
-        REQUIRE_FALSE(r->isChecked());
+    modeButton(QStringLiteral("오픈"))->click();
+    REQUIRE(f.session.state().modeId == "open");
+    REQUIRE(modeButton(QStringLiteral("다이어토닉 루프")) == nullptr); // only the current module's modes exist
+    // the routine workspace has no navigator dock; today's routine lives in the timeline dock
+    bool today = false;
+    for (const QLabel *l : shell.findChildren<QLabel *>()) {
+        today = today || l->accessibleName() == QStringLiteral("오늘 루틴");
     }
+    REQUIRE(today);
 }
 
 TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows either one")

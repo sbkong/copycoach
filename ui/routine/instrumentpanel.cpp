@@ -4,11 +4,13 @@
 
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
+#include "ui/routine/routinetimer.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -36,17 +38,22 @@ void styleHelp(QLabel &help, const Theme &theme, int edge, const QString &name)
 
 } // namespace
 
-InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent)
+InstrumentPanel::InstrumentPanel(const Theme &theme,
+                                 Settings &settings,
+                                 RoutineSession &session,
+                                 RoutineTimerController &timer,
+                                 QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)
     , m_settings(&settings)
     , m_session(&session)
+    , m_timer(&timer)
     , m_fretboard(new FretboardView(theme, this))
     , m_keyboard(new KeyboardStrip(theme, this))
     , m_keyboardToggle(new QToolButton(this))
-    , m_title(new QLabel(this))
+    , m_tabs(new QTabBar(this))
     , m_help(new QLabel(this))
-    , m_modeTitle(new QLabel(this))
+    , m_modeRow(new QWidget(this))
     , m_modeHelp(new QLabel(this))
 {
     auto *layout = new QVBoxLayout(this);
@@ -57,7 +64,14 @@ InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, Routine
     addTextRows(layout, edge);
     layout->addWidget(m_fretboard, 1);
     layout->addWidget(m_keyboard);
+    buildTabs();
+    connectSources();
+    applySettings();
+    refresh();
+}
 
+void InstrumentPanel::connectSources()
+{
     connect(m_keyboardToggle, &QToolButton::toggled, this, [this](bool on) {
         m_settings->setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(on));
     });
@@ -71,24 +85,33 @@ InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, Routine
     connect(m_session, &RoutineSession::playingSlotChanged, this, [this](int) {
         refresh();
     });
+    connect(m_timer, &RoutineTimerController::changed, this, &InstrumentPanel::refreshTabs);
+    connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
+        const auto &modules = m_session->definition().modules;
+        if (index >= 0 && static_cast<std::size_t>(index) < modules.size()) {
+            m_session->setModule(modules[static_cast<std::size_t>(index)].id);
+        }
+    });
     connect(m_fretboard, &FretboardView::positionClicked, this, [this](theory::StringFret position) {
         emit noteClicked(m_session->tuning().pitchAt(position));
     });
     connect(m_keyboard, &KeyboardStrip::pitchClicked, this, &InstrumentPanel::noteClicked);
-    applySettings();
-    refresh();
 }
 
-/// Title on the left, the keyboard-strip toggle on the right.
+/// Module tabs on the left, the keyboard-strip toggle on the right (user 2026-11-28, option C: the module
+/// tabs replace the navigator dock, each with its practised time).
 QHBoxLayout *InstrumentPanel::headerRow(int edge)
 {
     auto *header = new QHBoxLayout();
     const int unit = m_theme->spacing(theme::Spacing::Unit);
-    header->setContentsMargins(edge, unit, edge, unit);
-    m_title->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
-    m_title->setAccessibleName(tr("모듈 이름"));
-    header->addWidget(m_title);
-    header->addStretch();
+    header->setContentsMargins(edge, unit, edge, 0);
+    m_tabs->setExpanding(false);
+    m_tabs->setDrawBase(true);
+    m_tabs->setDocumentMode(true);
+    m_tabs->setUsesScrollButtons(false); // short of room the tabs elide; scroll arrows hid the fourth tab
+    m_tabs->setElideMode(Qt::ElideRight);
+    m_tabs->setAccessibleName(tr("루틴 모듈"));
+    header->addWidget(m_tabs, 1);
     m_keyboardToggle->setText(tr("건반"));
     m_keyboardToggle->setCheckable(true);
     m_keyboardToggle->setToolTip(tr("건반 보조 스트립 켬/끔"));
@@ -97,30 +120,122 @@ QHBoxLayout *InstrumentPanel::headerRow(int edge)
     return header;
 }
 
-/// Module line, then the mode's name and line (user 2026-11-28: "02 쉘 + 드랍 2 and its text, the mode under it").
+/// One tab per module; a module without modes (04, fingerings still missing) stays visible but disabled.
+void InstrumentPanel::buildTabs()
+{
+    const QSignalBlocker blocker(m_tabs);
+    for (const routine::ModuleDefinition &module : m_session->definition().modules) {
+        const int index = m_tabs->addTab(QString::fromStdString(module.name));
+        m_tabs->setTabEnabled(index, !module.modes.empty());
+    }
+    refreshTabs();
+}
+
+/// "쉘 + 드랍 2 · 03:20" (the segment length is the tooltip: four tabs with "/ 10분" overflowed the panel),
+/// "✔" once the segment is done; the module on hold says "운지 미정" instead.
+void InstrumentPanel::refreshTabs()
+{
+    const auto &modules = m_session->definition().modules;
+    for (int i = 0; i < m_tabs->count() && static_cast<std::size_t>(i) < modules.size(); ++i) {
+        const routine::ModuleDefinition &module = modules[static_cast<std::size_t>(i)];
+        m_tabs->setTabText(i, tabTextFor(module, i));
+        m_tabs->setTabToolTip(i, module.modes.empty() ? QString() : tr("%1분").arg(m_timer->lengthSeconds(i) / 60));
+    }
+}
+
+QString InstrumentPanel::tabTextFor(const routine::ModuleDefinition &module, int index) const
+{
+    QString text = QString::fromStdString(module.name);
+    if (module.modes.empty()) {
+        return text + tr(" · 운지 미정");
+    }
+    const int elapsed = m_timer->timer().elapsedSeconds(index);
+    const int length = m_timer->lengthSeconds(index);
+    text += QStringLiteral(" · %1:%2")
+                .arg(elapsed / 60, 2, 10, QLatin1Char('0'))
+                .arg(elapsed % 60, 2, 10, QLatin1Char('0'));
+    if (length > 0 && elapsed >= length) {
+        text += QStringLiteral(" ✔");
+    }
+    return text;
+}
+
+/// Module line, then the mode buttons and the mode's line.
 void InstrumentPanel::addTextRows(QVBoxLayout *layout, int edge)
 {
     styleHelp(*m_help, *m_theme, edge, tr("모듈 설명"));
     layout->addWidget(m_help);
-    m_modeTitle->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
-    m_modeTitle->setContentsMargins(edge, 0, edge, 0);
-    m_modeTitle->setAccessibleName(tr("모드 이름"));
-    layout->addWidget(m_modeTitle);
+    auto *row = new QHBoxLayout(m_modeRow);
+    const int unit = m_theme->spacing(theme::Spacing::Unit);
+    row->setContentsMargins(edge, unit, edge, 0);
+    row->setSpacing(unit);
+    row->addStretch();
+    m_modeRow->setAccessibleName(tr("모드"));
+    layout->addWidget(m_modeRow);
     styleHelp(*m_modeHelp, *m_theme, edge, tr("모드 설명"));
     layout->addWidget(m_modeHelp);
+}
+
+/// The mode buttons belong to the current module, so they are rebuilt when it changes. One parent widget =
+/// one auto-exclusive group.
+void InstrumentPanel::rebuildModeRow()
+{
+    const routine::ModuleDefinition *module = m_session->module();
+    m_modeRowModule = module == nullptr ? std::string() : module->id;
+    qDeleteAll(m_modeRow->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly));
+    if (module == nullptr) {
+        return;
+    }
+    auto *row = qobject_cast<QHBoxLayout *>(m_modeRow->layout());
+    int at = 0;
+    for (const routine::ModeDefinition &mode : module->modes) {
+        auto *button = new QToolButton(m_modeRow);
+        button->setText(QString::fromStdString(mode.name));
+        button->setAccessibleName(QString::fromStdString(mode.name));
+        button->setCheckable(true);
+        button->setAutoExclusive(true);
+        connect(button, &QToolButton::clicked, this, [this, modeId = mode.id] {
+            m_session->setMode(modeId);
+        });
+        row->insertWidget(at++, button);
+    }
 }
 
 void InstrumentPanel::refreshText()
 {
     const routine::ModuleDefinition *module = m_session->module();
-    m_title->setText(module == nullptr ? QString() : QString::fromStdString(module->name));
     m_help->setText(moduleHelp(m_session->state().moduleId));
+    if ((module == nullptr ? std::string() : module->id) != m_modeRowModule) {
+        rebuildModeRow();
+    }
     const routine::ModeDefinition *mode = m_session->mode();
-    m_modeTitle->setVisible(mode != nullptr);
+    m_modeRow->setVisible(mode != nullptr);
     m_modeHelp->setVisible(mode != nullptr);
     if (mode != nullptr) {
-        m_modeTitle->setText(QString::fromStdString(mode->name));
         m_modeHelp->setText(modeHelp(mode->id));
+        checkModeButton(QString::fromStdString(mode->name));
+    }
+    syncTab();
+}
+
+void InstrumentPanel::checkModeButton(const QString &name)
+{
+    for (QToolButton *button : m_modeRow->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly)) {
+        if (button->text() == name) {
+            button->setChecked(true);
+        }
+    }
+}
+
+/// The tab follows the session (menu, shortcut, timer), without echoing back into it.
+void InstrumentPanel::syncTab()
+{
+    const auto &modules = m_session->definition().modules;
+    for (std::size_t i = 0; i < modules.size(); ++i) {
+        if (modules[i].id == m_session->state().moduleId) {
+            const QSignalBlocker blocker(m_tabs);
+            m_tabs->setCurrentIndex(static_cast<int>(i));
+        }
     }
 }
 

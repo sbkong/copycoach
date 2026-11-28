@@ -105,8 +105,6 @@ set(CC_UI_SOURCES
     routine/instrumentpanel.cpp
     routine/timelineview.h
     routine/timelineview.cpp
-    routine/navigatorpanel.h
-    routine/navigatorpanel.cpp
     routine/inspectorpanel.h
     routine/inspectorpanel.cpp
     routine/routinehelp.h
