@@ -67,6 +67,7 @@ signals:
 private:
     void rebuild();
     void applyModeDefaults();
+    void restoreOptions(); // the current mode's remembered options, or none
     [[nodiscard]] routine::Voicing playedVoicing(const Slot &slot) const;
     [[nodiscard]] std::vector<std::size_t> measureCounts() const;
 

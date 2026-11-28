@@ -33,7 +33,7 @@ TEST_CASE("routine session: module 02 in C gives the eight shell slotList with r
     REQUIRE(session.slotList().size() == 8);
     REQUIRE(session.slotList()[0].name == QStringLiteral("Cmaj7"));
     REQUIRE(session.slotList()[0].roman == QStringLiteral("Imaj7"));
-    REQUIRE(session.slotList()[0].rootString == QStringLiteral("6th"));
+    REQUIRE(session.slotList()[0].rootString == QStringLiteral("6번줄"));
     REQUIRE(session.slotList()[0].chordColor == theme::Token::ChordCColor);
     REQUIRE(session.slotList()[1].name == QStringLiteral("Fmaj7"));
     REQUIRE(session.slotList()[6].name == QStringLiteral("G7"));
@@ -209,6 +209,23 @@ TEST_CASE("routine session: modules 01 and 03 build their slotList; options rese
     session.setMode("open");
     REQUIRE(session.state().options.at("cycle") == "2-7");
     REQUIRE(session.slotList().size() == 8);
+}
+
+TEST_CASE("routine session: a mode's options come back when the user returns to it")
+{
+    // User 2026-11-28: drop 2 (upper on) was off again after a visit to another module.
+    RoutineSession session = makeSession();
+    session.setModule("02");
+    session.setOption("upper", "on");
+    session.setModule("01");
+    REQUIRE_FALSE(session.state().options.contains("upper"));
+    session.setModule("02");
+    REQUIRE(session.state().options.at("upper") == "on");
+    session.setMode("secondary-dominant");
+    REQUIRE(session.state().options.at("upper") == "off"); // its own default, never visited
+    session.setMode("diatonic-loop");
+    REQUIRE(session.state().options.at("upper") == "on");
+    REQUIRE(session.state().modeOptions.at("diatonic-loop").at("upper") == "on"); // what gets saved
 }
 
 TEST_CASE("routine session: a scale run spans several measures that all show and seek as its one slot")

@@ -44,6 +44,18 @@ Result<model::TimeSignature> parseTimeSig(const json &node, const std::filesyste
     return model::TimeSignature{count, unit};
 }
 
+/// Option name -> value; anything that is not a string is skipped.
+std::map<std::string, std::string> parseOptions(const json &options)
+{
+    std::map<std::string, std::string> parsed;
+    for (const auto &[name, value] : options.items()) {
+        if (value.is_string()) {
+            parsed[name] = value.get<std::string>();
+        }
+    }
+    return parsed;
+}
+
 } // namespace
 
 Result<RoutineState> loadRoutineState(const std::filesystem::path &path)
@@ -61,10 +73,9 @@ Result<RoutineState> loadRoutineState(const std::filesystem::path &path)
     state.schemaVersion = *version;
     state.moduleId = doc.value("module", state.moduleId);
     state.modeId = doc.value("mode", state.modeId);
-    for (const auto &[name, value] : doc.value("options", json::object()).items()) {
-        if (value.is_string()) {
-            state.options[name] = value.get<std::string>();
-        }
+    state.options = parseOptions(doc.value("options", json::object()));
+    for (const auto &[modeId, options] : doc.value("mode_options", json::object()).items()) {
+        state.modeOptions[modeId] = parseOptions(options);
     }
     auto keys = parseKeys(doc.value("keys", json::array({"C"})), path);
     if (!keys) {
@@ -100,6 +111,7 @@ Result<void> saveRoutineState(const std::filesystem::path &path, const RoutineSt
         {"module", state.moduleId},
         {"mode", state.modeId},
         {"options", state.options},
+        {"mode_options", state.modeOptions},
         {"keys", keys},
         {"current_key", std::string(theory::flatName(state.currentKey))},
         {"tempo_bpm", state.tempoBpm},

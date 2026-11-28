@@ -97,6 +97,7 @@ TEST_CASE("state: save is atomic with a backup and load round-trips every field"
     state.moduleId = "03";
     state.modeId = "closed";
     state.options = {{"strings", "234"}, {"cycle", "3-6"}};
+    state.modeOptions = {{"closed", state.options}, {"diatonic-loop", {{"upper", "on"}}}};
     state.keys = {0, 5, 10};
     state.currentKey = 5;
     state.tempoBpm = 84.0;
@@ -113,6 +114,7 @@ TEST_CASE("state: save is atomic with a backup and load round-trips every field"
     REQUIRE(loaded->moduleId == "03");
     REQUIRE(loaded->modeId == "closed");
     REQUIRE(loaded->options == state.options);
+    REQUIRE(loaded->modeOptions == state.modeOptions);
     REQUIRE(loaded->keys == state.keys);
     REQUIRE(loaded->currentKey == 5);
     REQUIRE(loaded->tempoBpm == 84.0);

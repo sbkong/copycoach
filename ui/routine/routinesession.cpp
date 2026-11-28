@@ -185,7 +185,7 @@ void RoutineSession::setModule(const std::string &moduleId)
     }
     m_state.moduleId = moduleId;
     m_state.modeId = module() != nullptr && !module()->modes.empty() ? module()->modes.front().id : std::string();
-    m_state.options.clear();
+    restoreOptions();
     applyModeDefaults();
     rebuild();
 }
@@ -196,9 +196,15 @@ void RoutineSession::setMode(const std::string &modeId)
         return;
     }
     m_state.modeId = modeId;
-    m_state.options.clear();
+    restoreOptions();
     applyModeDefaults();
     rebuild();
+}
+
+void RoutineSession::restoreOptions()
+{
+    const auto it = m_state.modeOptions.find(m_state.modeId);
+    m_state.options = it == m_state.modeOptions.end() ? std::map<std::string, std::string>{} : it->second;
 }
 
 void RoutineSession::setOption(const std::string &name, const std::string &value)
@@ -207,6 +213,7 @@ void RoutineSession::setOption(const std::string &name, const std::string &value
         return;
     }
     m_state.options[name] = value;
+    m_state.modeOptions[m_state.modeId] = m_state.options;
     rebuild();
 }
 

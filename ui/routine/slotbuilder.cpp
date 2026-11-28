@@ -152,7 +152,7 @@ Slot shellSlot(const theory::ShellSlot &shell, const theory::Tuning &tuning)
     Slot slot;
     slot.name = QString::fromStdString(theory::chordName(shell.rootPitchClass, shell.quality));
     slot.roman = shell.target == 0 ? romanOf(shell.degree, shell.quality) : secondaryRoman(shell.target);
-    slot.rootString = shell.root.string == 6 ? QStringLiteral("6th") : QStringLiteral("5th");
+    slot.rootString = shell.root.string == 6 ? QStringLiteral("6번줄") : QStringLiteral("5번줄"); // root's string
     slot.chordColor = chordColorForDegree(shell.degree);
     for (const theory::StringFret &position : theory::shellNotes(shell, tuning)) {
         slot.notes.push_back(chordNote(position, shell.rootPitchClass, shell.quality, DotKind::Shell, tuning));
