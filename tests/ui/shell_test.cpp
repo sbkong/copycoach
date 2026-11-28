@@ -525,14 +525,6 @@ TEST_CASE("shell: workspace switch, panel maximize and routine actions")
     f.actions.action(action::Id::WorkspaceRoutine)->trigger();
     REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);
 
-    f.actions.action(action::Id::ViewPanelMaximize)->trigger();
-    REQUIRE(shell.isPanelMaximized());
-    for (const QDockWidget *dock : shell.findChildren<QDockWidget *>()) {
-        REQUIRE(dock->isHidden());
-    }
-    f.actions.action(action::Id::ViewRestore)->trigger();
-    REQUIRE_FALSE(shell.isPanelMaximized());
-
     REQUIRE(f.session.selectedSlot() == 0);
     f.actions.action(action::Id::RoutineChordNext)->trigger();
     REQUIRE(f.session.selectedSlot() == 1);

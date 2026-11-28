@@ -26,10 +26,11 @@ constexpr int doubleMarkerFret = 12;
 constexpr qreal markerRadius = 4.0;
 constexpr qreal nutWidth = 3.0;
 constexpr qreal stringWidthStep = 0.3;
-constexpr int normalDotPx = 24; // ia.md section 2: dot sizes 24 / 44, labels 12 / 18
-constexpr int largeDotPx = 44;
-constexpr int normalLabelPx = 12;
-constexpr int largeLabelPx = 18;
+constexpr qreal normalDotPx = 24.0; // ia.md section 2: dot sizes 24 / 44, labels 12 / 18; the dot is scaled
+constexpr qreal largeDotPx = 44.0; // between the two from the room the widget gets (user 2026-11-29)
+constexpr qreal normalLabelPx = 12.0;
+constexpr qreal largeLabelPx = 18.0;
+constexpr qreal dotPerFret = 0.7; // a dot takes at most this much of a fret cell
 constexpr qreal captionPx = 20.0; // caption line above the fret numbers
 constexpr qreal numbersPx = 16.0; // fret number row
 constexpr qreal numberGap = 4.0; // between the numbers and the top string's dots (they overlapped, 2026-11-24)
@@ -45,6 +46,13 @@ QColor inkFor(const QColor &fill, const Theme &theme)
 {
     return fill.lightnessF() > lightnessForDarkInk ? theme.color(Token::BackgroundContentColor)
                                                    : theme.color(Token::AccentContentColorOnAccent);
+}
+
+/// 12 px labels on 24 px dots, 18 px on 44 px, straight in between.
+int labelPxFor(qreal radius)
+{
+    const qreal t = ((radius * 2.0) - normalDotPx) / (largeDotPx - normalDotPx);
+    return static_cast<int>(std::lround(normalLabelPx + (t * (largeLabelPx - normalLabelPx))));
 }
 
 } // namespace
@@ -80,31 +88,16 @@ const FretboardScene &FretboardView::scene() const
     return m_scene;
 }
 
-void FretboardView::setDotSize(DotSize size)
-{
-    m_dotSize = size;
-    update();
-}
-
 void FretboardView::setStringCount(int count)
 {
     m_strings = std::clamp(count, theory::minStrings, theory::maxStrings);
     update();
 }
 
-int FretboardView::dotRadius() const
-{
-    return (m_dotSize == DotSize::Large ? largeDotPx : normalDotPx) / 2;
-}
-
-int FretboardView::labelPx() const
-{
-    return m_dotSize == DotSize::Large ? largeLabelPx : normalLabelPx;
-}
-
 QSize FretboardView::sizeHint() const
 {
-    return {fretCount * 40, (6 * dotRadius() * 2) + (2 * m_theme->spacing(theme::Spacing::SurfaceEdge)) + 40};
+    return {fretCount * 40,
+            static_cast<int>(6 * normalDotPx) + (2 * m_theme->spacing(theme::Spacing::SurfaceEdge)) + 40};
 }
 
 QSize FretboardView::minimumSizeHint() const
@@ -113,16 +106,22 @@ QSize FretboardView::minimumSizeHint() const
     return {fretCount * 16, (m_strings * gap) + (2 * m_theme->spacing(theme::Spacing::SurfaceEdge)) + 32};
 }
 
+/// The dot is as big as the room allows between 24 and 44 px: the column under the caption and numbers must
+/// hold every string at the maximum gap, and a dot must not fill a fret cell.
 FretboardView::Geometry FretboardView::geometry() const
 {
     const qreal edge = m_theme->spacing(theme::Spacing::SurfaceEdge);
     const qreal left = edge + 24.0; // room for string names
-    const qreal top = edge + captionPx + numbersPx + numberGap + dotRadius(); // caption, numbers, then the dots
+    const qreal headroom = edge + captionPx + numbersPx + numberGap; // caption, numbers, then the dots
     const qreal fretWidth = (width() - left - edge) / fretCount;
-    const qreal room = height() - top - edge - dotRadius(); // the last string's dots need room too
-    const qreal stringGap = std::min(room / std::max(1, m_strings - 1), maxGapPerDot * 2.0 * dotRadius());
+    const qreal column = height() - headroom - edge;
+    const qreal rows = ((m_strings - 1) * maxGapPerDot) + 1.0; // dot diameters a fully spread board takes
+    const qreal radius = std::clamp(std::min(column / rows, fretWidth * dotPerFret), normalDotPx, largeDotPx) / 2.0;
+    const qreal top = headroom + radius;
+    const qreal room = height() - top - edge - radius; // the last string's dots need room too
+    const qreal stringGap = std::min(room / std::max(1, m_strings - 1), maxGapPerDot * 2.0 * radius);
     const qreal boardTop = top + ((room - (stringGap * (m_strings - 1))) / 2.0);
-    return Geometry{left, boardTop, fretWidth, stringGap};
+    return Geometry{left, boardTop, fretWidth, stringGap, radius};
 }
 
 void FretboardView::paintEvent(QPaintEvent * /*event*/)
@@ -147,7 +146,7 @@ void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
         painter.drawLine(QPointF(x, boardTop), QPointF(x, boardBottom));
         if (fret <= lastFret) {
             painter.setPen(m_theme->color(Token::ContentColorSecondary));
-            const qreal numbersTop = g.top - dotRadius() - numberGap - numbersPx;
+            const qreal numbersTop = g.top - g.radius - numberGap - numbersPx;
             painter.drawText(QRectF(x, numbersTop, g.fretWidth, numbersPx), Qt::AlignCenter, QString::number(fret));
         }
     }
@@ -173,7 +172,7 @@ void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
     if (!m_scene.caption.isEmpty()) {
         painter.setFont(m_theme->font(theme::TypeStyle::BodyStrong));
         painter.setPen(m_theme->color(Token::AccentColorDefault));
-        painter.drawText(QPointF(g.left, g.top - dotRadius() - numberGap - numbersPx - 6.0), m_scene.caption);
+        painter.drawText(QPointF(g.left, g.top - g.radius - numberGap - numbersPx - 6.0), m_scene.caption);
     }
 }
 
@@ -237,9 +236,9 @@ void FretboardView::paintNextRing(QPainter &painter, const QRectF &box, bool dia
 
 void FretboardView::paintDots(QPainter &painter, const Geometry &g) const
 {
-    const qreal r = dotRadius();
+    const qreal r = g.radius;
     QFont labelFont = m_theme->font(theme::TypeStyle::Caption);
-    labelFont.setPixelSize(labelPx());
+    labelFont.setPixelSize(labelPxFor(r));
     labelFont.setWeight(QFont::Bold);
     painter.setFont(labelFont);
     for (const FretDot &dot : m_scene.dots) {
@@ -259,7 +258,7 @@ void FretboardView::paintDots(QPainter &painter, const Geometry &g) const
 void FretboardView::paintNextLabel(QPainter &painter, const FretDot &dot, const QRectF &box) const
 {
     QFont small = painter.font();
-    small.setPixelSize(std::max(8, (labelPx() * 3) / 4));
+    small.setPixelSize(std::max(8, (labelPxFor(box.width() / 2.0) * 3) / 4));
     painter.setFont(small);
     painter.setPen(m_theme->color(Token::ContentColorSecondary));
     const qreal lineHeight = small.pixelSize() + 2.0;

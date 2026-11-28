@@ -230,7 +230,7 @@
     {
       "id": "view.restore",
       "ctx": "global",
-      "label": "복원 (전체 화면·패널 최대화·기록 전체 보기 나가기)",
+      "label": "복원 (전체 화면 나가기)",
       "keys": [
         "Esc"
       ],
@@ -331,16 +331,6 @@
       "label": "작업공간: 카피",
       "keys": [
         "Ctrl+Shift+2"
-      ],
-      "source": "자체",
-      "v1": true
-    },
-    {
-      "id": "view.panel.maximize",
-      "ctx": "global",
-      "label": "패널 최대화",
-      "keys": [
-        "Ctrl+Shift+M"
       ],
       "source": "자체",
       "v1": true
@@ -1967,16 +1957,6 @@
         "default": "system"
       },
       {
-        "id": "appearance.fretboard-dot-size",
-        "page": "appearance",
-        "type": "enum",
-        "values": [
-          "normal",
-          "large"
-        ],
-        "default": "normal"
-      },
-      {
         "id": "appearance.font-size",
         "page": "appearance",
         "type": "enum",
@@ -2266,6 +2246,18 @@
   },
   "$legacy_note": "개명·분리된 ID. kind = action|panel|setting|workspace. 로더가 old를 new로 바꿔 읽고 new로 저장한다. 항목은 지우지 않는다.",
   "legacy": [
+    {
+      "kind": "action",
+      "old": "view.panel.maximize",
+      "new": "",
+      "since": "2026-11-29"
+    },
+    {
+      "kind": "setting",
+      "old": "appearance.fretboard-dot-size",
+      "new": "",
+      "since": "2026-11-29"
+    },
     {
       "kind": "action",
       "old": "routine.chord.mute",

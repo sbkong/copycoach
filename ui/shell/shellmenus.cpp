@@ -87,7 +87,6 @@ constexpr std::array viewMenu{Id::WorkspaceRoutine,
                               Id::FretboardLabel,
                               Id::FretboardColor,
                               separator,
-                              Id::ViewPanelMaximize,
                               Id::ViewFullscreen,
                               Id::ViewRestore,
                               separator,
@@ -145,7 +144,6 @@ constexpr std::array<MenuSpec, 8> menus{{
 constexpr std::array checkableActions{Id::TransportLoop,
                                       Id::TransportCountIn,
                                       Id::TransportMetronome,
-                                      Id::ViewPanelMaximize,
                                       Id::ViewDockNavigator,
                                       Id::ViewDockInspector,
                                       Id::ViewDockBottom,
@@ -172,7 +170,6 @@ constexpr std::array<std::pair<Id, const char *>, 11> toolbarIcons{{
     {Id::TransportMetronome, "metronome"},
     {Id::TransportRecord, "mic"},
     {Id::AppCommandPalette, "command"},
-    {Id::ViewPanelMaximize, "maximize-2"},
     {Id::InstrumentKeyboardStrip, "piano"},
     {Id::RoutineTimerToggle, "timer"},
 }};
@@ -252,7 +249,6 @@ constexpr std::array<std::pair<Id, const char *>, 10> toolbarShortLabels{{
     {Id::TransportMetronome, "메트로놈"},
     {Id::TransportRecord, "녹음"},
     {Id::AppCommandPalette, "팔레트"},
-    {Id::ViewPanelMaximize, "패널 최대화"},
     {Id::WorkspaceRoutine, "루틴"},
 }};
 
@@ -340,7 +336,6 @@ void Shell::buildToolbar()
     auto *spacer = new QWidget(bar);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     bar->addWidget(spacer);
-    bar->addAction(m_actions->action(Id::ViewPanelMaximize));
     bar->addAction(m_actions->action(Id::AppCommandPalette));
 }
 
@@ -798,14 +793,10 @@ void Shell::wireRoutineNavigation()
 
 void Shell::wireViewActions()
 {
-    connect(m_actions->action(Id::ViewPanelMaximize), &QAction::triggered, this, [this](bool on) {
-        if (on) {
-            maximizePanel();
-        } else {
-            restorePanel();
-        }
+    // Panel maximize left 2026-11-29 (user: a bigger board reads worse); Esc now only leaves full screen.
+    connect(m_actions->action(Id::ViewRestore), &QAction::triggered, this, [this] {
+        m_actions->action(Id::ViewFullscreen)->setChecked(false);
     });
-    connect(m_actions->action(Id::ViewRestore), &QAction::triggered, this, &Shell::restorePanel);
     connect(m_actions->action(Id::ViewDockInstrument), &QAction::triggered, this, [this] {
         m_instrument->setVisible(!m_instrument->isVisible());
     });

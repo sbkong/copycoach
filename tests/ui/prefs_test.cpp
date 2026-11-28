@@ -87,10 +87,6 @@ TEST_CASE("preferences: appearance and practice pages write the settings immedia
     REQUIRE(light != nullptr);
     light->click();
     REQUIRE(f.settings.stringValue(setting::Key::AppearanceTheme) == QStringLiteral("light"));
-    QToolButton *large = buttonNamed(dialog.page(PreferencesPage::Appearance), QStringLiteral("지판 점 크기 크게"));
-    REQUIRE(large != nullptr);
-    large->click();
-    REQUIRE(f.settings.stringValue(setting::Key::AppearanceFretboardDotSize) == QStringLiteral("large"));
     dialog.page(PreferencesPage::Appearance)->restoreDefaults();
     REQUIRE(f.settings.stringValue(setting::Key::AppearanceTheme) == QStringLiteral("system"));
 

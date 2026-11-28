@@ -297,7 +297,6 @@ void Shell::addDock(panel::Id id, QStackedWidget *stack)
     }
     placeDock(id, dock);
     auto *frame = qobject_cast<PanelFrame *>(dock->widget());
-    connect(frame->header(), &PanelHeader::maximizeRequested, this, &Shell::maximizePanel);
     const auto [fold, unfold] = foldIconsFor(areaFor(id));
     frame->setCollapsible(areaFor(id), m_icons->icon(fold), m_icons->icon(unfold));
     connect(dock, &QDockWidget::visibilityChanged, this, [this](bool) {
@@ -335,9 +334,6 @@ const Workspace &Shell::workspace(workspace::Id id) const
 
 void Shell::switchTo(workspace::Id id)
 {
-    if (m_maximized) {
-        restorePanel();
-    }
     if (!m_workspaces.empty() && m_active != id) {
         saveLayout();
     }
@@ -376,11 +372,6 @@ void Shell::switchTo(workspace::Id id)
 workspace::Id Shell::activeWorkspace() const
 {
     return m_active;
-}
-
-bool Shell::isPanelMaximized() const
-{
-    return m_maximized;
 }
 
 /// Qt draws the temporary message without clipping, so a long one ran under the permanent labels on the right
@@ -448,38 +439,9 @@ void Shell::showPreferences(int page)
     dialog.exec();
 }
 
-void Shell::maximizePanel()
-{
-    if (m_maximized) {
-        return;
-    }
-    m_beforeMaximize = saveState();
-    for (auto &[id, dock] : m_docks) {
-        dock->hide();
-    }
-    m_maximized = true;
-    m_actions->action(action::Id::ViewPanelMaximize)->setChecked(true);
-    m_instrument->fretboard()->setDotSize(DotSize::Large);
-}
-
-void Shell::restorePanel()
-{
-    if (!m_maximized) {
-        return;
-    }
-    restoreState(m_beforeMaximize);
-    m_maximized = false;
-    m_actions->action(action::Id::ViewPanelMaximize)->setChecked(false);
-    const bool large = m_settings->stringValue(setting::Key::AppearanceFretboardDotSize) == QStringLiteral("large");
-    m_instrument->fretboard()->setDotSize(large ? DotSize::Large : DotSize::Normal);
-    syncDockActions();
-}
-
 void Shell::saveLayout()
 {
-    if (!m_maximized) {
-        m_settings->setLayoutState(m_active, saveState());
-    }
+    m_settings->setLayoutState(m_active, saveState());
     m_settings->setWindowGeometry(saveGeometry());
 }
 

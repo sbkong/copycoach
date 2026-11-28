@@ -255,8 +255,6 @@ void InstrumentPanel::applySettings()
     const bool strip = m_settings->boolValue(setting::Key::ViewKeyboardStrip);
     m_keyboardToggle->setChecked(strip);
     m_keyboard->setVisible(strip);
-    const bool large = m_settings->stringValue(setting::Key::AppearanceFretboardDotSize) == QStringLiteral("large");
-    m_fretboard->setDotSize(large ? DotSize::Large : DotSize::Normal);
     refresh();
 }
 

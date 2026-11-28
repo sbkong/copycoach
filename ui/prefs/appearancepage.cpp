@@ -29,10 +29,6 @@ AppearancePage::AppearancePage(const Theme &theme, Settings &settings, QWidget *
                tr("테마"),
                {{"dark", tr("다크")}, {"light", tr("라이트")}, {"system", tr("시스템 따름")}});
     addSegment(form,
-               setting::Key::AppearanceFretboardDotSize,
-               tr("지판 점 크기"),
-               {{"normal", tr("보통")}, {"large", tr("크게")}});
-    addSegment(form,
                setting::Key::AppearanceFontSize,
                tr("글꼴 크기"),
                {{"normal", tr("보통")}, {"large", tr("크게")}});

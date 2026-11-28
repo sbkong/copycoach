@@ -54,11 +54,6 @@ void PanelHeader::setCollapseIcon(const QIcon &icon)
     m_collapse->show();
 }
 
-void PanelHeader::mouseDoubleClickEvent(QMouseEvent * /*event*/)
-{
-    emit maximizeRequested();
-}
-
 PanelFrame::PanelFrame(const QString &title, const Theme &theme, QWidget *content, QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)

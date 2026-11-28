@@ -236,13 +236,15 @@ void RoutineSession::setCurrentKey(theory::PitchClass key)
 
 void RoutineSession::setKeys(const std::vector<theory::PitchClass> &keys)
 {
-    if (keys.empty()) {
+    if (keys.empty() || keys == m_state.keys) {
         return;
     }
     m_state.keys = keys;
     if (std::ranges::find(keys, m_state.currentKey) == keys.end()) {
-        setCurrentKey(keys.front());
+        setCurrentKey(keys.front()); // rebuilds and signals
+        return;
     }
+    emit slotsChanged(); // the key set alone is news too: the today row compares it with the plan (2026-11-29)
 }
 
 void RoutineSession::setTempo(double bpm)

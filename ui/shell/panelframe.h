@@ -10,7 +10,7 @@ class QLabel;
 class QToolButton;
 
 // Dock panel chrome (spike (d), components.md section 2.1): PanelChrome holds the only values that differ
-// between the flat look and the JetBrains Islands look; PanelHeader is the custom title bar (title, maximize);
+// between the flat look and the JetBrains Islands look; PanelHeader is the custom title bar (title, collapse);
 // PanelFrame paints the panel background and hosts the header + content. Islands stay on hold (TODO.md), so
 // the chrome is flat for now but nothing outside this file knows.
 namespace cc::ui
@@ -37,11 +37,7 @@ public:
     void setCollapseIcon(const QIcon &icon);
 
 signals:
-    void maximizeRequested();
     void collapseRequested();
-
-protected:
-    void mouseDoubleClickEvent(QMouseEvent *event) override;
 
 private:
     QLabel *m_label;

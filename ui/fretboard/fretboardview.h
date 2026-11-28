@@ -13,7 +13,9 @@
 #include <vector>
 
 // The fretboard painter (components.md section 2.3): frets 0..22, string 1 on top, dots = circle (chord tone),
-// diamond (upper structure), dashed (next-slot preview), label always drawn. Reads tokens only through Theme.
+// diamond (upper structure), dashed (next-slot preview), label always drawn. The dot grows with the room,
+// 24..44 px (user 2026-11-29: a maximized 1080p window left the board small in a white field). Reads tokens
+// only through Theme.
 namespace cc::ui
 {
 
@@ -24,11 +26,6 @@ enum class DotShape : std::uint8_t {
     Diamond,
     Dashed, // next-slot preview of a chord tone
     DashedDiamond, // next-slot preview of an upper note (user 2026-11-27: "where to press next" was missing)
-};
-
-enum class DotSize : std::uint8_t {
-    Normal, // 24 px dot, 12 px label (ia.md section 2)
-    Large, // 44 px dot, 18 px label: panel maximized, guitar in hand
 };
 
 struct FretDot {
@@ -58,7 +55,6 @@ public:
 
     void setScene(FretboardScene scene);
     [[nodiscard]] const FretboardScene &scene() const;
-    void setDotSize(DotSize size);
     void setStringCount(int count);
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
@@ -73,7 +69,7 @@ protected:
 
 private:
     struct Geometry {
-        qreal left, top, fretWidth, stringGap;
+        qreal left, top, fretWidth, stringGap, radius;
         [[nodiscard]] qreal fretX(int fret) const;
         [[nodiscard]] qreal stringY(int string) const;
     };
@@ -84,12 +80,8 @@ private:
     void paintDotShape(QPainter &painter, const FretDot &dot, const QRectF &box) const;
     void paintNextRing(QPainter &painter, const QRectF &box, bool diamond) const;
     void paintNextLabel(QPainter &painter, const FretDot &dot, const QRectF &box) const;
-    [[nodiscard]] int dotRadius() const;
-    [[nodiscard]] int labelPx() const;
-
     const Theme *m_theme;
     FretboardScene m_scene;
-    DotSize m_dotSize = DotSize::Normal;
     int m_strings = 6;
 };
 

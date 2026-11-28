@@ -49,7 +49,7 @@ class QToolBar;
 class QToolButton;
 
 // The application window (ia.md section 1): menu bar and toolbar built from the action registry, one dock per
-// panel id whose content switches with the workspace, status bar, panel maximize / restore, and the layout
+// panel id whose content switches with the workspace, status bar, and the layout
 // saved per workspace. The shell is a workspace list (naming.md section 4): no routine / copy branches.
 namespace cc::ui
 {
@@ -109,7 +109,6 @@ public:
 
     void switchTo(workspace::Id id);
     [[nodiscard]] workspace::Id activeWorkspace() const;
-    [[nodiscard]] bool isPanelMaximized() const;
     void showStatus(const QString &message);
     /// Opens the preferences dialog (modal) on a page; the status bar device chip opens the audio page.
     void showPreferences(int page);
@@ -300,10 +299,8 @@ private:
     void applyTheme();
     void applyAppearanceSettings(setting::Key key);
     void reloadThemeFromSettings();
-    void maximizePanel();
     void goToStart();
     void playFromStart();
-    void restorePanel();
     void saveLayout();
     void restoreLayout(workspace::Id id);
     void syncDockActions();
@@ -372,8 +369,6 @@ private:
     QMenu *m_recentMenu = nullptr;
     JobService *m_jobs = nullptr;
     QLabel *m_contextLabel = nullptr;
-    QByteArray m_beforeMaximize;
-    bool m_maximized = false;
 };
 
 } // namespace cc::ui

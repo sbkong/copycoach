@@ -90,9 +90,9 @@ TEST_CASE("keymap: an override saved under a renamed id loads under the new one 
 TEST_CASE("keymap: conflicts within a context and against global keys")
 {
     const Keymap keymap(freshDir("conflicts"));
-    const auto same = keymap.conflicts(QStringLiteral("view.dock.stats"), QKeySequence(QStringLiteral("Ctrl+Shift+M")));
+    const auto same = keymap.conflicts(QStringLiteral("view.dock.stats"), QKeySequence(QStringLiteral("Ctrl+Shift+F")));
     REQUIRE(same.size() == 1);
-    REQUIRE(same.front().actionId == QStringLiteral("view.panel.maximize"));
+    REQUIRE(same.front().actionId == QStringLiteral("view.fullscreen"));
     const auto routineVsGlobal = keymap.conflicts(QStringLiteral("routine.chord.next"), QKeySequence(Qt::Key_Space));
     REQUIRE(routineVsGlobal.size() == 1); // routine key would shadow the global play / pause
     const auto routineVsCopy =
