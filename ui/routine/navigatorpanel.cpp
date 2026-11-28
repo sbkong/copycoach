@@ -100,7 +100,7 @@ QHBoxLayout *NavigatorPanel::moduleTitleRow()
     row->addWidget(groupLabel(tr("모듈"), *m_theme, this));
     QString all;
     for (const routine::ModuleDefinition &module : m_session->definition().modules) {
-        all += fromStd(module.id) + QLatin1Char(' ') + moduleHelp(module.id) + QLatin1Char('\n');
+        all += fromStd(module.name) + QStringLiteral(": ") + moduleHelp(module.id) + QLatin1Char('\n');
     }
     row->addWidget(helpButton(tr("모듈"), all.trimmed(), *m_theme, this));
     row->addStretch();
@@ -111,7 +111,7 @@ void NavigatorPanel::fillTree()
 {
     m_model->clear();
     for (const routine::ModuleDefinition &module : m_session->definition().modules) {
-        auto *item = new QStandardItem(fromStd(module.id) + QLatin1Char(' ') + fromStd(module.name));
+        auto *item = new QStandardItem(fromStd(module.name)); // no "01 " prefix (user 2026-11-28)
         item->setData(fromStd(module.id), moduleIdRole);
         item->setEditable(false);
         item->setFont(m_theme->font(theme::TypeStyle::BodyStrong));

@@ -22,8 +22,8 @@ namespace cc::ui
 namespace
 {
 
-/// The module line above the fretboard: caption font, secondary ink, the panel's side margins.
-void styleHelp(QLabel &help, const Theme &theme, int edge)
+/// A help line above the fretboard: caption font, secondary ink, the panel's side margins.
+void styleHelp(QLabel &help, const Theme &theme, int edge, const QString &name)
 {
     help.setWordWrap(true);
     help.setContentsMargins(edge, 0, edge, theme.spacing(theme::Spacing::Unit));
@@ -31,7 +31,7 @@ void styleHelp(QLabel &help, const Theme &theme, int edge)
     QPalette palette = help.palette();
     palette.setColor(QPalette::WindowText, theme.color(theme::Token::ContentColorSecondary));
     help.setPalette(palette);
-    help.setAccessibleName(InstrumentPanel::tr("모듈 설명"));
+    help.setAccessibleName(name);
 }
 
 } // namespace
@@ -44,15 +44,17 @@ InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, Routine
     , m_fretboard(new FretboardView(theme, this))
     , m_keyboard(new KeyboardStrip(theme, this))
     , m_keyboardToggle(new QToolButton(this))
+    , m_title(new QLabel(this))
     , m_help(new QLabel(this))
+    , m_modeTitle(new QLabel(this))
+    , m_modeHelp(new QLabel(this))
 {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     layout->addLayout(headerRow(edge));
-    styleHelp(*m_help, theme, edge);
-    layout->addWidget(m_help);
+    addTextRows(layout, edge);
     layout->addWidget(m_fretboard, 1);
     layout->addWidget(m_keyboard);
 
@@ -83,9 +85,9 @@ QHBoxLayout *InstrumentPanel::headerRow(int edge)
     auto *header = new QHBoxLayout();
     const int unit = m_theme->spacing(theme::Spacing::Unit);
     header->setContentsMargins(edge, unit, edge, unit);
-    auto *title = new QLabel(tr("인스트루먼트 · 지판"), this);
-    title->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
-    header->addWidget(title);
+    m_title->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
+    m_title->setAccessibleName(tr("모듈 이름"));
+    header->addWidget(m_title);
     header->addStretch();
     m_keyboardToggle->setText(tr("건반"));
     m_keyboardToggle->setCheckable(true);
@@ -93,6 +95,33 @@ QHBoxLayout *InstrumentPanel::headerRow(int edge)
     m_keyboardToggle->setAccessibleName(tr("건반 보조 스트립 켬/끔"));
     header->addWidget(m_keyboardToggle);
     return header;
+}
+
+/// Module line, then the mode's name and line (user 2026-11-28: "02 쉘 + 드랍 2 and its text, the mode under it").
+void InstrumentPanel::addTextRows(QVBoxLayout *layout, int edge)
+{
+    styleHelp(*m_help, *m_theme, edge, tr("모듈 설명"));
+    layout->addWidget(m_help);
+    m_modeTitle->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
+    m_modeTitle->setContentsMargins(edge, 0, edge, 0);
+    m_modeTitle->setAccessibleName(tr("모드 이름"));
+    layout->addWidget(m_modeTitle);
+    styleHelp(*m_modeHelp, *m_theme, edge, tr("모드 설명"));
+    layout->addWidget(m_modeHelp);
+}
+
+void InstrumentPanel::refreshText()
+{
+    const routine::ModuleDefinition *module = m_session->module();
+    m_title->setText(module == nullptr ? QString() : QString::fromStdString(module->name));
+    m_help->setText(moduleHelp(m_session->state().moduleId));
+    const routine::ModeDefinition *mode = m_session->mode();
+    m_modeTitle->setVisible(mode != nullptr);
+    m_modeHelp->setVisible(mode != nullptr);
+    if (mode != nullptr) {
+        m_modeTitle->setText(QString::fromStdString(mode->name));
+        m_modeHelp->setText(modeHelp(mode->id));
+    }
 }
 
 FretboardView *InstrumentPanel::fretboard() const
@@ -208,7 +237,7 @@ void InstrumentPanel::refresh()
     const int shown = m_session->playingSlot() >= 0 ? m_session->playingSlot() : m_session->selectedSlot();
     m_fretboard->setScene(sceneFor(shown));
     m_keyboard->setMarks(marksFor(shown));
-    m_help->setText(moduleHelp(m_session->state().moduleId)); // the mode's line is in the inspector
+    refreshText();
 }
 
 } // namespace cc::ui

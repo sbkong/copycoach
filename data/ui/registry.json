@@ -536,7 +536,8 @@
       "ctx": "routine",
       "label": "이전 코드",
       "keys": [
-        "PgUp"
+        "PgUp",
+        "Left"
       ],
       "source": "자체",
       "v1": true
@@ -546,7 +547,8 @@
       "ctx": "routine",
       "label": "다음 코드",
       "keys": [
-        "PgDown"
+        "PgDown",
+        "Right"
       ],
       "source": "자체",
       "v1": true

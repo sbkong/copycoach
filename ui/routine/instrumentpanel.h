@@ -11,6 +11,7 @@
 class QHBoxLayout;
 class QLabel;
 class QToolButton;
+class QVBoxLayout;
 
 // The instrument panel (ia.md section 1-2): fretboard + keyboard helper strip, the routine's central widget.
 // Builds the fretboard scene from the session (current / selected slot, next-slot preview) and the display
@@ -38,6 +39,8 @@ private:
     void refresh();
     void applySettings();
     [[nodiscard]] QHBoxLayout *headerRow(int edge);
+    void addTextRows(QVBoxLayout *layout, int edge);
+    void refreshText();
     [[nodiscard]] FretboardScene sceneFor(int shownSlot) const;
     void addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const;
     [[nodiscard]] std::vector<KeyMark> marksFor(int shownSlot) const;
@@ -51,7 +54,10 @@ private:
     FretboardView *m_fretboard;
     KeyboardStrip *m_keyboard;
     QToolButton *m_keyboardToggle;
-    QLabel *m_help; // what the module is for, above the fretboard (user 2026-11-28: not in the navigator)
+    QLabel *m_title; // the module's name (user 2026-11-28: instead of "인스트루먼트 · 지판")
+    QLabel *m_help; // what the module is for
+    QLabel *m_modeTitle; // the mode's name under it, with its own line (hidden for a module without modes)
+    QLabel *m_modeHelp;
 };
 
 } // namespace cc::ui

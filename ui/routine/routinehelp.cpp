@@ -58,6 +58,27 @@ const std::map<std::string, QString> &optionTexts()
     return texts;
 }
 
+// Fretboard display segments and the key grid in the inspector (not mode options).
+const std::map<std::string, QString> &displayTexts()
+{
+    static const std::map<std::string, QString> texts{
+        {"label",
+         QStringLiteral("점에 뭘 쓸지예요. 도수는 코드 안에서의 역할이고(R, 3, 7), 음이름은 실제 음이에요(C, E, B). "
+                        "코드가 바뀌어도 같은 역할을 찾는 연습이면 도수, 지판의 음 자리를 외우는 중이면 음이름이 "
+                        "편해요.")},
+        {"color",
+         QStringLiteral("점 색을 코드별로 칠할지 도수별로 칠할지예요. 코드별이면 코드 하나가 한 색이라 코드가 바뀌는 "
+                        "게 보여요. 도수별이면 루트는 늘 같은 색이라 코드가 바뀌어도 역할이 보여요.")},
+        {"root",
+         QStringLiteral("루트를 보일지 숨길지예요. 숨김은 쉘만 남겨요. 베이스가 있는 밴드에서 내는 소리죠. 루트만은 "
+                        "루트 자리만 남겨서 폼이 어디 있는지 볼 때 써요. 숨긴 음은 재생할 때도 안 울려요.")},
+        {"keys",
+         QStringLiteral("오늘 칠 키예요. 하나 누르면 지판과 타임라인이 그 키로 바뀌어요. 요일 루틴을 쓰면 오늘 키가 "
+                        "미리 골라져 있어요.")},
+    };
+    return texts;
+}
+
 // Module lines: the playing situation first, then what the module gives (routine-tips.md section 7).
 const std::map<std::string, QString> &moduleTexts()
 {
@@ -129,7 +150,8 @@ QString lookup(const std::map<std::string, QString> &texts, const std::string &k
 
 QString optionHelp(const std::string &name)
 {
-    return lookup(optionTexts(), name);
+    const QString option = lookup(optionTexts(), name);
+    return option.isEmpty() ? lookup(displayTexts(), name) : option;
 }
 
 QString moduleHelp(const std::string &moduleId)

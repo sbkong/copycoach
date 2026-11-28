@@ -173,7 +173,7 @@ InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
     return segment;
 }
 
-void InspectorPanel::buildDisplaySegment(setting::Key key, const QString &title)
+void InspectorPanel::buildDisplaySegment(setting::Key key, const QString &title, const std::string &helpName)
 {
     static const std::map<std::string, QString> labels{{"degree", tr("도수")},
                                                        {"name", tr("음이름")},
@@ -188,7 +188,7 @@ void InspectorPanel::buildDisplaySegment(setting::Key key, const QString &title)
         values.push_back(v.get<std::string>());
         texts.push_back(labels.at(values.back()));
     }
-    Segment segment = addSegment(m_layout, title, QString(), values, texts);
+    Segment segment = addSegment(m_layout, title, optionHelp(helpName), values, texts);
     for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
         connect(segment.buttons[i], &QToolButton::clicked, this, [this, key, value = values[i]] {
             m_settings->setValue(key, nlohmann::json(value));
@@ -200,9 +200,9 @@ void InspectorPanel::buildDisplaySegment(setting::Key key, const QString &title)
 void InspectorPanel::buildDisplayGroup()
 {
     m_layout->addWidget(groupLabel(tr("지판 표시"), *m_theme, this));
-    buildDisplaySegment(setting::Key::ViewFretboardLabel, tr("라벨"));
-    buildDisplaySegment(setting::Key::ViewFretboardColor, tr("색"));
-    buildDisplaySegment(setting::Key::ViewFretboardRoot, tr("루트"));
+    buildDisplaySegment(setting::Key::ViewFretboardLabel, tr("라벨"), "label");
+    buildDisplaySegment(setting::Key::ViewFretboardColor, tr("색"), "color");
+    buildDisplaySegment(setting::Key::ViewFretboardRoot, tr("루트"), "root");
 }
 
 void InspectorPanel::syncDisplay()
@@ -249,11 +249,6 @@ void InspectorPanel::buildOptionGroups()
     if (mode == nullptr) {
         return;
     }
-    auto *host = qobject_cast<QVBoxLayout *>(m_optionsHost->layout());
-    QLabel *modeLine = groupLabel(modeHelp(mode->id), *m_theme, this); // what this mode is for, above its options
-    modeLine->setWordWrap(true);
-    modeLine->setAccessibleName(tr("모드 설명"));
-    host->addWidget(modeLine);
     for (const auto &[name, values] : mode->options) {
         addOptionSegment(name, values);
     }
@@ -341,7 +336,11 @@ void InspectorPanel::syncOptions()
 
 void InspectorPanel::buildKeyGrid()
 {
-    m_layout->addWidget(groupLabel(tr("연습할 키"), *m_theme, this));
+    auto *titleRow = new QHBoxLayout();
+    titleRow->addWidget(groupLabel(tr("연습할 키"), *m_theme, this));
+    titleRow->addWidget(helpButton(tr("연습할 키"), optionHelp("keys"), *m_theme, this));
+    titleRow->addStretch();
+    m_layout->addLayout(titleRow);
     auto *grid = new QGridLayout();
     grid->setSpacing(m_theme->spacing(theme::Spacing::Unit));
     for (int i = 0; i < 12; ++i) {

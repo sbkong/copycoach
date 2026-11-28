@@ -121,7 +121,8 @@ TEST_CASE("shortcuts page: tabs filter by context, assigning a free key saves, a
                 ->data(model->index(model->rowOf(QStringLiteral("routine.chord.next")), KeymapModel::keyColumn),
                        Qt::DisplayRole)
                 .toString()
-            == QKeySequence(Qt::Key_PageDown).toString(QKeySequence::NativeText));
+            == QKeySequence(Qt::Key_PageDown).toString(QKeySequence::NativeText) + QStringLiteral(" / ")
+                + QKeySequence(Qt::Key_Right).toString(QKeySequence::NativeText)); // two defaults since 2026-11-28
 
     REQUIRE_FALSE(page.assignKey(QKeySequence(Qt::Key_PageUp))); // taken by routine.chord.prev
     REQUIRE(model

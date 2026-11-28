@@ -64,8 +64,7 @@ QString RoutineTimerController::moduleLabel(int module) const
     const auto &modules = m_session->definition().modules;
     const auto index = static_cast<std::size_t>(module);
     if (index < modules.size()) {
-        return QString::fromStdString(modules[index].id) + QLatin1Char(' ')
-            + QString::fromStdString(modules[index].name);
+        return QString::fromStdString(modules[index].name); // no "01 " prefix (user 2026-11-28)
     }
     return QStringLiteral("0%1").arg(module + 1);
 }

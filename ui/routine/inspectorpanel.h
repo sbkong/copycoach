@@ -36,7 +36,7 @@ private:
     };
 
     void buildDisplayGroup();
-    void buildDisplaySegment(setting::Key key, const QString &title);
+    void buildDisplaySegment(setting::Key key, const QString &title, const std::string &helpName);
     void buildOptionGroups();
     void clearOptionGroups();
     void addOptionSegment(const std::string &name, const std::vector<std::string> &values);

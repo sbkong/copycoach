@@ -174,7 +174,7 @@ RoutineDefinition builtInRoutineDefinition()
                              {"cycle", {"2-7", "3-6", "4-5"}},
                              {"direction", {"up", "down"}}}},
              ModeDefinition{"open", "Open Voicing", {{"cycle", {"2-7", "3-6"}}, {"direction", {"up", "down"}}}}}},
-        ModuleDefinition{"04", "라인 (보류)", 30, {}},
+        ModuleDefinition{"04", "라인", 30, {}}, // "(보류)" dropped from the label (user 2026-11-28)
     };
     for (std::size_t day = 0; day < definition.weekdayPlan.size(); ++day) {
         definition.weekdayPlan[day] = theory::defaultWeekdayPlan(static_cast<theory::Weekday>(day));

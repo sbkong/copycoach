@@ -313,8 +313,17 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
         }
         return nullptr;
     };
+    REQUIRE(label(QStringLiteral("모듈 이름"))->text() == QStringLiteral("쉘 + 드랍 2"));
     REQUIRE(label(QStringLiteral("모듈 설명"))->text() == moduleHelp("02"));
+    REQUIRE(label(QStringLiteral("모드 이름"))->text() == QStringLiteral("Diatonic Loop"));
     REQUIRE(label(QStringLiteral("모드 설명"))->text() == modeHelp("diatonic-loop"));
+    f.session.setModule("04");
+    QTest::qWait(20);
+    REQUIRE(label(QStringLiteral("모듈 이름"))->text() == QStringLiteral("라인")); // no "04", no "(보류)"
+    REQUIRE_FALSE(label(QStringLiteral("모드 이름"))->isVisible());
+    // Left / Right walk the chords too (user 2026-11-28), next to the PgUp / PgDown they had.
+    REQUIRE(f.actions.action(action::Id::RoutineChordNext)->shortcuts().contains(QKeySequence(Qt::Key_Right)));
+    REQUIRE(f.actions.action(action::Id::RoutineChordPrev)->shortcuts().contains(QKeySequence(Qt::Key_Left)));
 }
 
 TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows either one")
