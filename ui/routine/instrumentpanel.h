@@ -51,7 +51,7 @@ private:
     FretboardView *m_fretboard;
     KeyboardStrip *m_keyboard;
     QToolButton *m_keyboardToggle;
-    QLabel *m_help; // what the selected mode is for, above the fretboard (user 2026-11-28: not in the navigator)
+    QLabel *m_help; // what the module is for, above the fretboard (user 2026-11-28: not in the navigator)
 };
 
 } // namespace cc::ui

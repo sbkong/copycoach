@@ -249,6 +249,11 @@ void InspectorPanel::buildOptionGroups()
     if (mode == nullptr) {
         return;
     }
+    auto *host = qobject_cast<QVBoxLayout *>(m_optionsHost->layout());
+    QLabel *modeLine = groupLabel(modeHelp(mode->id), *m_theme, this); // what this mode is for, above its options
+    modeLine->setWordWrap(true);
+    modeLine->setAccessibleName(tr("모드 설명"));
+    host->addWidget(modeLine);
     for (const auto &[name, values] : mode->options) {
         addOptionSegment(name, values);
     }

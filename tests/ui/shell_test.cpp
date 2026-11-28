@@ -18,6 +18,7 @@
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/inlinemessage.h"
 #include "ui/routine/instrumentpanel.h"
+#include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/score/scoreview.h"
@@ -292,6 +293,28 @@ TEST_CASE("shell: every inspector segment keeps its own checked button")
     REQUIRE(button(QStringLiteral("자동"))->isChecked());
     REQUIRE(button(QStringLiteral("123"))->isChecked());
     REQUIRE_FALSE(button(QStringLiteral("2·7"))->isChecked());
+}
+
+TEST_CASE("shell: the module line sits above the fretboard and the mode line above the options")
+{
+    // User 2026-11-28: the module texts were nowhere to be seen (the mode line had taken the fretboard slot).
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(50);
+    f.session.setModule("02");
+    QTest::qWait(20);
+    const auto label = [&](const QString &name) -> QLabel * {
+        for (QLabel *l : shell.findChildren<QLabel *>()) {
+            if (l->accessibleName() == name) {
+                return l;
+            }
+        }
+        return nullptr;
+    };
+    REQUIRE(label(QStringLiteral("모듈 설명"))->text() == moduleHelp("02"));
+    REQUIRE(label(QStringLiteral("모드 설명"))->text() == modeHelp("diatonic-loop"));
 }
 
 TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows either one")

@@ -208,8 +208,7 @@ void InstrumentPanel::refresh()
     const int shown = m_session->playingSlot() >= 0 ? m_session->playingSlot() : m_session->selectedSlot();
     m_fretboard->setScene(sceneFor(shown));
     m_keyboard->setMarks(marksFor(shown));
-    const QString line = modeHelp(m_session->state().modeId);
-    m_help->setText(line.isEmpty() ? moduleHelp(m_session->state().moduleId) : line);
+    m_help->setText(moduleHelp(m_session->state().moduleId)); // the mode's line is in the inspector
 }
 
 } // namespace cc::ui
