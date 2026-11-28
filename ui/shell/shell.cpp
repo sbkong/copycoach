@@ -19,6 +19,7 @@
 #include "ui/routine/statsmodel.h"
 #include "ui/routine/statspanel.h"
 #include "ui/routine/timelineview.h"
+#include "ui/routine/todaystrip.h"
 #include "ui/score/scoreeditor.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
@@ -184,12 +185,19 @@ void Shell::buildWorkspaces()
     m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, *m_timer, this);
     auto *timelineDock = new TimelineDock(*m_theme, *m_session, this);
     m_timeline = timelineDock->view();
-    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, m_instrument, {}};
     // No navigator dock in the routine workspace (user 2026-11-28): modules are tabs on the instrument panel,
-    // today's routine sits in the timeline dock.
-    connect(timelineDock, &TimelineDock::reassignRequested, this, [this] {
+    // today's routine is one line under it, just above the timeline dock.
+    auto *today = new TodayStrip(*m_theme, *m_session, this);
+    connect(today, &TodayStrip::reassignRequested, this, [this] {
         m_actions->action(action::Id::RoutineTodayReassign)->trigger();
     });
+    auto *routineCentral = new QWidget(this);
+    auto *routineLayout = new QVBoxLayout(routineCentral);
+    routineLayout->setContentsMargins(0, 0, 0, 0);
+    routineLayout->setSpacing(0);
+    routineLayout->addWidget(m_instrument, 1);
+    routineLayout->addWidget(today);
+    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, routineCentral, {}};
     routine.panels[panel::Id::DockInspector] =
         scrollable(new InspectorPanel(*m_theme, *m_settings, *m_session, this), this); // the dock stacks both
     routine.panels[panel::Id::DockTimeline] = timelineDock;

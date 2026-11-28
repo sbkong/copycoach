@@ -4,9 +4,7 @@
 
 #include <QWidget>
 
-class QLabel;
 class QToolButton;
-class QVBoxLayout;
 
 // Timeline (components.md section 2.3): one cell per slot with its colour bar and "I (Cmaj7)", the current
 // cell outlined in accent, and a playhead at the transport position. Click = select, double-click = seek.
@@ -54,17 +52,10 @@ public:
 
     [[nodiscard]] TimelineView *view() const;
 
-signals:
-    void reassignRequested(); // the "다시 배정" button; the shell triggers routine.today.reassign
-
 private:
-    [[nodiscard]] QVBoxLayout *todayColumn(const Theme &theme);
-    void updateToday();
     void syncStyle();
 
     RoutineSession *m_session;
-    QLabel *m_today; // "토요일 · 복습 · C · F" (user 2026-11-28: out of the navigator, above the timeline)
-    QToolButton *m_reassign;
     QToolButton *m_arp;
     QToolButton *m_chord;
     TimelineView *m_view;

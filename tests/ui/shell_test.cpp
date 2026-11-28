@@ -35,6 +35,7 @@
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QDate>
 #include <QDir>
 #include <QDockWidget>
 #include <QDragEnterEvent>
@@ -367,12 +368,36 @@ TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
     modeButton(QStringLiteral("오픈"))->click();
     REQUIRE(f.session.state().modeId == "open");
     REQUIRE(modeButton(QStringLiteral("다이어토닉 루프")) == nullptr); // only the current module's modes exist
-    // the routine workspace has no navigator dock; today's routine lives in the timeline dock
-    bool today = false;
-    for (const QLabel *l : shell.findChildren<QLabel *>()) {
-        today = today || l->accessibleName() == QStringLiteral("오늘 루틴");
+    tabs->setCurrentIndex(0); // one mode (대각선) is nothing to choose: no button row (user 2026-11-28)
+    QTest::qWait(20);
+    REQUIRE_FALSE(modeButton(QStringLiteral("대각선"))->isVisible());
+}
+
+TEST_CASE("shell: today's routine sits under the instrument panel and offers the plan back only when strayed")
+{
+    // User 2026-11-28: "다시 배정" meant nothing; now the button appears only when keys or mode differ from today's.
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(50);
+    const int qtDay = QDate::currentDate().dayOfWeek();
+    const theory::WeekdayPlan &plan = f.session.definition().weekdayPlan[static_cast<std::size_t>(qtDay % 7)];
+    f.actions.action(action::Id::RoutineTodayReassign)->trigger();
+    QTest::qWait(20);
+    QToolButton *back = nullptr;
+    for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+        back = b->accessibleName() == QStringLiteral("오늘 루틴대로 되돌리기") ? b : back;
     }
-    REQUIRE(today);
+    REQUIRE(back != nullptr);
+    REQUIRE(back->isHidden());
+    f.session.setKeys({static_cast<theory::PitchClass>((plan.keys[0] + 1) % 12)});
+    QTest::qWait(20);
+    REQUIRE(back->isVisible());
+    back->click();
+    QTest::qWait(20);
+    REQUIRE(back->isHidden());
+    REQUIRE(f.session.state().keys.size() == 2);
 }
 
 TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows either one")

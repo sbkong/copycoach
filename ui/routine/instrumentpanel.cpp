@@ -209,7 +209,8 @@ void InstrumentPanel::refreshText()
         rebuildModeRow();
     }
     const routine::ModeDefinition *mode = m_session->mode();
-    m_modeRow->setVisible(mode != nullptr);
+    // One mode is nothing to choose; a lone auto-exclusive button could even be unchecked (user 2026-11-28).
+    m_modeRow->setVisible(module != nullptr && module->modes.size() > 1);
     m_modeHelp->setVisible(mode != nullptr);
     if (mode != nullptr) {
         m_modeHelp->setText(modeHelp(mode->id));

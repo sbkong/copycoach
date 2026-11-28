@@ -78,7 +78,7 @@ private:
     QToolButton *m_keyboardToggle;
     QTabBar *m_tabs; // one tab per module, with its practised time (user 2026-11-28: tabs instead of a dock)
     QLabel *m_help; // what the module is for
-    QWidget *m_modeRow; // one exclusive button per mode of the current module (hidden without modes)
+    QWidget *m_modeRow; // one exclusive button per mode of the current module (hidden unless it has two or more)
     std::string m_modeRowModule; // the module m_modeRow was built for
     QLabel *m_modeHelp;
 };

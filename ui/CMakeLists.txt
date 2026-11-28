@@ -104,6 +104,8 @@ set(CC_UI_SOURCES
     routine/instrumentpanel.h
     routine/instrumentpanel.cpp
     routine/timelineview.h
+    routine/todaystrip.h
+    routine/todaystrip.cpp
     routine/timelineview.cpp
     routine/inspectorpanel.h
     routine/inspectorpanel.cpp

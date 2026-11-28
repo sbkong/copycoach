@@ -2,13 +2,10 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/timelineview.h"
 
-#include "core/theory/weekdayplan.h"
 #include "ui/routine/routinesession.h"
 #include "ui/theme/theme.h"
 
-#include <QDate>
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QToolButton>
@@ -129,8 +126,6 @@ void TimelineView::mouseDoubleClickEvent(QMouseEvent *event)
 TimelineDock::TimelineDock(const Theme &theme, RoutineSession &session, QWidget *parent)
     : QWidget(parent)
     , m_session(&session)
-    , m_today(new QLabel(this))
-    , m_reassign(new QToolButton(this))
     , m_arp(new QToolButton(this))
     , m_chord(new QToolButton(this))
     , m_view(new TimelineView(theme, session, this))
@@ -139,7 +134,6 @@ TimelineDock::TimelineDock(const Theme &theme, RoutineSession &session, QWidget 
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     layout->setContentsMargins(edge, 0, edge, 0);
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
-    layout->addLayout(todayColumn(theme));
     auto *styles = new QVBoxLayout();
     styles->setSpacing(theme.spacing(theme::Spacing::Unit));
     for (auto *button : {m_arp, m_chord}) {
@@ -153,8 +147,7 @@ TimelineDock::TimelineDock(const Theme &theme, RoutineSession &session, QWidget 
     m_chord->setAccessibleName(tr("재생 방식 Chord"));
     layout->addLayout(styles);
     layout->addWidget(m_view, 1);
-    updateToday();
-    setFixedHeight(std::max(m_view->height(), sizeHint().height()));
+    setFixedHeight(m_view->height());
     connect(m_arp, &QToolButton::clicked, this, [this] {
         m_session->setPlaybackStyle(routine::PlaybackStyle::Arp);
     });
@@ -165,42 +158,6 @@ TimelineDock::TimelineDock(const Theme &theme, RoutineSession &session, QWidget 
         syncStyle();
     });
     syncStyle();
-}
-
-/// "오늘 루틴" caption, the weekday plan, and [다시 배정] (user 2026-11-28: bottom-left, above the timeline).
-QVBoxLayout *TimelineDock::todayColumn(const Theme &theme)
-{
-    auto *column = new QVBoxLayout();
-    column->setSpacing(theme.spacing(theme::Spacing::Unit));
-    auto *caption = new QLabel(tr("오늘 루틴"), this);
-    caption->setFont(theme.font(theme::TypeStyle::Caption));
-    QPalette palette = caption->palette();
-    palette.setColor(QPalette::WindowText, theme.color(theme::Token::ContentColorSecondary));
-    caption->setPalette(palette);
-    column->addWidget(caption);
-    m_today->setAccessibleName(tr("오늘 루틴"));
-    column->addWidget(m_today);
-    m_reassign->setText(tr("다시 배정"));
-    m_reassign->setAccessibleName(tr("오늘 루틴 다시 배정"));
-    connect(m_reassign, &QToolButton::clicked, this, &TimelineDock::reassignRequested);
-    column->addWidget(m_reassign, 0, Qt::AlignLeft);
-    column->addStretch();
-    return column;
-}
-
-void TimelineDock::updateToday()
-{
-    const int qtDay = QDate::currentDate().dayOfWeek(); // 1 = Monday .. 7 = Sunday
-    const auto weekday = static_cast<theory::Weekday>(qtDay % 7);
-    const theory::WeekdayPlan &plan = m_session->definition().weekdayPlan[static_cast<std::size_t>(weekday)];
-    const auto name = [](theory::PitchClass key) {
-        const std::string_view view = theory::flatName(key);
-        return QString::fromUtf8(view.data(), static_cast<qsizetype>(view.size()));
-    };
-    const QString keys = name(plan.keys[0]) + QStringLiteral(" · ") + name(plan.keys[1]);
-    const QString day = QLocale(QLocale::Korean).dayName(qtDay, QLocale::LongFormat);
-    m_today->setText(plan.review ? tr("%1 · 복습 · %2").arg(day, keys)
-                                 : tr("%1 · 선법 %2 · %3").arg(day).arg(plan.mode).arg(keys));
 }
 
 TimelineView *TimelineDock::view() const
