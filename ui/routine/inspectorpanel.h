@@ -50,11 +50,12 @@ private:
     void syncRoot();
     void syncOptions();
     void syncKeys();
-    Segment addSegment(QVBoxLayout *into,
-                       const QString &title,
-                       const QString &help,
-                       const std::vector<std::string> &values,
-                       const std::vector<QString> &labels);
+    struct Choices {
+        std::vector<std::string> values;
+        std::vector<QString> labels;
+        int columns = 0; // 0 = the dock's default; 1 stacks long names (the modes)
+    };
+    Segment addSegment(QVBoxLayout *into, const QString &title, const QString &help, const Choices &choices);
 
     const Theme *m_theme;
     Settings *m_settings;

@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
-#include <QWidget>
+#include "ui/theme/segmentframe.h"
 
-#include <vector>
+#include <QWidget>
 
 class QToolButton;
 
@@ -18,23 +18,19 @@ class RoutineSession;
 class RoutineTimerController;
 class Theme;
 
-class ModuleBar final : public QWidget
+class ModuleBar final : public SegmentFrame
 {
     Q_OBJECT
 public:
     ModuleBar(const Theme &theme, RoutineSession &session, RoutineTimerController &timer, QWidget *parent = nullptr);
-
-    [[nodiscard]] const std::vector<QToolButton *> &buttons() const;
 
 private:
     void refreshText();
     void syncChecked();
     [[nodiscard]] QString textFor(int index) const;
 
-    const Theme *m_theme;
     RoutineSession *m_session;
     RoutineTimerController *m_timer;
-    std::vector<QToolButton *> m_buttons;
 };
 
 } // namespace cc::ui

@@ -46,9 +46,8 @@ TodayStrip::TodayStrip(const Theme &theme,
     , m_resetButton(new QToolButton(this))
 {
     auto *layout = new QHBoxLayout(this);
-    const int edge = theme.spacing(theme::Spacing::ContentArea);
-    const int unit = theme.spacing(theme::Spacing::Unit);
-    layout->setContentsMargins(edge, unit, edge, 0);
+    const int control = theme.spacing(theme::Spacing::Control);
+    layout->setContentsMargins(0, control, 0, 0); // the central layout keeps the side gutter (2026-11-29)
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     addToday(layout);
     layout->addStretch();
@@ -64,7 +63,7 @@ TodayStrip::TodayStrip(const Theme &theme,
 void TodayStrip::addToday(QHBoxLayout *into)
 {
     auto *caption = new QLabel(tr("오늘"), this);
-    caption->setFont(m_theme->font(theme::TypeStyle::Caption));
+    caption->setFont(m_theme->font(theme::TypeStyle::Body));
     QPalette palette = caption->palette();
     palette.setColor(QPalette::WindowText, m_theme->color(theme::Token::ContentColorSecondary));
     caption->setPalette(palette);

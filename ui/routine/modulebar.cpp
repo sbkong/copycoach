@@ -7,44 +7,28 @@
 #include "ui/routine/routinetimer.h"
 #include "ui/theme/theme.h"
 
-#include <QHBoxLayout>
 #include <QToolButton>
 
 namespace cc::ui
 {
 
 ModuleBar::ModuleBar(const Theme &theme, RoutineSession &session, RoutineTimerController &timer, QWidget *parent)
-    : QWidget(parent)
-    , m_theme(&theme)
+    : SegmentFrame(theme, parent)
     , m_session(&session)
     , m_timer(&timer)
 {
     setAccessibleName(tr("루틴 모듈"));
-    auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(theme.spacing(theme::Spacing::Unit));
     for (const routine::ModuleDefinition &module : m_session->definition().modules) {
-        auto *button = new QToolButton(this);
-        button->setCheckable(true);
-        button->setAutoExclusive(true);
+        QToolButton *button = addButton(QString(), QString::fromStdString(module.name));
         button->setEnabled(!module.modes.empty()); // 04 waits for its fingerings
-        button->setAccessibleName(QString::fromStdString(module.name));
-        button->setFont(theme.font(theme::TypeStyle::Body, true));
         connect(button, &QToolButton::clicked, this, [this, id = module.id] {
             m_session->setModule(id);
         });
-        layout->addWidget(button);
-        m_buttons.push_back(button);
     }
     connect(m_timer, &RoutineTimerController::changed, this, &ModuleBar::refreshText);
     connect(m_session, &RoutineSession::slotsChanged, this, &ModuleBar::syncChecked);
     refreshText();
     syncChecked();
-}
-
-const std::vector<QToolButton *> &ModuleBar::buttons() const
-{
-    return m_buttons;
 }
 
 /// "쉘 + 드랍 2 · 03:20", "✔" once the segment is done (the length is the tooltip); the module on hold says
@@ -69,11 +53,11 @@ QString ModuleBar::textFor(int index) const
 
 void ModuleBar::refreshText()
 {
-    for (std::size_t i = 0; i < m_buttons.size(); ++i) {
+    for (std::size_t i = 0; i < buttons().size(); ++i) {
         const int index = static_cast<int>(i);
-        m_buttons[i]->setText(textFor(index));
+        buttons()[i]->setText(textFor(index));
         const bool held = m_session->definition().modules[i].modes.empty();
-        m_buttons[i]->setToolTip(held ? QString() : tr("%1분").arg(m_timer->lengthSeconds(index) / 60));
+        buttons()[i]->setToolTip(held ? QString() : tr("%1분").arg(m_timer->lengthSeconds(index) / 60));
     }
 }
 
@@ -81,8 +65,8 @@ void ModuleBar::refreshText()
 void ModuleBar::syncChecked()
 {
     const auto &modules = m_session->definition().modules;
-    for (std::size_t i = 0; i < m_buttons.size() && i < modules.size(); ++i) {
-        m_buttons[i]->setChecked(modules[i].id == m_session->state().moduleId);
+    for (std::size_t i = 0; i < buttons().size() && i < modules.size(); ++i) {
+        buttons()[i]->setChecked(modules[i].id == m_session->state().moduleId);
     }
 }
 

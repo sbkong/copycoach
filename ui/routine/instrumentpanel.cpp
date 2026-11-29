@@ -7,6 +7,7 @@
 #include "ui/routine/settingsegment.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/divider.h"
+#include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
 #include <QHBoxLayout>
@@ -35,7 +36,7 @@ QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, Q
 
 QLabel *captionLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
-    QLabel *label = inkLabel(theme, theme::TypeStyle::Caption, theme::Token::ContentColorSecondary, parent);
+    QLabel *label = inkLabel(theme, theme::TypeStyle::Body, theme::Token::ContentColorSecondary, parent);
     label->setText(text);
     return label;
 }
@@ -139,21 +140,9 @@ void InstrumentPanel::addViewSwitches(QHBoxLayout *head)
 /// 현재 / 전체 진행: one exclusive pair in its own host (view.fretboard-whole), user 2026-11-29.
 void InstrumentPanel::buildBoardToggle(QHBoxLayout *head)
 {
-    auto *host = new QWidget(this);
-    auto *layout = new QHBoxLayout(host);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(m_theme->spacing(theme::Spacing::Unit));
-    m_boardCurrent = new QToolButton(host);
-    m_boardWhole = new QToolButton(host);
-    for (auto *button : {m_boardCurrent, m_boardWhole}) {
-        button->setCheckable(true);
-        button->setAutoExclusive(true);
-        layout->addWidget(button);
-    }
-    m_boardCurrent->setText(tr("현재"));
-    m_boardWhole->setText(tr("전체 진행"));
-    m_boardCurrent->setAccessibleName(tr("지판 현재"));
-    m_boardWhole->setAccessibleName(tr("지판 전체 진행"));
+    auto *host = new SegmentFrame(*m_theme, this);
+    m_boardCurrent = host->addButton(tr("현재"), tr("지판 현재"));
+    m_boardWhole = host->addButton(tr("전체 진행"), tr("지판 전체 진행"));
     m_boardCurrent->setToolTip(tr("현재 코드의 자리만 보입니다."));
     m_boardWhole->setToolTip(tr("진행의 모든 코드를 흐리게 함께 보이고 코드 이름을 지판 아래에 적습니다."));
     head->addWidget(host);

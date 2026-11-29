@@ -8,6 +8,7 @@
 #include "ui/routine/routinesession.h"
 #include "ui/routine/settingsegment.h"
 #include "ui/shell/settings.h"
+#include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
 #include <QGridLayout>
@@ -42,25 +43,15 @@ QLabel *groupLabel(const QString &text, const Theme &theme, QWidget *parent)
     return label;
 }
 
-/// A segment title inside a group: caption size, secondary ink.
+/// A segment title inside a group: body size, secondary ink.
 QLabel *rowLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
-    label->setFont(theme.font(theme::TypeStyle::Caption));
+    label->setFont(theme.font(theme::TypeStyle::Body));
     QPalette palette = label->palette();
     palette.setColor(QPalette::WindowText, theme.color(theme::Token::ContentColorSecondary));
     label->setPalette(palette);
     return label;
-}
-
-QToolButton *segmentButton(const QString &label, QWidget *parent)
-{
-    auto *button = new QToolButton(parent);
-    button->setText(label);
-    button->setCheckable(true);
-    button->setAutoExclusive(true);
-    button->setAccessibleName(label);
-    return button;
 }
 
 /// Option value labels: the data file keeps machine values; the inspector shows short Korean words (user
@@ -183,14 +174,11 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
 
 /// Title (with its "?" when there is help) on one line, the buttons on the next: a row never runs past the
 /// dock's edge, and the dock scrolls (user 2026-11-27).
-InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
-                                                   const QString &title,
-                                                   const QString &help,
-                                                   const std::vector<std::string> &values,
-                                                   const std::vector<QString> &labels)
+InspectorPanel::Segment
+InspectorPanel::addSegment(QVBoxLayout *into, const QString &title, const QString &help, const Choices &choices)
 {
     Segment segment;
-    segment.values = values;
+    segment.values = choices.values;
     if (!title.isEmpty()) { // the mode group carries its own title row
         auto *titleRow = new QHBoxLayout();
         titleRow->addWidget(rowLabel(title, *m_theme, this));
@@ -201,18 +189,16 @@ InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
         into->addLayout(titleRow);
     }
     // Auto-exclusive buttons form one group per parent widget: with the panel as parent every segment shared a
-    // group and checking one unchecked the others (user 2026-11-27). Each row is its own parent.
-    auto *row = new QWidget(this);
-    auto *buttons = new QGridLayout(row);
-    buttons->setContentsMargins(0, 0, 0, 0);
-    const int columns = std::min(static_cast<int>(values.size()), segmentColumns);
-    for (std::size_t i = 0; i < values.size(); ++i) {
-        QToolButton *button = segmentButton(labels[i], row);
-        buttons->addWidget(button, static_cast<int>(i) / columns, static_cast<int>(i) % columns);
-        segment.buttons.push_back(button);
+    // group and checking one unchecked the others (user 2026-11-27). Each frame is its own parent.
+    auto *row = new SegmentFrame(*m_theme, this);
+    row->setColumns(choices.columns > 0 ? choices.columns : segmentColumns);
+    for (const QString &label : choices.labels) {
+        segment.buttons.push_back(row->addButton(label, label));
     }
-    buttons->setColumnStretch(columns, 1);
-    into->addWidget(row);
+    auto *line = new QHBoxLayout(); // the frame hugs its buttons instead of stretching across the dock
+    line->addWidget(row);
+    line->addStretch();
+    into->addLayout(line);
     return segment;
 }
 
@@ -241,7 +227,7 @@ void InspectorPanel::buildModeGroup()
         values.push_back(each.id);
         labels.push_back(QString::fromStdString(each.name));
     }
-    m_modes = addSegment(host, QString(), QString(), values, labels);
+    m_modes = addSegment(host, QString(), QString(), {values, labels, 1}); // stacked: the names are long
     for (std::size_t i = 0; i < m_modes.buttons.size(); ++i) {
         connect(m_modes.buttons[i], &QToolButton::clicked, this, [this, id = values[i]] {
             m_session->setMode(id);
@@ -299,7 +285,7 @@ void InspectorPanel::buildRootSegment(QVBoxLayout *into)
         values.push_back(v.get<std::string>());
         texts.push_back(labels.at(values.back()));
     }
-    m_root = addSegment(into, tr("루트"), optionHelp("root"), values, texts);
+    m_root = addSegment(into, tr("루트"), optionHelp("root"), {values, texts});
     for (std::size_t i = 0; i < m_root.buttons.size(); ++i) {
         connect(m_root.buttons[i], &QToolButton::clicked, this, [this, value = values[i]] {
             m_settings->setValue(setting::Key::ViewFretboardRoot, nlohmann::json(value));
@@ -323,7 +309,7 @@ void InspectorPanel::addDrop2Segment()
 {
     auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
     const QString title = tr("드랍 2");
-    m_drop2 = addSegment(host, title, optionHelp("drop2"), {"off", "on"}, {tr("끔"), tr("켬")});
+    m_drop2 = addSegment(host, title, optionHelp("drop2"), {{"off", "on"}, {tr("끔"), tr("켬")}});
     for (std::size_t i = 0; i < m_drop2.buttons.size(); ++i) {
         QToolButton *button = m_drop2.buttons[i];
         button->setAccessibleName(title + QLatin1Char(' ') + button->text()); // the upper segment has 끔/켬 too
@@ -371,7 +357,7 @@ void InspectorPanel::addOptionSegment(const std::string &name, const std::vector
     for (const std::string &value : values) {
         labels.push_back(optionLabel(name, value));
     }
-    Segment segment = addSegment(host, optionTitle(name), optionHelp(name), values, labels);
+    Segment segment = addSegment(host, optionTitle(name), optionHelp(name), {values, labels});
     for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
         connect(segment.buttons[i], &QToolButton::clicked, this, [this, option = name, value = values[i]] {
             m_session->setOption(option, value);

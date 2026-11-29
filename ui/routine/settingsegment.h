@@ -3,6 +3,7 @@
 #pragma once
 
 #include "generated/settingkeys.h"
+#include "ui/theme/segmentframe.h"
 
 #include <QWidget>
 
@@ -10,7 +11,6 @@
 
 #include <vector>
 
-class QHBoxLayout;
 class QToolButton;
 
 // One exclusive button group bound to one setting (user 2026-11-29, 흐름 2: the fretboard's display switches
@@ -22,7 +22,7 @@ namespace cc::ui
 class Settings;
 class Theme;
 
-class SettingSegment final : public QWidget
+class SettingSegment final : public SegmentFrame
 {
     Q_OBJECT
 public:
@@ -39,16 +39,13 @@ public:
 
     SettingSegment(Settings &settings, const Theme &theme, const Spec &spec, QWidget *parent = nullptr);
 
-    [[nodiscard]] const std::vector<QToolButton *> &buttons() const;
-
 private:
-    void addChoice(QHBoxLayout *into, const Choice &choice, const QString &subject);
+    void addChoice(const Choice &choice, const QString &subject);
     void sync();
 
     Settings *m_settings;
     setting::Key m_key;
     std::vector<nlohmann::json> m_values;
-    std::vector<QToolButton *> m_buttons;
 };
 
 } // namespace cc::ui

@@ -25,6 +25,7 @@
 #include "ui/shell/jobschip.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/icons.h"
+#include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
 #include <QActionGroup>
@@ -338,6 +339,9 @@ void Shell::buildToolbar()
     // The module segment takes the left end (user 2026-11-29, 흐름 2); the workspace switch is the 모드 menu.
     m_moduleBar = new ModuleBar(*m_theme, *m_session, *m_timer, bar);
     m_moduleBarAction = bar->addWidget(m_moduleBar);
+    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
+    const int unit = m_theme->spacing(theme::Spacing::Unit);
+    bar->layout()->setContentsMargins(edge, unit, edge, unit); // the same gutter as the rows below
     // Transport, tempo, key and the timer left the toolbar 2026-11-28: they sit with what they act on
     // (the playback row under the timeline, the today row above the card).
     auto *spacer = new QWidget(bar);
@@ -354,9 +358,9 @@ QWidget *Shell::buildPlaybackRow()
     auto *row = new QWidget(this);
     auto *layout = new QHBoxLayout(row);
     const int edge = m_theme->spacing(theme::Spacing::ContentArea);
-    const int unit = m_theme->spacing(theme::Spacing::Unit);
-    layout->setContentsMargins(edge, unit, edge, unit);
-    layout->setSpacing(unit);
+    const int control = m_theme->spacing(theme::Spacing::Control);
+    layout->setContentsMargins(0, control, 0, control); // the central layout keeps the side gutter (2026-11-29)
+    layout->setSpacing(control);
     const QSize iconSize(m_theme->spacing(theme::Spacing::Icon), m_theme->spacing(theme::Spacing::Icon));
     for (const Id id : toolbarTransport) {
         auto *button = new QToolButton(row);
@@ -385,7 +389,7 @@ QWidget *Shell::buildScoreHead()
     layout->setContentsMargins(edge, unit, edge, unit);
     layout->setSpacing(unit);
     auto *caption = new QLabel(tr("악보"), row);
-    caption->setFont(m_theme->font(theme::TypeStyle::Caption));
+    caption->setFont(m_theme->font(theme::TypeStyle::Body));
     QPalette palette = caption->palette();
     palette.setColor(QPalette::WindowText, m_theme->color(theme::Token::ContentColorSecondary));
     caption->setPalette(palette);
@@ -398,21 +402,9 @@ QWidget *Shell::buildScoreHead()
 /// 음표 / 타브: the routine strip's staff (view.routine-staff), one exclusive pair like Arp / Chord.
 void Shell::buildStaffToggle(QBoxLayout *into, QWidget *parent)
 {
-    auto *host = new QWidget(parent);
-    auto *layout = new QHBoxLayout(host);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(m_theme->spacing(theme::Spacing::Unit));
-    m_staffNotation = new QToolButton(host);
-    m_staffTab = new QToolButton(host);
-    for (auto *button : {m_staffNotation, m_staffTab}) {
-        button->setCheckable(true);
-        button->setAutoExclusive(true);
-        layout->addWidget(button);
-    }
-    m_staffNotation->setText(tr("음표"));
-    m_staffTab->setText(tr("타브"));
-    m_staffNotation->setAccessibleName(tr("악보 음표"));
-    m_staffTab->setAccessibleName(tr("악보 타브"));
+    auto *host = new SegmentFrame(*m_theme, parent);
+    m_staffNotation = host->addButton(tr("음표"), tr("악보 음표"));
+    m_staffTab = host->addButton(tr("타브"), tr("악보 타브"));
     connect(m_staffNotation, &QToolButton::clicked, this, [this] {
         m_settings->setValue(setting::Key::ViewRoutineStaff, QStringLiteral("notation"));
     });
@@ -438,21 +430,9 @@ void Shell::syncStaffToggle()
 /// Arp / Chord: one parent widget = one exclusive pair (was in front of the timeline dock until 2026-11-28).
 void Shell::buildPlaybackStyle(QBoxLayout *into, QWidget *parent)
 {
-    auto *host = new QWidget(parent);
-    auto *layout = new QHBoxLayout(host);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(m_theme->spacing(theme::Spacing::Unit));
-    m_arp = new QToolButton(host);
-    m_chord = new QToolButton(host);
-    for (auto *button : {m_arp, m_chord}) {
-        button->setCheckable(true);
-        button->setAutoExclusive(true);
-        layout->addWidget(button);
-    }
-    m_arp->setText(tr("Arp"));
-    m_chord->setText(tr("Chord"));
-    m_arp->setAccessibleName(tr("재생 방식 Arp"));
-    m_chord->setAccessibleName(tr("재생 방식 Chord"));
+    auto *host = new SegmentFrame(*m_theme, parent);
+    m_arp = host->addButton(tr("Arp"), tr("재생 방식 Arp"));
+    m_chord = host->addButton(tr("Chord"), tr("재생 방식 Chord"));
     connect(m_arp, &QToolButton::clicked, this, [this] {
         m_session->setPlaybackStyle(routine::PlaybackStyle::Arp);
     });
