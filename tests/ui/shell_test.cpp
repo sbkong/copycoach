@@ -19,6 +19,7 @@
 #include "ui/prefs/inlinemessage.h"
 #include "ui/routine/instrumentpanel.h"
 #include "ui/routine/routinehelp.h"
+#include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/statsfullview.h"
@@ -68,6 +69,17 @@ namespace
 QString fromView(std::string_view view)
 {
     return QString::fromUtf8(view.data(), static_cast<qsizetype>(view.size()));
+}
+
+/// The copy workspace's score view; the routine strip has one of its own ("루틴 악보") since 2026-11-29.
+ScoreView *copyScoreView(const Shell &shell)
+{
+    for (ScoreView *view : shell.findChildren<ScoreView *>()) {
+        if (view->accessibleName() == QStringLiteral("악보")) {
+            return view;
+        }
+    }
+    return nullptr;
 }
 
 routine::RoutineState shellLoopState()
@@ -423,6 +435,65 @@ TEST_CASE("shell: today's routine sits under the instrument panel and offers the
     REQUIRE(chord != nullptr);
     chord->click();
     REQUIRE(f.session.playbackStyle() == routine::PlaybackStyle::Chord);
+    // 음표 / 타브 (user 2026-11-29): the pair writes view.routine-staff, the strip follows, the action flips it
+    QToolButton *tab = nullptr;
+    for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+        tab = b->accessibleName() == QStringLiteral("악보 타브") ? b : tab;
+    }
+    REQUIRE(tab != nullptr);
+    auto *strip = shell.findChild<RoutineScoreStrip *>();
+    REQUIRE(strip != nullptr);
+    REQUIRE_FALSE(strip->tabShown());
+    tab->click();
+    REQUIRE(f.settings.stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab"));
+    REQUIRE(strip->tabShown());
+    f.actions.action(action::Id::RoutineScoreStaff)->trigger();
+    REQUIRE_FALSE(strip->tabShown());
+    REQUIRE_FALSE(tab->isChecked());
+}
+
+TEST_CASE("instrument panel: 전체 진행 adds every other voicing faintly with its name, 현재 shows the slot alone")
+{
+    // User 2026-11-29 (mockup C, the original app's screens): the whole progression on one board.
+    Fixture f;
+    RoutineTimerController timer(f.settings, f.session);
+    InstrumentPanel panel(f.theme, f.settings, f.session, timer);
+    f.session.setSelectedSlot(0);
+    const auto faint = [&] {
+        return std::ranges::count_if(panel.fretboard()->scene().dots, &FretDot::faint);
+    };
+    REQUIRE(faint() == 0);
+    REQUIRE(panel.fretboard()->scene().names.empty());
+    QToolButton *whole = nullptr;
+    QToolButton *current = nullptr;
+    for (QToolButton *b : panel.findChildren<QToolButton *>()) {
+        whole = b->accessibleName() == QStringLiteral("지판 전체 진행") ? b : whole;
+        current = b->accessibleName() == QStringLiteral("지판 현재") ? b : current;
+    }
+    REQUIRE(whole != nullptr);
+    REQUIRE(current != nullptr);
+    REQUIRE(current->isChecked());
+    whole->click();
+    REQUIRE(f.settings.boolValue(setting::Key::ViewFretboardWhole));
+    const FretboardScene &scene = panel.fretboard()->scene();
+    const std::vector<Slot> &slotList = f.session.slotList();
+    REQUIRE(faint() > 0);
+    REQUIRE(scene.names.size() == slotList.size());
+    REQUIRE(std::ranges::count_if(scene.names, &FretName::bold) == 1);
+    REQUIRE(scene.names.front().text == slotList.front().name);
+    REQUIRE_FALSE(scene.lines.empty());
+    for (const FretDot &dot : scene.dots) { // the shown slot's own dots stay solid
+        const bool own = std::ranges::any_of(slotList.front().notes, [&](const SlotNote &n) {
+            return n.position == dot.position;
+        });
+        if (dot.shape == DotShape::Circle || dot.shape == DotShape::Diamond) {
+            REQUIRE((own || dot.faint));
+        }
+    }
+    current->click(); // (the routine.board.whole action is wired by the shell, not the bare panel)
+    REQUIRE_FALSE(f.settings.boolValue(setting::Key::ViewFretboardWhole));
+    REQUIRE(faint() == 0);
+    REQUIRE(current->isChecked());
 }
 
 TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows either one")
@@ -685,7 +756,7 @@ TEST_CASE("shell: key prediction offers the key and cents inline and accept writ
                                modelDir / chordModel.filename(),
                                std::filesystem::copy_options::overwrite_existing);
     f.actions.action(action::Id::CopyPredictChords)->trigger();
-    auto *scoreView = shell.findChild<ScoreView *>();
+    ScoreView *scoreView = copyScoreView(shell);
     REQUIRE(scoreView != nullptr);
     REQUIRE_FALSE(scoreView->session().predictedChords.empty());
     REQUIRE(scoreView->session().predictedChords.front().text.starts_with('D'));
@@ -821,7 +892,7 @@ TEST_CASE("shell: full screen, select all, go to measure, about and the stats ex
     QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(&shell, &drop);
     REQUIRE(drop.isAccepted());
-    auto *scoreView = shell.findChild<ScoreView *>();
+    ScoreView *scoreView = copyScoreView(shell);
     REQUIRE(scoreView != nullptr);
     f.actions.action(action::Id::EditSelectAll)->trigger();
     const auto all = scoreView->selectedMeasures().value_or(std::pair<std::size_t, std::size_t>{9, 9});

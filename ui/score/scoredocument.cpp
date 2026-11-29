@@ -67,13 +67,27 @@ void ScoreDocument::setFontScale(int percentValue)
     reload();
 }
 
+void ScoreDocument::setJustifyLast(bool on)
+{
+    if (on == m_justifyLast) {
+        return;
+    }
+    m_justifyLast = on;
+    applyOptions();
+    reload();
+}
+
 /// Verovio's page width is in its own units at 100 %; `scale` shrinks the drawing, so the page gets wider in
-/// units to keep the same pixel width.
+/// units to keep the same pixel width. minLastJustification 0 stretches even a short last system.
 std::string ScoreDocument::optionsJson() const
 {
     std::ostringstream json;
     json << R"({"scale": )" << m_fontScale << R"(, "pageWidth": )" << (m_pageWidthPx * percent / m_fontScale)
-         << R"(, "adjustPageHeight": true, "breaks": "auto", "footer": "none", "header": "none"})";
+         << R"(, "adjustPageHeight": true, "breaks": "auto", "footer": "none", "header": "none")";
+    if (m_justifyLast) {
+        json << R"(, "minLastJustification": 0)";
+    }
+    json << "}";
     return json.str();
 }
 

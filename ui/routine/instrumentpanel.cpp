@@ -75,6 +75,12 @@ void InstrumentPanel::connectSources()
     connect(m_keyboardToggle, &QToolButton::toggled, this, [this](bool on) {
         m_settings->setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(on));
     });
+    connect(m_boardCurrent, &QToolButton::clicked, this, [this] {
+        m_settings->setValue(setting::Key::ViewFretboardWhole, nlohmann::json(false));
+    });
+    connect(m_boardWhole, &QToolButton::clicked, this, [this] {
+        m_settings->setValue(setting::Key::ViewFretboardWhole, nlohmann::json(true));
+    });
     connect(m_settings, &Settings::valueChanged, this, [this](setting::Key) {
         applySettings();
     });
@@ -112,12 +118,37 @@ QHBoxLayout *InstrumentPanel::headerRow(int edge)
     m_tabs->setElideMode(Qt::ElideRight);
     m_tabs->setAccessibleName(tr("루틴 모듈"));
     header->addWidget(m_tabs, 1);
+    buildBoardToggle(header);
     m_keyboardToggle->setText(tr("건반"));
     m_keyboardToggle->setCheckable(true);
     m_keyboardToggle->setToolTip(tr("건반 보조 스트립 켬/끔"));
     m_keyboardToggle->setAccessibleName(tr("건반 보조 스트립 켬/끔"));
     header->addWidget(m_keyboardToggle);
     return header;
+}
+
+/// 현재 / 전체 진행: one exclusive pair in its own host (view.fretboard-whole), user 2026-11-29.
+void InstrumentPanel::buildBoardToggle(QHBoxLayout *header)
+{
+    auto *host = new QWidget(this);
+    auto *layout = new QHBoxLayout(host);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(m_theme->spacing(theme::Spacing::Unit));
+    m_boardCurrent = new QToolButton(host);
+    m_boardWhole = new QToolButton(host);
+    for (auto *button : {m_boardCurrent, m_boardWhole}) {
+        button->setCheckable(true);
+        button->setAutoExclusive(true);
+        layout->addWidget(button);
+    }
+    m_boardCurrent->setText(tr("현재"));
+    m_boardWhole->setText(tr("전체 진행"));
+    m_boardCurrent->setAccessibleName(tr("지판 현재"));
+    m_boardWhole->setAccessibleName(tr("지판 전체 진행"));
+    m_boardCurrent->setToolTip(tr("현재 코드의 자리만 보입니다."));
+    m_boardWhole->setToolTip(tr("진행의 모든 코드를 흐리게 함께 보이고 코드 이름을 지판 아래에 적습니다."));
+    header->addWidget(host);
+    header->addSpacing(m_theme->spacing(theme::Spacing::Unit));
 }
 
 /// One tab per module; a module without modes (04, fingerings still missing) stays visible but disabled.
@@ -255,6 +286,9 @@ void InstrumentPanel::applySettings()
     const bool strip = m_settings->boolValue(setting::Key::ViewKeyboardStrip);
     m_keyboardToggle->setChecked(strip);
     m_keyboard->setVisible(strip);
+    const bool whole = m_settings->boolValue(setting::Key::ViewFretboardWhole);
+    m_boardWhole->setChecked(whole);
+    m_boardCurrent->setChecked(!whole);
     refresh();
 }
 
@@ -320,6 +354,9 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
         addPreviewDots(scene, next, current);
         scene.caption += QStringLiteral(" → ") + next.name; // the preview's chord (user 2026-11-28)
     }
+    if (!slot.isScaleRun && m_settings->boolValue(setting::Key::ViewFretboardWhole)) {
+        addWholeProgression(scene, shownSlot);
+    }
     scene.dots.insert(scene.dots.end(), current.begin(), current.end());
     if (!slot.upperFour.isEmpty()) { // spec 2.4: root hidden + upper on is the module's "drop 2" (user 2026-11-27)
         const bool rootHidden =
@@ -327,6 +364,56 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
         scene.caption += rootHidden ? tr(" · 드랍 2 = %1").arg(slot.upperFour) : tr(" · 윗 4음 %1").arg(slot.upperFour);
     }
     return scene;
+}
+
+/// 전체 진행 (user 2026-11-29, mockup C, after the original app's screens): every other slot's voicing as faint
+/// dots in its chord colour, voice-leading lines between consecutive slots on a string, and the chord names
+/// under the board at their roots.
+void InstrumentPanel::addWholeProgression(FretboardScene &scene, int shownSlot) const
+{
+    const std::vector<Slot> &slotList = m_session->slotList();
+    const int lowest = m_session->tuning().stringCount();
+    for (std::size_t i = 0; i < slotList.size(); ++i) {
+        const Slot &slot = slotList[i];
+        const QColor color = m_theme->color(slot.chordColor);
+        if (std::cmp_not_equal(i, shownSlot)) {
+            addFaintDots(scene, slot, color);
+        }
+        if (i + 1 < slotList.size()) {
+            addVoiceLeading(scene, slot, slotList[i + 1], color);
+        }
+        const auto root = std::ranges::find_if(slot.notes, &SlotNote::isRoot);
+        if (root != slot.notes.end()) {
+            const int row = root->position.string == lowest ? 0 : 1;
+            scene.names.push_back(FretName{root->position.fret, row, slot.name, color, std::cmp_equal(i, shownSlot)});
+        }
+    }
+}
+
+void InstrumentPanel::addFaintDots(FretboardScene &scene, const Slot &slot, const QColor &color) const
+{
+    for (const SlotNote &note : slot.notes) {
+        if (showsNote(note)) {
+            const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
+            scene.dots.push_back(FretDot{note.position, labelFor(note), color, shape, false, false, false, {}, true});
+        }
+    }
+}
+
+/// A line from each note to the next slot's note on the same string when the fret moves.
+void InstrumentPanel::addVoiceLeading(FretboardScene &scene,
+                                      const Slot &from,
+                                      const Slot &to,
+                                      const QColor &color) const
+{
+    for (const SlotNote &a : from.notes) {
+        const auto b = std::ranges::find_if(to.notes, [&](const SlotNote &n) {
+            return n.position.string == a.position.string;
+        });
+        if (b != to.notes.end() && b->position.fret != a.position.fret && showsNote(a) && showsNote(*b)) {
+            scene.lines.push_back(FretLine{a.position, b->position, color});
+        }
+    }
 }
 
 std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const

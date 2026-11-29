@@ -103,10 +103,10 @@ set(CC_UI_SOURCES
     routine/routinerecorder.cpp
     routine/instrumentpanel.h
     routine/instrumentpanel.cpp
-    routine/timelineview.h
+    routine/routinescore.h
     routine/todaystrip.h
     routine/todaystrip.cpp
-    routine/timelineview.cpp
+    routine/routinescore.cpp
     routine/inspectorpanel.h
     routine/inspectorpanel.cpp
     routine/routinehelp.h

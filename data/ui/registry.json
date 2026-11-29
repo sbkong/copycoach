@@ -568,6 +568,22 @@
       "v1": true
     },
     {
+      "id": "routine.score.staff",
+      "ctx": "routine",
+      "label": "타임라인 악보 음표 ↔ 타브",
+      "keys": [],
+      "source": "자체",
+      "v1": true
+    },
+    {
+      "id": "routine.board.whole",
+      "ctx": "routine",
+      "label": "지판 전체 진행 ↔ 현재",
+      "keys": [],
+      "source": "자체",
+      "v1": true
+    },
+    {
       "id": "routine.key.up",
       "ctx": "routine",
       "label": "키 올림",
@@ -2241,6 +2257,20 @@
         "id": "view.fretboard-lines",
         "type": "bool",
         "default": false
+      },
+      {
+        "id": "view.fretboard-whole",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "id": "view.routine-staff",
+        "type": "enum",
+        "values": [
+          "notation",
+          "tab"
+        ],
+        "default": "notation"
       }
     ]
   },

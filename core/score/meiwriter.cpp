@@ -76,6 +76,9 @@ void appendStaffDefs(pugi::xml_node group, const model::Score &score, std::size_
         clef.append_attribute("dis.place") = "below";
         appendMeterAndKey(notation, score.initialTimeSig, score.initialKeySig);
     }
+    if (options.notationOnly) {
+        return;
+    }
     pugi::xml_node tab = group.append_child("staffDef");
     tab.append_attribute("n") = tabStaffOf(track, options);
     tab.append_attribute("notationtype") = "tab.guitar";
@@ -96,7 +99,7 @@ void appendScoreDef(pugi::xml_node scoreNode, const model::Score &score, const M
         pugi::xml_node group = outer.append_child("staffGrp");
         group.append_attribute("xml:id") = ("tr-" + score.tracks[track].id).c_str();
         group.append_attribute("bar.thru") = "true";
-        if (!options.tabOnly) {
+        if (!options.tabOnly && !options.notationOnly) {
             group.append_child("grpSym").append_attribute("symbol") = "brace";
         }
         group.append_child("label").text().set(score.tracks[track].name.c_str());
@@ -199,7 +202,9 @@ void appendMeasure(pugi::xml_node section, MeasureContext &ctx, const model::Sec
         if (!ctx.options->tabOnly) {
             detail::writeStaffLayers(ctx, track, notationStaffOf(track, *ctx.options), false);
         }
-        detail::writeStaffLayers(ctx, track, tabStaffOf(track, *ctx.options), true);
+        if (!ctx.options->notationOnly) {
+            detail::writeStaffLayers(ctx, track, tabStaffOf(track, *ctx.options), true);
+        }
     }
     if (ctx.measureIndex == 0) {
         appendTempo(ctx, score.tempoAt(0)); // bar 1 may override the initial tempo
@@ -244,7 +249,10 @@ void appendSections(pugi::xml_node scoreNode, const model::Score &score, const M
 
 int notationStaffOf(std::size_t track, const MeiOptions &options)
 {
-    return options.tabOnly ? tabStaffOf(track, options) : static_cast<int>(track * 2) + 1;
+    if (options.tabOnly) {
+        return tabStaffOf(track, options);
+    }
+    return options.notationOnly ? static_cast<int>(track) + 1 : static_cast<int>(track * 2) + 1;
 }
 
 int tabStaffOf(std::size_t track, const MeiOptions &options)

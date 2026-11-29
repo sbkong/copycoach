@@ -56,7 +56,7 @@ void ScoreView::setScore(const model::Score &score)
     indexBeats();
     m_session = ScoreSession{};
     m_document.setPageWidth(static_cast<int>(viewport()->width() / m_zoom));
-    m_document.setScore(score);
+    m_document.setScore(score, m_meiOptions);
     relayout();
     emit cursorChanged();
 }
@@ -65,8 +65,21 @@ void ScoreView::updateScore(const model::Score &score)
 {
     m_score = score;
     indexBeats();
-    m_document.setScore(score);
+    m_document.setScore(score, m_meiOptions);
     relayout();
+}
+
+void ScoreView::setMeiOptions(const score::MeiOptions &options)
+{
+    m_meiOptions = options;
+}
+
+void ScoreView::setStripMode(bool on)
+{
+    m_strip = on;
+    setFocusPolicy(on ? Qt::NoFocus : Qt::StrongFocus);
+    setHorizontalScrollBarPolicy(on ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
+    setVerticalScrollBarPolicy(on ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
 }
 
 void ScoreView::setCursorString(int string)
@@ -93,8 +106,20 @@ void ScoreView::indexBeats()
     m_beatsById.clear();
     for (std::size_t m = 0; m < m_score.measures.size(); ++m) {
         for (const model::Beat &beat : m_score.measures[m].beats) {
-            m_beatsById["b-" + beat.id] = BeatLocation{m, beat.track, beat.voice, beat.tick};
+            indexBeat(m, beat);
         }
+    }
+}
+
+/// The ids a click or the playhead may meet: the tabGrp, the notation side's chord or rest, and a single
+/// note (which has no chord element).
+void ScoreView::indexBeat(std::size_t measure, const model::Beat &beat)
+{
+    const BeatLocation where{measure, beat.track, beat.voice, beat.tick};
+    m_beatsById["b-" + beat.id] = where;
+    m_beatsById["bs-" + beat.id] = where;
+    if (beat.notes.size() == 1) {
+        m_beatsById["ns-" + beat.notes.front().id] = where;
     }
 }
 
@@ -241,14 +266,27 @@ std::string ScoreView::elementAt(QPoint viewportPoint, const QString &className)
     return {};
 }
 
+std::optional<std::size_t> ScoreView::measureAt(QPoint viewportPoint)
+{
+    const std::string id = elementAt(viewportPoint, QStringLiteral("measure"));
+    for (std::size_t m = 0; m < m_score.measures.size(); ++m) {
+        if (id == "m-" + m_score.measures[m].id) {
+            return m;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The beat under a point on either staff: the tabGrp, or the notation side's chord, note or rest.
 std::optional<BeatLocation> ScoreView::beatAt(QPoint viewportPoint)
 {
-    const std::string id = elementAt(viewportPoint, QStringLiteral("tabGrp"));
-    const auto it = m_beatsById.find(id);
-    if (it == m_beatsById.end()) {
-        return std::nullopt;
+    for (const char *className : {"tabGrp", "chord", "note", "rest"}) {
+        const auto it = m_beatsById.find(elementAt(viewportPoint, QString::fromLatin1(className)));
+        if (it != m_beatsById.end()) {
+            return it->second;
+        }
     }
-    return it->second;
+    return std::nullopt;
 }
 
 void ScoreView::relayout()
@@ -267,6 +305,7 @@ void ScoreView::relayout()
         std::max(0, static_cast<int>(std::ceil(width)) + (2 * m_gap) - viewport()->width()));
     horizontalScrollBar()->setPageStep(viewport()->width());
     viewport()->update();
+    emit laidOut();
 }
 
 void ScoreView::resizeEvent(QResizeEvent *event)
@@ -281,8 +320,14 @@ void ScoreView::resizeEvent(QResizeEvent *event)
 /// Click puts the cursor on the beat; with Shift the measure selection grows from the cursor's measure.
 void ScoreView::mousePressEvent(QMouseEvent *event)
 {
-    setFocus(Qt::MouseFocusReason);
     const auto beat = beatAt(event->pos());
+    if (m_strip) {
+        if (const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos())) {
+            emit measureClicked(*measure);
+        }
+        return;
+    }
+    setFocus(Qt::MouseFocusReason);
     if (!beat) {
         return;
     }
@@ -298,6 +343,12 @@ void ScoreView::mousePressEvent(QMouseEvent *event)
 void ScoreView::mouseDoubleClickEvent(QMouseEvent *event)
 {
     const auto beat = beatAt(event->pos());
+    if (m_strip) {
+        if (const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos())) {
+            emit measureDoubleClicked(*measure);
+        }
+        return;
+    }
     if (!beat) {
         return;
     }

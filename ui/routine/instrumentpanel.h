@@ -64,6 +64,10 @@ private:
     void syncTab();
     [[nodiscard]] FretboardScene sceneFor(int shownSlot) const;
     void addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const;
+    void addWholeProgression(FretboardScene &scene, int shownSlot) const;
+    void addFaintDots(FretboardScene &scene, const Slot &slot, const QColor &color) const;
+    void addVoiceLeading(FretboardScene &scene, const Slot &from, const Slot &to, const QColor &color) const;
+    void buildBoardToggle(QHBoxLayout *header);
     [[nodiscard]] std::vector<KeyMark> marksFor(int shownSlot) const;
     [[nodiscard]] QColor fillFor(const SlotNote &note, const Slot &slot) const;
     [[nodiscard]] QString labelFor(const SlotNote &note) const;
@@ -76,6 +80,8 @@ private:
     FretboardView *m_fretboard;
     KeyboardStrip *m_keyboard;
     QToolButton *m_keyboardToggle;
+    QToolButton *m_boardCurrent = nullptr; // 현재 / 전체 진행 (view.fretboard-whole), user 2026-11-29
+    QToolButton *m_boardWhole = nullptr;
     QTabBar *m_tabs; // one tab per module, with its practised time (user 2026-11-28: tabs instead of a dock)
     QLabel *m_help; // what the module is for
     QWidget *m_modeRow; // one exclusive button per mode of the current module (hidden unless it has two or more)

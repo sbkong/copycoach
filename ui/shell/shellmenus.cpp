@@ -12,10 +12,10 @@
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/instrumentpanel.h"
+#include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/statsmodel.h"
-#include "ui/routine/timelineview.h"
 #include "ui/score/scoreeditor.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
@@ -364,8 +364,50 @@ QWidget *Shell::buildPlaybackRow()
     buildTempoAndKey(layout, row);
     layout->addSpacing(edge);
     buildPlaybackStyle(layout, row);
+    layout->addSpacing(edge);
+    buildStaffToggle(layout, row);
     layout->addStretch();
     return row;
+}
+
+/// 음표 / 타브: the routine strip's staff (view.routine-staff), one exclusive pair like Arp / Chord.
+void Shell::buildStaffToggle(QBoxLayout *into, QWidget *parent)
+{
+    auto *host = new QWidget(parent);
+    auto *layout = new QHBoxLayout(host);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(m_theme->spacing(theme::Spacing::Unit));
+    m_staffNotation = new QToolButton(host);
+    m_staffTab = new QToolButton(host);
+    for (auto *button : {m_staffNotation, m_staffTab}) {
+        button->setCheckable(true);
+        button->setAutoExclusive(true);
+        layout->addWidget(button);
+    }
+    m_staffNotation->setText(tr("음표"));
+    m_staffTab->setText(tr("타브"));
+    m_staffNotation->setAccessibleName(tr("악보 음표"));
+    m_staffTab->setAccessibleName(tr("악보 타브"));
+    connect(m_staffNotation, &QToolButton::clicked, this, [this] {
+        m_settings->setValue(setting::Key::ViewRoutineStaff, QStringLiteral("notation"));
+    });
+    connect(m_staffTab, &QToolButton::clicked, this, [this] {
+        m_settings->setValue(setting::Key::ViewRoutineStaff, QStringLiteral("tab"));
+    });
+    connect(m_settings, &Settings::valueChanged, this, [this](setting::Key key) {
+        if (key == setting::Key::ViewRoutineStaff) {
+            syncStaffToggle();
+        }
+    });
+    syncStaffToggle();
+    into->addWidget(host);
+}
+
+void Shell::syncStaffToggle()
+{
+    const bool tab = m_settings->stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab");
+    m_staffNotation->setChecked(!tab);
+    m_staffTab->setChecked(tab);
 }
 
 /// Arp / Chord: one parent widget = one exclusive pair (was in front of the timeline dock until 2026-11-28).
@@ -508,19 +550,14 @@ void Shell::wireActions()
     }
     connect(m_audio, &AudioService::stateChanged, this, &Shell::showTransportState);
     connect(m_audio, &AudioService::slotChanged, m_session, &RoutineSession::setPlayingMeasure);
-    connect(m_audio, &AudioService::positionChanged, this, [this](std::int64_t ticks) {
-        const std::int64_t length = m_audio->lengthTicks();
-        const bool show = length > 0 && m_audio->isPlaying();
-        m_timeline->setProgress(show ? static_cast<double>(ticks) / static_cast<double>(length) : -1.0);
-        const bool copy = m_active == workspace::Id::Copy && m_scoreView->hasScore();
-        m_scoreView->setPlayheadTick(copy && show ? std::optional<std::int64_t>(ticks) : std::nullopt);
-    });
+    connect(m_audio, &AudioService::positionChanged, this, &Shell::followPosition);
     connect(m_scoreView, &ScoreView::seekRequested, m_audio, &AudioService::seekToTick);
     connect(m_instrument, &InstrumentPanel::noteClicked, m_audio, &AudioService::clickNote);
-    connect(m_timeline, &TimelineView::seekRequested, this, [this](int slot) {
+    connect(m_routineScore, &RoutineScoreStrip::seekRequested, this, [this](int slot) {
         m_audio->seekToSlot(m_session->measureOfSlot(slot)); // the engine seeks by measure
     });
     wireRoutineActions();
+    wireRoutineViewToggles();
     wireRoutineNavigation();
     wireViewActions();
     wireSettingActions();
@@ -711,6 +748,30 @@ void Shell::wireRoutineActions()
     wireTempoAndKey();
     pushScore();
     m_audio->setTempo(m_session->state().tempoBpm);
+}
+
+/// The engine's position onto the playhead of whichever score is on screen: the routine strip or the copy view.
+void Shell::followPosition(std::int64_t ticks)
+{
+    const std::int64_t length = m_audio->lengthTicks();
+    const bool show = length > 0 && m_audio->isPlaying();
+    const bool routine = m_active == workspace::Id::Routine;
+    m_routineScore->setPlayheadTick(routine && show ? std::optional<std::int64_t>(ticks) : std::nullopt);
+    const bool copy = m_active == workspace::Id::Copy && m_scoreView->hasScore();
+    m_scoreView->setPlayheadTick(copy && show ? std::optional<std::int64_t>(ticks) : std::nullopt);
+}
+
+/// The two view toggles flip their settings; the buttons (playback row, fretboard header) follow the settings.
+void Shell::wireRoutineViewToggles()
+{
+    connect(m_actions->action(Id::RoutineScoreStaff), &QAction::triggered, this, [this] {
+        const bool tab = m_settings->stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab");
+        m_settings->setValue(setting::Key::ViewRoutineStaff, tab ? QStringLiteral("notation") : QStringLiteral("tab"));
+    });
+    connect(m_actions->action(Id::RoutineBoardWhole), &QAction::triggered, this, [this] {
+        const bool whole = m_settings->boolValue(setting::Key::ViewFretboardWhole);
+        m_settings->setValue(setting::Key::ViewFretboardWhole, nlohmann::json(!whole));
+    });
 }
 
 void Shell::wireTempoAndKey()

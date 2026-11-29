@@ -38,6 +38,11 @@ public:
     void setScore(const model::Score &score);
     /// A new version of the same score (an edit): re-engraves, keeps cursor, selection and playhead.
     void updateScore(const model::Score &score);
+    /// How the next setScore / updateScore writes the MEI (TAB only for the routine strip).
+    void setMeiOptions(const score::MeiOptions &options);
+    /// The routine strip (2026-11-29): no focus, no scroll bars; a click only reports its measure
+    /// (measureClicked / measureDoubleClicked) instead of moving the editor cursor.
+    void setStripMode(bool on);
     void clear();
     [[nodiscard]] bool hasScore() const;
     [[nodiscard]] const model::Score &score() const;
@@ -66,6 +71,8 @@ public:
     [[nodiscard]] std::string elementAt(QPoint viewportPoint, const QString &className);
     /// The beat whose TAB group lies under the point, if any.
     [[nodiscard]] std::optional<BeatLocation> beatAt(QPoint viewportPoint);
+    /// The measure whose box holds the point (a click between the notes of a bar still means that bar).
+    [[nodiscard]] std::optional<std::size_t> measureAt(QPoint viewportPoint);
 
     [[nodiscard]] ScoreDocument &document();
 
@@ -74,6 +81,9 @@ signals:
     void focusChanged(bool focused); // the editor context follows it
     void selectionChanged();
     void seekRequested(std::int64_t absoluteTick);
+    void measureClicked(std::size_t measure); // strip mode only
+    void measureDoubleClicked(std::size_t measure); // strip mode only
+    void laidOut(); // pages and scroll ranges are fresh (after a score, width or zoom change)
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -88,6 +98,7 @@ private:
     void keepPlayheadVisible(model::Tick tick);
     void applyTheme();
     void indexBeats();
+    void indexBeat(std::size_t measure, const model::Beat &beat);
     [[nodiscard]] double pageTop(int page); // in zoomed document pixels
     void paintEmptyState(QPainter &painter);
     void paintPages(QPainter &painter);
@@ -99,6 +110,8 @@ private:
     std::unordered_map<std::string, BeatLocation> m_beatsById; // "b-<id>" -> where it is
     ScoreSession m_session;
     std::vector<std::unique_ptr<IScoreOverlay>> m_overlays;
+    score::MeiOptions m_meiOptions;
+    bool m_strip = false;
     double m_zoom = 1.0;
     int m_gap = 0; // between pages, from the theme
 };

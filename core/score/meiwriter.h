@@ -16,6 +16,7 @@ namespace cc::score
 
 struct MeiOptions {
     bool tabOnly = false; // one TAB staff per track, no notation staff
+    bool notationOnly = false; // the notation staff alone (the routine strip's 음표 view, 2026-11-29)
 };
 
 std::string writeMei(const model::Score &score, const MeiOptions &options = {});

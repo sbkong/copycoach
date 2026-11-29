@@ -223,7 +223,13 @@ private:
         if (!located || located->measure != model::measureAtTick(*ctx.score, playhead)) {
             return std::nullopt; // no beat yet, or only one in an earlier bar: cross the bar's box instead
         }
-        const auto beatRect = ctx.rectFor("b-" + located->beat->id);
+        auto beatRect = ctx.rectFor("b-" + located->beat->id);
+        if (!beatRect) { // notation only (the routine strip): the chord, or the single note
+            beatRect = ctx.rectFor("bs-" + located->beat->id);
+        }
+        if (!beatRect && located->beat->notes.size() == 1) {
+            beatRect = ctx.rectFor("ns-" + located->beat->notes.front().id);
+        }
         const auto system = measureRect(ctx, located->measure);
         if (!beatRect || !system) {
             return std::nullopt;

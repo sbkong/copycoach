@@ -78,7 +78,7 @@ class ScoreView;
 class Settings;
 class StatsModel;
 class Theme;
-class TimelineView;
+class RoutineScoreStrip;
 /// Everything the shell talks to; owned by the composition root (app/main.cpp), outlives the window.
 struct ShellContext {
     const AppPaths *paths = nullptr;
@@ -132,10 +132,14 @@ private:
     void buildTempoAndKey(QBoxLayout *into, QWidget *parent);
     void buildPlaybackStyle(QBoxLayout *into, QWidget *parent);
     void syncPlaybackStyle();
+    void buildStaffToggle(QBoxLayout *into, QWidget *parent);
+    void syncStaffToggle();
     void buildStatusBar();
     void wireActions();
     void wireRoutineActions();
     void wireRoutineNavigation();
+    void wireRoutineViewToggles(); // 음표/타브 and 현재/전체 진행 (user 2026-11-29)
+    void followPosition(std::int64_t ticks); // the engine's position onto the score on screen
     void wireTempoAndKey();
     void wireTempo();
     void wireKey();
@@ -334,11 +338,13 @@ private:
     QDialog *m_statsDialog = nullptr;
     QLabel *m_todayLabel = nullptr;
     CommandPalette *m_palette = nullptr;
-    TimelineView *m_timeline = nullptr;
+    RoutineScoreStrip *m_routineScore = nullptr;
     QSpinBox *m_tempo = nullptr;
     QComboBox *m_key = nullptr;
     QToolButton *m_arp = nullptr;
     QToolButton *m_chord = nullptr;
+    QToolButton *m_staffNotation = nullptr; // 음표 / 타브 (view.routine-staff), user 2026-11-29
+    QToolButton *m_staffTab = nullptr;
     QToolButton *m_deviceChip = nullptr;
     JobsChip *m_jobsChip = nullptr;
     ScoreView *m_scoreView = nullptr;

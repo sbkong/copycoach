@@ -159,7 +159,18 @@ model::Score RoutineSession::buildScore() const
         }
     }
     model::IdGenerator ids;
-    return model::buildScore(spec, ids);
+    model::Score score = model::buildScore(spec, ids);
+    for (model::Track &track : score.tracks) {
+        track.name.clear(); // no part name in front of the routine strip's one system
+    }
+    // One chord symbol per slot on its first bar (the routine strip shows it; the engine ignores it).
+    for (std::size_t i = 0; i < m_slots.size(); ++i) {
+        const auto measure = static_cast<std::size_t>(measureOfSlot(static_cast<int>(i)));
+        if (measure < score.measures.size()) {
+            score.measures[measure].chords.push_back({ids.next(), 0, m_slots[i].name.toStdString()});
+        }
+    }
+    return score;
 }
 
 /// Options the mode defines but the state lacks get the first listed value (first = default, routine.md 4).

@@ -39,6 +39,12 @@ constexpr qreal maxGapPerDot = 2.2; // strings at most this many dot diameters a
 constexpr qreal nextRingGap = 4.0; // between a dot and the dashed "next slot too" ring around it
 constexpr qreal dashedPen = 1.5;
 constexpr qreal lightnessForDarkInk = 0.6;
+constexpr qreal faintDotScale = 0.62; // whole-progression view (mockup C): other slots' dots, lines, names
+constexpr float faintAlpha = 0.5F; // QColor::setAlphaF takes a float
+constexpr float faintLabelAlpha = 0.7F;
+constexpr float lineAlpha = 0.35F;
+constexpr qreal nameRowPx = 16.0;
+constexpr qreal nameGap = 18.0; // between the lowest string's dots and the first name row
 
 /// Label ink for a dot: dark text on light fills, light text on dark ones (token fretboard-dot-label-color is
 /// declared `on_color(dot fill)` in the theme, i.e. computed here).
@@ -114,11 +120,11 @@ FretboardView::Geometry FretboardView::geometry() const
     const qreal left = edge + 24.0; // room for string names
     const qreal headroom = edge + captionPx + numbersPx + numberGap; // caption, numbers, then the dots
     const qreal fretWidth = (width() - left - edge) / fretCount;
-    const qreal column = height() - headroom - edge;
+    const qreal column = height() - headroom - edge - namesHeight();
     const qreal rows = ((m_strings - 1) * maxGapPerDot) + 1.0; // dot diameters a fully spread board takes
     const qreal radius = std::clamp(std::min(column / rows, fretWidth * dotPerFret), normalDotPx, largeDotPx) / 2.0;
     const qreal top = headroom + radius;
-    const qreal room = height() - top - edge - radius; // the last string's dots need room too
+    const qreal room = height() - top - edge - radius - namesHeight(); // the last string's dots need room too
     const qreal stringGap = std::min(room / std::max(1, m_strings - 1), maxGapPerDot * 2.0 * radius);
     const qreal boardTop = top + ((room - (stringGap * (m_strings - 1))) / 2.0);
     return Geometry{left, boardTop, fretWidth, stringGap, radius};
@@ -131,7 +137,9 @@ void FretboardView::paintEvent(QPaintEvent * /*event*/)
     painter.fillRect(rect(), m_theme->color(Token::BackgroundContentColor));
     const Geometry g = geometry();
     paintBoard(painter, g);
+    paintLines(painter, g);
     paintDots(painter, g);
+    paintNames(painter, g);
 }
 
 void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
@@ -240,8 +248,16 @@ void FretboardView::paintDots(QPainter &painter, const Geometry &g) const
     QFont labelFont = m_theme->font(theme::TypeStyle::Caption);
     labelFont.setPixelSize(labelPxFor(r));
     labelFont.setWeight(QFont::Bold);
+    for (const FretDot &dot : m_scene.dots) {
+        if (dot.faint) {
+            paintFaintDot(painter, dot, g); // under the slot's own dots
+        }
+    }
     painter.setFont(labelFont);
     for (const FretDot &dot : m_scene.dots) {
+        if (dot.faint) {
+            continue;
+        }
         const QPointF center(g.fretX(dot.position.fret), g.stringY(dot.position.string));
         const QRectF box(center.x() - r, center.y() - r, 2 * r, 2 * r);
         paintDotShape(painter, dot, box);
@@ -264,6 +280,67 @@ void FretboardView::paintNextLabel(QPainter &painter, const FretDot &dot, const 
     const qreal lineHeight = small.pixelSize() + 2.0;
     const QRectF at(box.right() - (box.width() / 4.0), box.top() - nextRingGap - lineHeight, box.width(), lineHeight);
     painter.drawText(at, Qt::AlignLeft | Qt::AlignBottom, dot.nextLabel);
+}
+
+qreal FretboardView::namesHeight() const
+{
+    return m_scene.names.empty() ? 0.0 : nameGap + (2.0 * nameRowPx);
+}
+
+/// Voice-leading lines of the whole-progression view: faint, in the chord's colour, under the dots.
+void FretboardView::paintLines(QPainter &painter, const Geometry &g) const
+{
+    for (const FretLine &line : m_scene.lines) {
+        QColor color = line.color;
+        color.setAlphaF(lineAlpha);
+        painter.setPen(QPen(color, dashedPen));
+        painter.drawLine(QPointF(g.fretX(line.from.fret), g.stringY(line.from.string)),
+                         QPointF(g.fretX(line.to.fret), g.stringY(line.to.string)));
+    }
+}
+
+/// Another slot's note: a smaller hollow dot outlined in its chord colour, the label in that colour.
+void FretboardView::paintFaintDot(QPainter &painter, const FretDot &dot, const Geometry &g) const
+{
+    const qreal r = g.radius * faintDotScale;
+    const QPointF center(g.fretX(dot.position.fret), g.stringY(dot.position.string));
+    const QRectF box(center.x() - r, center.y() - r, 2 * r, 2 * r);
+    QColor outline = dot.fill;
+    outline.setAlphaF(faintAlpha);
+    painter.setBrush(m_theme->color(Token::BackgroundContentColor));
+    painter.setPen(QPen(outline, 2.0));
+    if (dot.shape == DotShape::Diamond) {
+        drawDiamond(painter, box);
+    } else {
+        painter.drawEllipse(box);
+    }
+    QFont small = m_theme->font(theme::TypeStyle::Caption);
+    small.setPixelSize(std::max(8, (labelPxFor(g.radius) * 3) / 4));
+    small.setWeight(QFont::Bold);
+    painter.setFont(small);
+    QColor ink = dot.fill;
+    ink.setAlphaF(faintLabelAlpha);
+    painter.setPen(ink);
+    painter.drawText(box, Qt::AlignCenter, dot.label);
+}
+
+/// Chord names under the board at their root's fret, one row per root string so neighbours do not overlap.
+void FretboardView::paintNames(QPainter &painter, const Geometry &g) const
+{
+    const qreal baseline = g.stringY(m_strings) + g.radius + nameGap;
+    for (const FretName &name : m_scene.names) {
+        QFont font = m_theme->font(theme::TypeStyle::Caption, true);
+        font.setBold(name.bold);
+        painter.setFont(font);
+        QColor ink = name.color;
+        ink.setAlphaF(name.bold ? 1.0F : faintLabelAlpha);
+        painter.setPen(ink);
+        const QRectF box(g.fretX(name.fret) - (2.0 * g.fretWidth),
+                         baseline + (name.row * nameRowPx),
+                         4.0 * g.fretWidth,
+                         nameRowPx);
+        painter.drawText(box, Qt::AlignCenter, name.text);
+    }
 }
 
 std::optional<theory::StringFret> FretboardView::hitTest(QPointF point) const

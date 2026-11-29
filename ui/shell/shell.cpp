@@ -14,11 +14,11 @@
 #include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
 #include "ui/routine/routinerecorder.h"
+#include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/statsmodel.h"
 #include "ui/routine/statspanel.h"
-#include "ui/routine/timelineview.h"
 #include "ui/routine/todaystrip.h"
 #include "ui/score/scoreeditor.h"
 #include "ui/score/scoreview.h"
@@ -184,10 +184,10 @@ Shell::~Shell()
 void Shell::buildWorkspaces()
 {
     m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, *m_timer, this);
-    m_timeline = new TimelineView(*m_theme, *m_session, this);
+    m_routineScore = new RoutineScoreStrip(*m_theme, *m_settings, *m_session, m_paths->verovioDir(), this);
     // The routine central widget reads top to bottom the way a practice goes (user 2026-11-28, mockup G):
-    // today + timer, module tabs and the fretboard, the chord timeline, the playback row. No navigator or
-    // timeline dock in this workspace.
+    // today + timer, module tabs and the fretboard, the score strip (the timeline as a line of music since
+    // 2026-11-29), the playback row. No navigator or timeline dock in this workspace.
     const TimerActions timerActions{m_actions->action(action::Id::RoutineTimerToggle),
                                     m_actions->action(action::Id::RoutineTimerReset)};
     auto *today = new TodayStrip(*m_theme, *m_session, *m_timer, timerActions, this);
@@ -200,11 +200,11 @@ void Shell::buildWorkspaces()
     routineLayout->setSpacing(0);
     routineLayout->addWidget(today);
     routineLayout->addWidget(m_instrument, 1);
-    auto *timelineRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
+    auto *scoreRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
     const int edge = m_theme->spacing(theme::Spacing::ContentArea);
-    timelineRow->setContentsMargins(edge, 0, edge, 0);
-    timelineRow->addWidget(m_timeline);
-    routineLayout->addLayout(timelineRow);
+    scoreRow->setContentsMargins(edge, 0, edge, 0);
+    scoreRow->addWidget(m_routineScore);
+    routineLayout->addLayout(scoreRow);
     routineLayout->addWidget(buildPlaybackRow());
     Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, routineCentral, {}};
     routine.panels[panel::Id::DockInspector] =

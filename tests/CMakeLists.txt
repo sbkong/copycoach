@@ -91,6 +91,7 @@ if(CC_BUILD_APP)
         ui/prefs_test.cpp
         ui/statspanel_test.cpp
         ui/statsfullview_test.cpp
+        ui/routinescore_test.cpp
         ui/e2e_routine_test.cpp
         ui/palette_test.cpp
         ui/keymap_test.cpp
