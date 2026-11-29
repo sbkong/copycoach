@@ -514,7 +514,7 @@
     {
       "id": "view.stats-full",
       "ctx": "global",
-      "label": "연습 기록 (중앙 전환, Esc 복귀)",
+      "label": "연습 기록 (팝업 창, Esc 닫기)",
       "keys": [
         "Ctrl+Alt+H"
       ],

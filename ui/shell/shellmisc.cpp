@@ -12,6 +12,7 @@
 #include "ui/prefs/inlinemessage.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/routinesession.h"
+#include "ui/routine/statsfullview.h"
 #include "ui/routine/statsmodel.h"
 #include "ui/score/scoreeditor.h"
 #include "ui/score/scoreview.h"
@@ -22,11 +23,13 @@
 #include <QCoreApplication>
 #include <QDate>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QUrl>
+#include <QVBoxLayout>
 
 #include <string>
 
@@ -43,6 +46,8 @@ namespace
 {
 
 constexpr const char *manualUrl = "https://github.com/sbkong/copycoach#readme";
+constexpr int statsDialogWidthPercent = 80; // of the shell window; the view scrolls when it is smaller
+constexpr int statsDialogHeightPercent = 90;
 
 QString fromView(std::string_view text)
 {
@@ -176,12 +181,29 @@ void Shell::exportScoreTo(const std::filesystem::path &path)
 /// user changed keys or mode by hand. A review day only resets the keys.
 /// The loss dialog (one of the three allowed): how much goes, no undo; then the store empties and the models
 /// read again.
+void Shell::showStatsFull()
+{
+    if (m_statsDialog == nullptr) {
+        m_statsDialog = new QDialog(this);
+        m_statsDialog->setWindowTitle(tr("연습 기록"));
+        auto *view = new StatsFullView(*m_theme, *m_statsModel, m_session->definition(), m_statsDialog);
+        connect(view, &StatsFullView::clearRequested, this, &Shell::clearRecords);
+        auto *layout = new QVBoxLayout(m_statsDialog);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(view);
+        m_statsDialog->resize(width() * statsDialogWidthPercent / 100, height() * statsDialogHeightPercent / 100);
+    }
+    m_statsDialog->show();
+    m_statsDialog->raise();
+    m_statsDialog->activateWindow();
+}
+
 void Shell::clearRecords()
 {
     if (m_stats == nullptr || m_statsModel == nullptr) {
         return;
     }
-    QMessageBox box(this);
+    QMessageBox box(m_statsDialog != nullptr ? static_cast<QWidget *>(m_statsDialog) : this);
     box.setIcon(QMessageBox::Warning);
     box.setText(tr("연습 기록을 모두 지울까요?"));
     box.setInformativeText(tr("%1회 · %2분의 기록이 사라집니다. 되돌릴 수 없습니다.")

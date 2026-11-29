@@ -40,6 +40,7 @@ class IStatsReader;
 
 class QBoxLayout;
 class QComboBox;
+class QDialog;
 class QMenu;
 class QDockWidget;
 class QLabel;
@@ -72,7 +73,6 @@ class JobsChip;
 class RoutineSession;
 class ProjectSession;
 class RoutineTimerController;
-class StatsFullView;
 class ScoreEditor;
 class ScoreView;
 class Settings;
@@ -144,9 +144,9 @@ private:
     void wireSettingActions();
     void wireTimerActions();
     void updateTodayMinutes();
-    /// view.stats-full: the central widget becomes the full stats view (stats.md section 3), Esc brings the
-    /// workspace back. Switching workspaces leaves it too.
-    void setStatsFullShown(bool on);
+    /// view.stats-full: the full stats view (stats.md section 3) in a modeless window over the shell; Esc closes
+    /// it, triggering again brings it to the front (user 2026-11-29: a popup, not the central widget).
+    void showStatsFull();
     /// 기록 모두 지우기: asks (the loss dialog), then clears the store and refreshes the models.
     void clearRecords();
     void showJobResult(const jobs::JobEvent &event);
@@ -331,7 +331,7 @@ private:
     InstrumentPanel *m_instrument = nullptr;
     RoutineTimerController *m_timer = nullptr;
     StatsModel *m_statsModel = nullptr;
-    StatsFullView *m_statsFull = nullptr;
+    QDialog *m_statsDialog = nullptr;
     QLabel *m_todayLabel = nullptr;
     CommandPalette *m_palette = nullptr;
     TimelineView *m_timeline = nullptr;

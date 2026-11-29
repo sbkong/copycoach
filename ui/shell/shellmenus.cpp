@@ -148,7 +148,6 @@ constexpr std::array checkableActions{Id::TransportLoop,
                                       Id::ViewDockInspector,
                                       Id::ViewDockBottom,
                                       Id::ViewDockStats,
-                                      Id::ViewStatsFull,
                                       Id::ViewDockVideo,
                                       Id::ViewDockStemMixer,
                                       Id::WorkspaceRoutine,
@@ -796,12 +795,11 @@ void Shell::wireRoutineNavigation()
 
 void Shell::wireViewActions()
 {
-    // Panel maximize left 2026-11-29 (user: a bigger board reads worse); Esc leaves full screen and the stats view.
+    // Panel maximize left 2026-11-29 (user: a bigger board reads worse); Esc only leaves full screen now.
     connect(m_actions->action(Id::ViewRestore), &QAction::triggered, this, [this] {
         m_actions->action(Id::ViewFullscreen)->setChecked(false);
-        m_actions->action(Id::ViewStatsFull)->setChecked(false);
     });
-    connect(m_actions->action(Id::ViewStatsFull), &QAction::toggled, this, &Shell::setStatsFullShown);
+    connect(m_actions->action(Id::ViewStatsFull), &QAction::triggered, this, &Shell::showStatsFull);
     connect(m_actions->action(Id::ViewDockInstrument), &QAction::triggered, this, [this] {
         m_instrument->setVisible(!m_instrument->isVisible());
     });

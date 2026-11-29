@@ -531,17 +531,20 @@ TEST_CASE("shell: workspace switch, panel maximize and routine actions")
     f.actions.action(action::Id::WorkspaceRoutine)->trigger();
     REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);
 
-    // 연습 기록 (view.stats-full, user 2026-11-29): the central widget, Esc brings the workspace back.
-    auto *statsFull = shell.findChild<StatsFullView *>();
-    REQUIRE(statsFull != nullptr);
-    REQUIRE_FALSE(statsFull->isVisible());
+    // 연습 기록 (view.stats-full, user 2026-11-29 "팝업으로"): a modeless window made on first use, Esc closes it.
+    REQUIRE_FALSE(f.actions.action(action::Id::ViewStatsFull)->isCheckable());
+    REQUIRE(shell.findChild<StatsFullView *>() == nullptr);
     f.actions.action(action::Id::ViewStatsFull)->trigger();
     QTest::qWait(20);
+    auto *statsFull = shell.findChild<StatsFullView *>();
+    REQUIRE(statsFull != nullptr);
     REQUIRE(statsFull->isVisible());
-    f.actions.action(action::Id::ViewRestore)->trigger();
+    REQUIRE(statsFull->window() != &shell);
+    REQUIRE(statsFull->window()->windowTitle() == QStringLiteral("연습 기록"));
+    QTest::keyClick(statsFull->window(), Qt::Key_Escape);
     QTest::qWait(20);
     REQUIRE_FALSE(statsFull->isVisible());
-    REQUIRE_FALSE(f.actions.action(action::Id::ViewStatsFull)->isChecked());
+    REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);
 
     REQUIRE(f.session.selectedSlot() == 0);
     f.actions.action(action::Id::RoutineChordNext)->trigger();
