@@ -38,6 +38,7 @@ constexpr qreal maxGapPerDot = 2.2; // strings at most this many dot diameters a
                                     // panel spread them until the form was hard to read); the rest is centred
 constexpr qreal nextRingGap = 4.0; // between a dot and the dashed "next slot too" ring around it
 constexpr qreal dashedPen = 1.5;
+constexpr qreal previewPen = 2.5; // next-chord preview, in its colour: thicker than a grey hint (2026-11-29)
 constexpr qreal lightnessForDarkInk = 0.6;
 constexpr qreal faintDotScale = 0.62; // whole-progression view (mockup C): other slots' dots, lines, names
 constexpr float faintAlpha = 0.5F; // QColor::setAlphaF takes a float
@@ -118,7 +119,8 @@ FretboardView::Geometry FretboardView::geometry() const
 {
     const qreal edge = m_theme->spacing(theme::Spacing::SurfaceEdge);
     const qreal left = edge + 24.0; // room for string names
-    const qreal headroom = edge + captionPx + numbersPx + numberGap; // caption, numbers, then the dots
+    const qreal caption = m_scene.caption.isEmpty() ? 0.0 : captionPx; // the head row names the chords now
+    const qreal headroom = edge + caption + numbersPx + numberGap; // caption, numbers, then the dots
     const qreal fretWidth = (width() - left - edge) / fretCount;
     const qreal column = height() - headroom - edge - namesHeight();
     const qreal rows = ((m_strings - 1) * maxGapPerDot) + 1.0; // dot diameters a fully spread board takes
@@ -204,9 +206,10 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
 {
     const bool preview = dot.shape == DotShape::Dashed || dot.shape == DotShape::DashedDiamond;
     const bool diamond = dot.shape == DotShape::Diamond || dot.shape == DotShape::DashedDiamond;
-    if (preview) {
+    const QColor previewInk = dot.fill.isValid() ? dot.fill : m_theme->color(Token::BorderColorEmphasis);
+    if (preview) { // the next chord's colour (user 2026-11-29), dashed so it stays "not yet"
         painter.setBrush(m_theme->color(Token::BackgroundLayer3Color));
-        painter.setPen(QPen(m_theme->color(Token::BorderColorEmphasis), dashedPen, Qt::DashLine));
+        painter.setPen(QPen(previewInk, previewPen, Qt::DashLine));
     } else {
         const QColor outline =
             dot.emphasized ? m_theme->color(Token::AccentColorDefault) : m_theme->color(Token::BackgroundContentColor);
@@ -219,23 +222,24 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
         painter.drawEllipse(box);
     }
     if (preview) {
-        painter.setPen(m_theme->color(Token::ContentColorSecondary));
+        painter.setPen(dot.fill.isValid() ? dot.fill : m_theme->color(Token::ContentColorSecondary));
         return;
     }
     if (dot.nextToo) {
-        paintNextRing(painter, box, dot.nextUpper);
+        paintNextRing(painter, dot, box);
     }
     painter.setPen(inkFor(dot.fill, *m_theme));
 }
 
 /// The next slot plays this position too. The dashed preview dot used to sit under the solid one, unseen (user
 /// 2026-11-27), so the preview becomes a dashed ring outside it instead, shaped like the next note's dot.
-void FretboardView::paintNextRing(QPainter &painter, const QRectF &box, bool diamond) const
+void FretboardView::paintNextRing(QPainter &painter, const FretDot &dot, const QRectF &box) const
 {
     painter.setBrush(Qt::NoBrush);
-    painter.setPen(QPen(m_theme->color(Token::BorderColorEmphasis), dashedPen, Qt::DashLine));
+    const QColor ink = dot.nextFill.isValid() ? dot.nextFill : m_theme->color(Token::BorderColorEmphasis);
+    painter.setPen(QPen(ink, previewPen, Qt::DashLine));
     const QRectF ring = box.adjusted(-nextRingGap, -nextRingGap, nextRingGap, nextRingGap);
-    if (diamond) {
+    if (dot.nextUpper) {
         drawDiamond(painter, ring);
     } else {
         painter.drawEllipse(ring);
@@ -276,7 +280,7 @@ void FretboardView::paintNextLabel(QPainter &painter, const FretDot &dot, const 
     QFont small = painter.font();
     small.setPixelSize(std::max(8, (labelPxFor(box.width() / 2.0) * 3) / 4));
     painter.setFont(small);
-    painter.setPen(m_theme->color(Token::ContentColorSecondary));
+    painter.setPen(dot.nextFill.isValid() ? dot.nextFill : m_theme->color(Token::ContentColorSecondary));
     const qreal lineHeight = small.pixelSize() + 2.0;
     const QRectF at(box.right() - (box.width() / 4.0), box.top() - nextRingGap - lineHeight, box.width(), lineHeight);
     painter.drawText(at, Qt::AlignLeft | Qt::AlignBottom, dot.nextLabel);

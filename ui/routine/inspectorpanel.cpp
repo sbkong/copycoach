@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/inspectorpanel.h"
 
+#include "core/routine/definition.h"
 #include "core/theory/pitch.h"
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
+#include "ui/routine/settingsegment.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
 
@@ -23,7 +25,7 @@ namespace cc::ui
 namespace
 {
 
-constexpr int keysPerRow = 6;
+constexpr int keysPerRow = 4; // six clipped Db and G at the dock's width (design review 2026-11-29)
 constexpr int segmentColumns = 4; // seven mode names do not fit one row of the dock (user 2026-11-28)
 constexpr std::array<int, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7}; // C F Bb Eb Ab Db Gb B E A D G
 
@@ -32,7 +34,16 @@ QString fromView(std::string_view view)
     return QString::fromUtf8(view.data(), static_cast<qsizetype>(view.size()));
 }
 
+/// A group title: Body Strong, the default ink (the dock reads in one size since 2026-11-29).
 QLabel *groupLabel(const QString &text, const Theme &theme, QWidget *parent)
+{
+    auto *label = new QLabel(text, parent);
+    label->setFont(theme.font(theme::TypeStyle::BodyStrong));
+    return label;
+}
+
+/// A segment title inside a group: caption size, secondary ink.
+QLabel *rowLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
     label->setFont(theme.font(theme::TypeStyle::Caption));
@@ -108,6 +119,37 @@ QString optionTitle(const std::string &name)
     return it == titles.end() ? QString::fromStdString(name) : it->second;
 }
 
+void clearRow(QLayout *row)
+{
+    while (const QLayoutItem *child = row->takeAt(0)) {
+        delete child->widget();
+        delete child;
+    }
+}
+
+/// Everything inside a group host, title rows included.
+void clearChildren(const QWidget *host)
+{
+    QLayout *layout = host->layout();
+    while (QLayoutItem *item = layout->takeAt(0)) {
+        if (QLayout *row = item->layout()) {
+            clearRow(row);
+        }
+        delete item->widget();
+        delete item;
+    }
+}
+
+QWidget *groupHost(QVBoxLayout *into, const Theme &theme, QWidget *parent)
+{
+    auto *host = new QWidget(parent);
+    auto *layout = new QVBoxLayout(host);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(theme.spacing(theme::Spacing::Control));
+    into->addWidget(host);
+    return host;
+}
+
 } // namespace
 
 InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent)
@@ -116,28 +158,25 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     , m_settings(&settings)
     , m_session(&session)
     , m_layout(new QVBoxLayout(this))
-    , m_optionsHost(new QWidget(this))
+    , m_modeHost(groupHost(m_layout, theme, this))
+    , m_stepsHost(groupHost(m_layout, theme, this))
 {
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     m_layout->setContentsMargins(edge, edge, edge, edge);
-    m_layout->setSpacing(theme.spacing(theme::Spacing::Control));
-    // Top to bottom in the order the player decides (user 2026-11-28): which key, which options, then how
-    // the fretboard draws it.
+    m_layout->setSpacing(theme.spacing(theme::Spacing::SurfaceEdge)); // between groups; inside them Control
     buildKeyGrid();
-    auto *optionsLayout = new QVBoxLayout(m_optionsHost);
-    optionsLayout->setContentsMargins(0, 0, 0, 0);
-    m_layout->addWidget(m_optionsHost);
-    buildDisplayGroup();
+    buildViewGroup();
     m_layout->addStretch();
-    buildOptionGroups();
-    syncDisplay();
+    buildModeGroup();
+    buildStepGroup();
     syncKeys();
     connect(m_settings, &Settings::valueChanged, this, [this](setting::Key) {
-        syncDisplay();
+        syncRoot();
         syncDrop2();
     });
     connect(m_session, &RoutineSession::slotsChanged, this, [this] {
-        buildOptionGroups();
+        buildModeGroup();
+        buildStepGroup();
         syncKeys();
     });
 }
@@ -152,13 +191,15 @@ InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
 {
     Segment segment;
     segment.values = values;
-    auto *titleRow = new QHBoxLayout();
-    titleRow->addWidget(groupLabel(title, *m_theme, this));
-    if (!help.isEmpty()) {
-        titleRow->addWidget(helpButton(title, help, *m_theme, this));
+    if (!title.isEmpty()) { // the mode group carries its own title row
+        auto *titleRow = new QHBoxLayout();
+        titleRow->addWidget(rowLabel(title, *m_theme, this));
+        if (!help.isEmpty()) {
+            titleRow->addWidget(helpButton(title, help, *m_theme, this));
+        }
+        titleRow->addStretch();
+        into->addLayout(titleRow);
     }
-    titleRow->addStretch();
-    into->addLayout(titleRow);
     // Auto-exclusive buttons form one group per parent widget: with the panel as parent every segment shared a
     // group and checking one unchecked the others (user 2026-11-27). Each row is its own parent.
     auto *row = new QWidget(this);
@@ -175,89 +216,104 @@ InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
     return segment;
 }
 
-void InspectorPanel::buildDisplaySegment(setting::Key key, const QString &title, const std::string &helpName)
+/// The module's modes, rebuilt with the module. One mode is nothing to choose (user 2026-11-28): the group hides.
+void InspectorPanel::buildModeGroup()
 {
-    static const std::map<std::string, QString> labels{{"degree", tr("도수")},
-                                                       {"name", tr("음이름")},
-                                                       {"chord", tr("코드")},
-                                                       {"show", tr("표시")},
+    clearChildren(m_modeHost);
+    m_modes = {};
+    const routine::ModuleDefinition *module = m_session->module();
+    if (module == nullptr) {
+        m_modeHost->hide();
+        return;
+    }
+    auto *host = qobject_cast<QVBoxLayout *>(m_modeHost->layout());
+    const routine::ModeDefinition *mode = m_session->mode();
+    auto *titleRow = new QHBoxLayout();
+    titleRow->addWidget(groupLabel(tr("모드"), *m_theme, this));
+    if (mode != nullptr) { // the line that sat under the mode buttons above the board until 2026-11-29
+        titleRow->addWidget(helpButton(tr("모드"), modeHelp(mode->id), *m_theme, this));
+    }
+    titleRow->addStretch();
+    host->addLayout(titleRow);
+    std::vector<std::string> values;
+    std::vector<QString> labels;
+    for (const routine::ModeDefinition &each : module->modes) {
+        values.push_back(each.id);
+        labels.push_back(QString::fromStdString(each.name));
+    }
+    m_modes = addSegment(host, QString(), QString(), values, labels);
+    for (std::size_t i = 0; i < m_modes.buttons.size(); ++i) {
+        connect(m_modes.buttons[i], &QToolButton::clicked, this, [this, id = values[i]] {
+            m_session->setMode(id);
+        });
+    }
+    m_modeHost->setVisible(module->modes.size() > 1);
+    syncMode();
+}
+
+void InspectorPanel::syncMode()
+{
+    for (std::size_t i = 0; i < m_modes.buttons.size(); ++i) {
+        m_modes.buttons[i]->setChecked(m_modes.values[i] == m_session->state().modeId);
+    }
+}
+
+/// The steps of a module in the order they are climbed (routine-spec.md 2.8: root only → shell → upper →
+/// secondary): root display first, then the upper layer, drop 2, and the remaining options.
+void InspectorPanel::buildStepGroup()
+{
+    clearChildren(m_stepsHost);
+    m_options.clear();
+    m_drop2 = {};
+    const routine::ModeDefinition *mode = m_session->mode();
+    auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
+    const bool staged = mode != nullptr && mode->options.contains("upper");
+    host->addWidget(groupLabel(staged ? tr("단계") : tr("옵션"), *m_theme, this));
+    buildRootSegment(host);
+    if (mode == nullptr) {
+        return;
+    }
+    if (staged) {
+        addOptionSegment("upper", mode->options.at("upper"));
+        addDrop2Segment();
+    }
+    for (const auto &[name, values] : mode->options) {
+        if (name != "upper") {
+            addOptionSegment(name, values);
+        }
+    }
+    syncOptions();
+}
+
+/// 루트 표시 / 숨김 / 루트만 (view.fretboard-root): the first step, so it leads the group.
+void InspectorPanel::buildRootSegment(QVBoxLayout *into)
+{
+    static const std::map<std::string, QString> labels{{"show", tr("표시")},
                                                        {"hide", tr("숨김")},
                                                        {"only", tr("루트만")}};
-    const auto allowed = nlohmann::json::parse(setting::info(key).valuesJson, nullptr, false);
+    const auto allowed =
+        nlohmann::json::parse(setting::info(setting::Key::ViewFretboardRoot).valuesJson, nullptr, false);
     std::vector<std::string> values;
     std::vector<QString> texts;
     for (const auto &v : allowed) {
         values.push_back(v.get<std::string>());
         texts.push_back(labels.at(values.back()));
     }
-    Segment segment = addSegment(m_layout, title, optionHelp(helpName), values, texts);
-    for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
-        connect(segment.buttons[i], &QToolButton::clicked, this, [this, key, value = values[i]] {
-            m_settings->setValue(key, nlohmann::json(value));
+    m_root = addSegment(into, tr("루트"), optionHelp("root"), values, texts);
+    for (std::size_t i = 0; i < m_root.buttons.size(); ++i) {
+        connect(m_root.buttons[i], &QToolButton::clicked, this, [this, value = values[i]] {
+            m_settings->setValue(setting::Key::ViewFretboardRoot, nlohmann::json(value));
         });
     }
-    m_display[key] = std::move(segment);
+    syncRoot();
 }
 
-void InspectorPanel::buildDisplayGroup()
+void InspectorPanel::syncRoot()
 {
-    m_layout->addWidget(groupLabel(tr("지판 표시"), *m_theme, this));
-    buildDisplaySegment(setting::Key::ViewFretboardLabel, tr("라벨"), "label");
-    buildDisplaySegment(setting::Key::ViewFretboardColor, tr("색"), "color");
-    buildDisplaySegment(setting::Key::ViewFretboardRoot, tr("루트"), "root");
-}
-
-void InspectorPanel::syncDisplay()
-{
-    for (auto &[key, segment] : m_display) {
-        const std::string current = m_settings->value(key).get<std::string>();
-        for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
-            segment.buttons[i]->setChecked(segment.values[i] == current);
-        }
+    const std::string current = m_settings->value(setting::Key::ViewFretboardRoot).get<std::string>();
+    for (std::size_t i = 0; i < m_root.buttons.size(); ++i) {
+        m_root.buttons[i]->setChecked(m_root.values[i] == current);
     }
-}
-
-namespace
-{
-
-void clearRow(QLayout *row)
-{
-    while (const QLayoutItem *child = row->takeAt(0)) {
-        delete child->widget();
-        delete child;
-    }
-}
-
-} // namespace
-
-void InspectorPanel::clearOptionGroups()
-{
-    QLayout *host = m_optionsHost->layout();
-    while (QLayoutItem *item = host->takeAt(0)) {
-        if (QLayout *row = item->layout()) { // a title row
-            clearRow(row);
-        }
-        delete item->widget(); // a button row (nullptr for a layout item)
-        delete item;
-    }
-    m_options.clear();
-    m_drop2 = {};
-}
-
-void InspectorPanel::buildOptionGroups()
-{
-    clearOptionGroups();
-    const routine::ModeDefinition *mode = m_session->mode();
-    if (mode == nullptr) {
-        return;
-    }
-    for (const auto &[name, values] : mode->options) {
-        addOptionSegment(name, values);
-    }
-    if (mode->options.contains("upper")) {
-        addDrop2Segment();
-    }
-    syncOptions();
 }
 
 /// Drop 2 is not a mode option: routine-spec.md 2.4 defines it as root hidden + upper on, which took two clicks in
@@ -265,7 +321,7 @@ void InspectorPanel::buildOptionGroups()
 /// flips it back.
 void InspectorPanel::addDrop2Segment()
 {
-    auto *host = qobject_cast<QVBoxLayout *>(m_optionsHost->layout());
+    auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
     const QString title = tr("드랍 2");
     m_drop2 = addSegment(host, title, optionHelp("drop2"), {"off", "on"}, {tr("끔"), tr("켬")});
     for (std::size_t i = 0; i < m_drop2.buttons.size(); ++i) {
@@ -309,7 +365,7 @@ void InspectorPanel::syncDrop2()
 
 void InspectorPanel::addOptionSegment(const std::string &name, const std::vector<std::string> &values)
 {
-    auto *host = qobject_cast<QVBoxLayout *>(m_optionsHost->layout());
+    auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
     std::vector<QString> labels;
     labels.reserve(values.size());
     for (const std::string &value : values) {
@@ -338,11 +394,13 @@ void InspectorPanel::syncOptions()
 
 void InspectorPanel::buildKeyGrid()
 {
+    const QWidget *host = groupHost(m_layout, *m_theme, this);
+    auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
     auto *titleRow = new QHBoxLayout();
     titleRow->addWidget(groupLabel(tr("연습할 키"), *m_theme, this));
     titleRow->addWidget(helpButton(tr("연습할 키"), optionHelp("keys"), *m_theme, this));
     titleRow->addStretch();
-    m_layout->addLayout(titleRow);
+    layout->addLayout(titleRow);
     auto *grid = new QGridLayout();
     grid->setSpacing(m_theme->spacing(theme::Spacing::Unit));
     for (int i = 0; i < 12; ++i) {
@@ -361,7 +419,7 @@ void InspectorPanel::buildKeyGrid()
         });
         m_keyButtons.push_back(button);
     }
-    m_layout->addLayout(grid);
+    layout->addLayout(grid);
 }
 
 void InspectorPanel::syncKeys()
@@ -370,6 +428,24 @@ void InspectorPanel::syncKeys()
         const theory::PitchClass key = circleOfFourths[static_cast<std::size_t>(i)];
         m_keyButtons[static_cast<std::size_t>(i)]->setChecked(key == m_session->state().currentKey);
     }
+}
+
+/// 보기: the keyboard strip on or off (view.keyboard-strip), which left the board's head (user 2026-11-29).
+void InspectorPanel::buildViewGroup()
+{
+    const QWidget *host = groupHost(m_layout, *m_theme, this);
+    auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
+    layout->addWidget(groupLabel(tr("보기"), *m_theme, this));
+    auto *row = new QHBoxLayout();
+    row->addWidget(rowLabel(tr("건반"), *m_theme, this));
+    row->addWidget(new SettingSegment(*m_settings,
+                                      *m_theme,
+                                      {setting::Key::ViewKeyboardStrip,
+                                       tr("건반"),
+                                       {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}},
+                                      this));
+    row->addStretch();
+    layout->addLayout(row);
 }
 
 } // namespace cc::ui

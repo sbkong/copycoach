@@ -38,6 +38,7 @@ struct FretDot {
     bool nextUpper = false; // ... and there it is an upper note: the ring is a diamond (user 2026-11-28)
     QString nextLabel; // its label there when it differs from ours (a degree; the note name never differs)
     bool faint = false; // another slot's note in the whole-progression view: smaller, hollow, its chord colour
+    QColor nextFill; // the next chord's colour for the ring and its label (user 2026-11-29: grey was invisible)
 };
 
 /// Whole-progression view (user 2026-11-29, mockup C): a voice-leading line between two slots on a string.
@@ -60,7 +61,7 @@ struct FretboardScene {
     std::vector<FretDot> dots;
     std::vector<FretLine> lines;
     std::vector<FretName> names;
-    QString caption; // top-left, e.g. "Cmaj7 → Fmaj7"
+    QString caption; // top-left, e.g. "Cmaj7 → Fmaj7" (empty since 2026-11-29: the head row names the chords)
 };
 
 class FretboardView final : public QWidget
@@ -97,7 +98,7 @@ private:
     void paintBoard(QPainter &painter, const Geometry &g) const;
     void paintDots(QPainter &painter, const Geometry &g) const;
     void paintDotShape(QPainter &painter, const FretDot &dot, const QRectF &box) const;
-    void paintNextRing(QPainter &painter, const QRectF &box, bool diamond) const;
+    void paintNextRing(QPainter &painter, const FretDot &dot, const QRectF &box) const;
     void paintNextLabel(QPainter &painter, const FretDot &dot, const QRectF &box) const;
     void paintLines(QPainter &painter, const Geometry &g) const;
     void paintFaintDot(QPainter &painter, const FretDot &dot, const Geometry &g) const;

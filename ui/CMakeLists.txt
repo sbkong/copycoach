@@ -8,6 +8,8 @@ set(CC_UI_SOURCES
     theme/style.cpp
     theme/icons.h
     theme/icons.cpp
+    theme/divider.h
+    theme/divider.cpp
     shell/apppaths.h
     shell/apppaths.cpp
     shell/errortext.h
@@ -18,6 +20,8 @@ set(CC_UI_SOURCES
     shell/actionregistry.cpp
     shell/panelframe.h
     shell/panelframe.cpp
+    shell/cardframe.h
+    shell/cardframe.cpp
     shell/keymap.h
     shell/keymap.cpp
     shell/commandpalette.h
@@ -103,6 +107,10 @@ set(CC_UI_SOURCES
     routine/routinerecorder.cpp
     routine/instrumentpanel.h
     routine/instrumentpanel.cpp
+    routine/modulebar.h
+    routine/modulebar.cpp
+    routine/settingsegment.h
+    routine/settingsegment.cpp
     routine/routinescore.h
     routine/todaystrip.h
     routine/todaystrip.cpp

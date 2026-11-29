@@ -18,6 +18,7 @@
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/inlinemessage.h"
 #include "ui/routine/instrumentpanel.h"
+#include "ui/routine/modulebar.h"
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
@@ -49,7 +50,6 @@
 #include <QMimeData>
 #include <QPrinter>
 #include <QStatusBar>
-#include <QTabBar>
 #include <QTest>
 #include <QToolButton>
 #include <QUrl>
@@ -134,7 +134,11 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     shell.show();
     QTest::qWait(50);
 
-    REQUIRE(shell.menuBar()->actions().size() == 8);
+    REQUIRE(shell.menuBar()->actions().size() == 9); // 모드 (the workspace switch, user 2026-11-29) joined the eight
+    REQUIRE(shell.menuBar()->actions()[1]->text() == QStringLiteral("모드: 루틴(&M)")); // the title names the mode
+    f.actions.action(action::Id::WorkspaceCopy)->trigger();
+    REQUIRE(shell.menuBar()->actions()[1]->text() == QStringLiteral("모드: 카피(&M)"));
+    f.actions.action(action::Id::WorkspaceRoutine)->trigger();
     REQUIRE(shell.minimumHeight() == 660);
     const auto docks = shell.findChildren<QDockWidget *>();
     REQUIRE(docks.size()
@@ -239,8 +243,7 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
 {
     // User 2026-11-27: when the next voicing shared a position with the current one, only the current dot showed.
     Fixture f;
-    RoutineTimerController timer(f.settings, f.session);
-    InstrumentPanel panel(f.theme, f.settings, f.session, timer);
+    InstrumentPanel panel(f.theme, f.settings, f.session);
     int rings = 0;
     int shared = 0;
     const std::vector<Slot> &slotList = f.session.slotList();
@@ -279,11 +282,21 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
     }
     INFO("degree labels on rings at slot 1: " << degreeLabels);
     REQUIRE(degreeLabels >= 0);
-    // the caption names the upper four: drop 2 once the root is hidden (spec 2.4)
+    // the head row names the upper four: drop 2 once the root is hidden (spec 2.4); the next chord's preview
+    // dots carry its chord colour (user 2026-11-29: one grey ring for every chord was invisible)
     f.session.setOption("upper", "on");
-    REQUIRE(panel.fretboard()->scene().caption.contains(QStringLiteral("윗 4음 ")));
+    REQUIRE(panel.chordDetail().contains(QStringLiteral("윗 4음 ")));
     f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("hide"));
-    REQUIRE(panel.fretboard()->scene().caption.contains(QStringLiteral("드랍 2 = ")));
+    REQUIRE(panel.chordDetail().contains(QStringLiteral("드랍 2 = ")));
+    const Slot &nextSlot = slotList[1];
+    for (const FretDot &dot : panel.fretboard()->scene().dots) {
+        if (dot.shape == DotShape::Dashed || dot.shape == DotShape::DashedDiamond) {
+            REQUIRE(dot.fill == f.theme.color(nextSlot.chordColor));
+        }
+        if (dot.nextToo) {
+            REQUIRE(dot.nextFill == f.theme.color(nextSlot.chordColor));
+        }
+    }
     f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("show"));
     f.session.setOption("upper", "off");
 }
@@ -335,18 +348,22 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
         }
         return nullptr;
     };
-    QTabBar *tabs = nullptr; // the copy dock has tab bars too
-    for (QTabBar *bar : shell.findChildren<QTabBar *>()) {
-        tabs = bar->accessibleName() == QStringLiteral("루틴 모듈") ? bar : tabs;
+    auto *modules = shell.findChild<ModuleBar *>(); // the toolbar's left end (user 2026-11-29, 흐름 2)
+    REQUIRE(modules != nullptr);
+    REQUIRE(modules->buttons()[1]->isChecked());
+    REQUIRE(modules->buttons()[1]->text().startsWith(QStringLiteral("쉘 + 드랍 2 · ")));
+    // one sentence stays on screen; the whole text is behind the "?" (user 2026-11-29: no wall of text)
+    REQUIRE(label(QStringLiteral("모듈 설명"))->text() == firstSentence(moduleHelp("02")));
+    REQUIRE(label(QStringLiteral("모듈 설명"))->text().endsWith(QStringLiteral("다.")));
+    QToolButton *modeHelpButton = nullptr; // the mode's line moved to the inspector's 모드 title (흐름 2)
+    for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+        modeHelpButton = b->accessibleName() == QStringLiteral("모드 도움말") ? b : modeHelpButton;
     }
-    REQUIRE(tabs != nullptr);
-    REQUIRE(tabs->tabText(tabs->currentIndex()).startsWith(QStringLiteral("쉘 + 드랍 2 · ")));
-    REQUIRE(label(QStringLiteral("모듈 설명"))->text() == moduleHelp("02"));
-    REQUIRE(label(QStringLiteral("모드 설명"))->text() == modeHelp("diatonic-loop"));
+    REQUIRE(modeHelpButton != nullptr);
+    REQUIRE(modeHelpButton->property("helpText").toString() == modeHelp("diatonic-loop"));
     f.session.setModule("04");
     QTest::qWait(20);
-    REQUIRE(tabs->tabText(tabs->currentIndex()) == QStringLiteral("라인 · 운지 미정")); // no "04", no "(보류)"
-    REQUIRE_FALSE(label(QStringLiteral("모드 설명"))->isVisible());
+    REQUIRE(modules->buttons()[3]->text() == QStringLiteral("라인 · 운지 미정")); // no "04", no "(보류)"
     // Left / Right walk the chords too (user 2026-11-28), next to the PgUp / PgDown they had.
     REQUIRE(f.actions.action(action::Id::RoutineChordNext)->shortcuts().contains(QKeySequence(Qt::Key_Right)));
     REQUIRE(f.actions.action(action::Id::RoutineChordPrev)->shortcuts().contains(QKeySequence(Qt::Key_Left)));
@@ -360,13 +377,10 @@ TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
     Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
     shell.show();
     QTest::qWait(50);
-    QTabBar *tabs = nullptr; // the copy dock has tab bars too
-    for (QTabBar *bar : shell.findChildren<QTabBar *>()) {
-        tabs = bar->accessibleName() == QStringLiteral("루틴 모듈") ? bar : tabs;
-    }
-    REQUIRE(tabs != nullptr);
-    REQUIRE(tabs->count() == 4);
-    REQUIRE_FALSE(tabs->isTabEnabled(3)); // 라인: no fingerings yet
+    auto *modules = shell.findChild<ModuleBar *>();
+    REQUIRE(modules != nullptr);
+    REQUIRE(modules->buttons().size() == 4);
+    REQUIRE_FALSE(modules->buttons()[3]->isEnabled()); // 라인: no fingerings yet
     const auto modeButton = [&](const QString &name) -> QToolButton * {
         for (QToolButton *b : shell.findChildren<QToolButton *>()) {
             if (b->accessibleName() == name) {
@@ -378,16 +392,16 @@ TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
     f.session.setModule("02");
     f.session.setMode("secondary-dominant");
     QTest::qWait(20);
-    REQUIRE(tabs->currentIndex() == 1);
+    REQUIRE(modules->buttons()[1]->isChecked());
     REQUIRE(modeButton(QStringLiteral("세컨더리 도미넌트"))->isChecked());
     REQUIRE_FALSE(modeButton(QStringLiteral("다이어토닉 루프"))->isChecked());
-    tabs->setCurrentIndex(2); // a click on the tab
+    modules->buttons()[2]->click(); // a click on the module segment
     REQUIRE(f.session.state().moduleId == "03");
     REQUIRE(f.session.state().modeId == "closed");
     modeButton(QStringLiteral("오픈"))->click();
     REQUIRE(f.session.state().modeId == "open");
     REQUIRE(modeButton(QStringLiteral("다이어토닉 루프")) == nullptr); // only the current module's modes exist
-    tabs->setCurrentIndex(0); // one mode (대각선) is nothing to choose: no button row (user 2026-11-28)
+    modules->buttons()[0]->click(); // one mode (대각선) is nothing to choose: the group hides (user 2026-11-28)
     QTest::qWait(20);
     REQUIRE_FALSE(modeButton(QStringLiteral("대각선"))->isVisible());
 }
@@ -456,8 +470,7 @@ TEST_CASE("instrument panel: 전체 진행 adds every other voicing faintly with
 {
     // User 2026-11-29 (mockup C, the original app's screens): the whole progression on one board.
     Fixture f;
-    RoutineTimerController timer(f.settings, f.session);
-    InstrumentPanel panel(f.theme, f.settings, f.session, timer);
+    InstrumentPanel panel(f.theme, f.settings, f.session);
     f.session.setSelectedSlot(0);
     const auto faint = [&] {
         return std::ranges::count_if(panel.fretboard()->scene().dots, &FretDot::faint);

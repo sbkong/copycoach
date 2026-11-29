@@ -80,11 +80,11 @@ void CopyCoachStyle::drawToolButtonPanel(const QStyleOption *option, QPainter *p
 {
     const bool on = (option->state & State_On) != 0;
     const bool enabled = (option->state & State_Enabled) != 0;
-    if (on) {
-        fillRounded(painter,
+    if (on) { // a selected choice is the selection colour, not the accent: the accent marks only the playhead
+        fillRounded(painter, // and the play button (design review 2026-11-29, Fluent "accent sparingly")
                     innerRect(option->rect),
                     controlRadius(),
-                    m_theme->color(Token::AccentColorDefault),
+                    m_theme->color(Token::SelectionColor),
                     QColor());
         return;
     }

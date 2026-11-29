@@ -13,6 +13,7 @@
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
+#include "ui/routine/modulebar.h"
 #include "ui/routine/routinerecorder.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
@@ -23,10 +24,12 @@
 #include "ui/score/scoreeditor.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
+#include "ui/shell/cardframe.h"
 #include "ui/shell/commandpalette.h"
 #include "ui/shell/errortext.h"
 #include "ui/shell/panelframe.h"
 #include "ui/shell/settings.h"
+#include "ui/theme/divider.h"
 #include "ui/theme/icons.h"
 #include "ui/theme/theme.h"
 #include "ui/video/videopanel.h"
@@ -36,6 +39,7 @@
 #include <QDockWidget>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QPixmapCache>
 #include <QScrollArea>
 #include <QStackedWidget>
@@ -183,30 +187,18 @@ Shell::~Shell()
 
 void Shell::buildWorkspaces()
 {
-    m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, *m_timer, this);
+    m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, this);
     m_routineScore = new RoutineScoreStrip(*m_theme, *m_settings, *m_session, m_paths->verovioDir(), this);
-    // The routine central widget reads top to bottom the way a practice goes (user 2026-11-28, mockup G):
-    // today + timer, module tabs and the fretboard, the score strip (the timeline as a line of music since
-    // 2026-11-29), the playback row. No navigator or timeline dock in this workspace.
+    // The routine central widget reads top to bottom the way a practice goes (user 2026-11-28, mockup G; 흐름 2
+    // 2026-11-29): today + timer on the canvas, one card with the fretboard and the score strip (the timeline as
+    // a line of music), the playback row on the canvas. The module segment is on the toolbar.
     const TimerActions timerActions{m_actions->action(action::Id::RoutineTimerToggle),
                                     m_actions->action(action::Id::RoutineTimerReset)};
     auto *today = new TodayStrip(*m_theme, *m_session, *m_timer, timerActions, this);
     connect(today, &TodayStrip::reassignRequested, this, [this] {
         m_actions->action(action::Id::RoutineTodayReassign)->trigger();
     });
-    auto *routineCentral = new QWidget(this);
-    auto *routineLayout = new QVBoxLayout(routineCentral);
-    routineLayout->setContentsMargins(0, 0, 0, 0);
-    routineLayout->setSpacing(0);
-    routineLayout->addWidget(today);
-    routineLayout->addWidget(m_instrument, 1);
-    auto *scoreRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
-    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
-    scoreRow->setContentsMargins(edge, 0, edge, 0);
-    scoreRow->addWidget(m_routineScore);
-    routineLayout->addLayout(scoreRow);
-    routineLayout->addWidget(buildPlaybackRow());
-    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, routineCentral, {}};
+    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildPracticeCard(today), {}};
     routine.panels[panel::Id::DockInspector] =
         scrollable(new InspectorPanel(*m_theme, *m_settings, *m_session, this), this); // the dock stacks both
     routine.panels[panel::Id::DockStats] = new StatsPanel(*m_theme, *m_statsModel, *m_timer, this);
@@ -242,6 +234,31 @@ void Shell::buildCopyWorkspace()
     m_stemMixer = new StemMixerPanel(*m_theme, this);
     copy.panels[panel::Id::DockStemMixer] = m_stemMixer;
     m_workspaces.push_back(std::move(copy));
+}
+
+/// Today row, the card (instrument panel · rule · "악보" head · score strip), the playback row.
+QWidget *Shell::buildPracticeCard(QWidget *today)
+{
+    auto *routineCentral = new QWidget(this);
+    auto *routineLayout = new QVBoxLayout(routineCentral);
+    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
+    routineLayout->setContentsMargins(edge, 0, edge, 0);
+    routineLayout->setSpacing(m_theme->spacing(theme::Spacing::Control));
+    routineLayout->addWidget(today);
+    auto *card = new CardFrame(*m_theme, routineCentral);
+    auto *cardLayout = new QVBoxLayout(card);
+    cardLayout->setContentsMargins(0, 0, 0, edge);
+    cardLayout->setSpacing(0);
+    cardLayout->addWidget(m_instrument, 1);
+    cardLayout->addWidget(makeDivider(*m_theme, card));
+    cardLayout->addWidget(buildScoreHead());
+    auto *scoreRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
+    scoreRow->setContentsMargins(edge, 0, edge, 0);
+    scoreRow->addWidget(m_routineScore);
+    cardLayout->addLayout(scoreRow);
+    routineLayout->addWidget(card, 1);
+    routineLayout->addWidget(buildPlaybackRow());
+    return routineCentral;
 }
 
 QStackedWidget *Shell::stackFor(panel::Id id)
@@ -357,6 +374,12 @@ void Shell::switchTo(workspace::Id id)
     updateVideoDock(); // hidden for projects without video, whatever the layout says
     for (const Workspace &each : m_workspaces) {
         m_actions->action(each.switchAction)->setChecked(each.id == id);
+    }
+    if (m_moduleBarAction != nullptr) {
+        m_moduleBarAction->setVisible(id == workspace::Id::Routine); // the copy toolbar has no modules
+    }
+    if (m_modeMenu != nullptr) { // the menu title says which mode this is (user 2026-11-29)
+        m_modeMenu->setTitle(tr("모드: %1(&M)").arg(id == workspace::Id::Copy ? tr("카피") : tr("루틴")));
     }
     const auto context = id == workspace::Id::Copy ? workspace::Context::Copy : workspace::Context::Routine;
     m_actions->setActiveContext(context);

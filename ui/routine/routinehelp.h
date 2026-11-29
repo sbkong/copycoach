@@ -22,9 +22,11 @@ class Theme;
 /// One line for a module id ("01".."04") or a mode id ("diatonic-loop", ...); empty when unknown.
 [[nodiscard]] QString moduleHelp(const std::string &moduleId);
 [[nodiscard]] QString modeHelp(const std::string &modeId);
+/// The first sentence of a help text (up to the first "다."), for the one line that stays on screen.
+[[nodiscard]] QString firstSentence(const QString &text);
 
 /// A flat help-icon button; clicking it shows `text` in a balloon under the button (QWhatsThis: no dialog, any
-/// click closes it).
+/// click closes it). The text is the button's "helpText" property, so a caller may replace it later.
 [[nodiscard]] QToolButton *helpButton(const QString &subject, const QString &text, const Theme &theme, QWidget *parent);
 
 } // namespace cc::ui

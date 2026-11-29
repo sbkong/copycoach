@@ -68,6 +68,7 @@ class Keymap;
 class Icons;
 class InlineMessage;
 class InstrumentPanel;
+class ModuleBar;
 class JobService;
 class JobsChip;
 class RoutineSession;
@@ -133,6 +134,8 @@ private:
     void buildPlaybackStyle(QBoxLayout *into, QWidget *parent);
     void syncPlaybackStyle();
     void buildStaffToggle(QBoxLayout *into, QWidget *parent);
+    [[nodiscard]] QWidget *buildScoreHead(); // "악보" + 음표/타브 above the strip (user 2026-11-29)
+    [[nodiscard]] QWidget *buildPracticeCard(QWidget *today); // instrument panel + score strip on one surface
     void syncStaffToggle();
     void buildStatusBar();
     void wireActions();
@@ -333,6 +336,9 @@ private:
     std::map<panel::Id, QStackedWidget *> m_dockStacks;
     QStackedWidget *m_central = nullptr;
     InstrumentPanel *m_instrument = nullptr;
+    ModuleBar *m_moduleBar = nullptr; // toolbar left (user 2026-11-29, 흐름 2); hidden in the copy workspace
+    QAction *m_moduleBarAction = nullptr;
+    QMenu *m_modeMenu = nullptr; // "모드: 루틴" = the workspace switch (user 2026-11-29: two clicks, title shows it)
     RoutineTimerController *m_timer = nullptr;
     StatsModel *m_statsModel = nullptr;
     QDialog *m_statsDialog = nullptr;

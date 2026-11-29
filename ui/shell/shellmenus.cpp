@@ -12,6 +12,7 @@
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/instrumentpanel.h"
+#include "ui/routine/modulebar.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
@@ -71,10 +72,10 @@ constexpr std::array editMenu{Id::EditUndo,
                               Id::EditSelectAll,
                               separator,
                               Id::EditGoTo};
-constexpr std::array viewMenu{Id::WorkspaceRoutine,
-                              Id::WorkspaceCopy,
-                              separator,
-                              Id::ViewDockNavigator,
+// 모드: the workspace switch (user 2026-11-29): off the toolbar, two clicks away, the menu title names the
+// current one ("모드: 루틴").
+constexpr std::array modeMenu{Id::WorkspaceRoutine, Id::WorkspaceCopy};
+constexpr std::array viewMenu{Id::ViewDockNavigator,
                               Id::ViewDockInspector,
                               Id::ViewDockBottom,
                               Id::ViewDockInstrument,
@@ -130,8 +131,9 @@ struct MenuSpec {
     std::span<const Id> items;
 };
 
-constexpr std::array<MenuSpec, 8> menus{{
+constexpr std::array<MenuSpec, 9> menus{{
     {"파일(&F)", fileMenu},
+    {"모드(&M)", modeMenu},
     {"편집(&E)", editMenu},
     {"보기(&V)", viewMenu},
     {"재생(&P)", playMenu},
@@ -302,7 +304,11 @@ void Shell::buildMenus()
 {
     markCheckable();
     for (const MenuSpec &spec : menus) {
-        fillMenu(menuBar()->addMenu(tr(spec.title)), spec.items);
+        QMenu *menu = menuBar()->addMenu(tr(spec.title));
+        fillMenu(menu, spec.items);
+        if (spec.items.data() == modeMenu.data()) {
+            m_modeMenu = menu;
+        }
     }
 }
 
@@ -329,11 +335,11 @@ void Shell::buildToolbar()
     for (const auto &[id, text] : toolbarShortLabels) {
         m_actions->action(id)->setIconText(tr(text)); // toolbar shows the short form, menus keep the full label
     }
-    for (const Workspace &ws : m_workspaces) {
-        bar->addAction(m_actions->action(ws.switchAction));
-    }
+    // The module segment takes the left end (user 2026-11-29, 흐름 2); the workspace switch is the 모드 menu.
+    m_moduleBar = new ModuleBar(*m_theme, *m_session, *m_timer, bar);
+    m_moduleBarAction = bar->addWidget(m_moduleBar);
     // Transport, tempo, key and the timer left the toolbar 2026-11-28: they sit with what they act on
-    // (the playback row under the timeline, the today row above the tabs).
+    // (the playback row under the timeline, the today row above the card).
     auto *spacer = new QWidget(bar);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     bar->addWidget(spacer);
@@ -364,9 +370,28 @@ QWidget *Shell::buildPlaybackRow()
     buildTempoAndKey(layout, row);
     layout->addSpacing(edge);
     buildPlaybackStyle(layout, row);
-    layout->addSpacing(edge);
-    buildStaffToggle(layout, row);
     layout->addStretch();
+    return row;
+}
+
+/// Above the score strip (user 2026-11-29): the "악보" caption and the 음표/타브 switch at the right, where the
+/// board has its own switches.
+QWidget *Shell::buildScoreHead()
+{
+    auto *row = new QWidget(this);
+    auto *layout = new QHBoxLayout(row);
+    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
+    const int unit = m_theme->spacing(theme::Spacing::Unit);
+    layout->setContentsMargins(edge, unit, edge, unit);
+    layout->setSpacing(unit);
+    auto *caption = new QLabel(tr("악보"), row);
+    caption->setFont(m_theme->font(theme::TypeStyle::Caption));
+    QPalette palette = caption->palette();
+    palette.setColor(QPalette::WindowText, m_theme->color(theme::Token::ContentColorSecondary));
+    caption->setPalette(palette);
+    layout->addWidget(caption);
+    layout->addStretch();
+    buildStaffToggle(layout, row);
     return row;
 }
 

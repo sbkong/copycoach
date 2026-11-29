@@ -8,28 +8,20 @@
 
 #include <QWidget>
 
-#include <string>
-
-namespace cc::routine
-{
-struct ModuleDefinition;
-}
-
 class QHBoxLayout;
 class QLabel;
-class QTabBar;
 class QToolButton;
 class QVBoxLayout;
 
-// The instrument panel (ia.md section 1-2): module tabs, the mode segment, fretboard + keyboard helper strip,
-// the routine's central widget. Builds the fretboard scene from the session (current / selected slot,
-// next-slot preview) and the display settings (label, colour, root). Clicks on either instrument ask the
-// shell to sound the note.
+// The instrument panel (ia.md section 1-2, user 2026-11-29 흐름 2): a head row with the current chord, the next
+// chord in its colour and the board's view switches (현재/전체 진행 · 라벨 · 색), one line of module help, the
+// fretboard, a rule, the keyboard helper strip. The module segment moved to the toolbar, the mode segment to
+// the inspector. Builds the fretboard scene from the session (current / selected slot, next-slot preview) and
+// the display settings (label, colour, root). Clicks on either instrument ask the shell to sound the note.
 namespace cc::ui
 {
 
 class RoutineSession;
-class RoutineTimerController;
 class Settings;
 class Theme;
 
@@ -37,14 +29,12 @@ class InstrumentPanel final : public QWidget
 {
     Q_OBJECT
 public:
-    InstrumentPanel(const Theme &theme,
-                    Settings &settings,
-                    RoutineSession &session,
-                    RoutineTimerController &timer,
-                    QWidget *parent = nullptr);
+    InstrumentPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent = nullptr);
 
     [[nodiscard]] FretboardView *fretboard() const;
     [[nodiscard]] KeyboardStrip *keyboard() const;
+    /// The head row's small print: roman numeral, root string, the upper four ("Imaj7 · 6번줄 · 윗 4음 Em7").
+    [[nodiscard]] QString chordDetail() const;
 
 signals:
     void noteClicked(int midi);
@@ -53,21 +43,18 @@ private:
     void connectSources();
     void refresh();
     void applySettings();
-    [[nodiscard]] QHBoxLayout *headerRow(int edge);
-    void buildTabs();
-    void refreshTabs();
-    [[nodiscard]] QString tabTextFor(const routine::ModuleDefinition &module, int index) const;
-    void addTextRows(QVBoxLayout *layout, int edge);
-    void rebuildModeRow();
+    [[nodiscard]] QHBoxLayout *headRow(int edge);
+    void addChordLabels(QHBoxLayout *head);
+    void addViewSwitches(QHBoxLayout *head);
+    void buildBoardToggle(QHBoxLayout *head);
+    [[nodiscard]] QHBoxLayout *helpRow(int edge);
     void refreshText();
-    void checkModeButton(const QString &name);
-    void syncTab();
+    void refreshHead(int shownSlot);
     [[nodiscard]] FretboardScene sceneFor(int shownSlot) const;
     void addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const;
     void addWholeProgression(FretboardScene &scene, int shownSlot) const;
     void addFaintDots(FretboardScene &scene, const Slot &slot, const QColor &color) const;
     void addVoiceLeading(FretboardScene &scene, const Slot &from, const Slot &to, const QColor &color) const;
-    void buildBoardToggle(QHBoxLayout *header);
     [[nodiscard]] std::vector<KeyMark> marksFor(int shownSlot) const;
     [[nodiscard]] QColor fillFor(const SlotNote &note, const Slot &slot) const;
     [[nodiscard]] QString labelFor(const SlotNote &note) const;
@@ -76,17 +63,15 @@ private:
     const Theme *m_theme;
     Settings *m_settings;
     RoutineSession *m_session;
-    RoutineTimerController *m_timer;
     FretboardView *m_fretboard;
     KeyboardStrip *m_keyboard;
-    QToolButton *m_keyboardToggle;
+    QLabel *m_chordName; // "Cmaj7" / "C 이오니안", Subtitle
+    QLabel *m_chordDetail; // "Imaj7 · 6번줄 · 윗 4음 Em7", secondary ink
+    QLabel *m_nextChord; // "다음 Fmaj7" in that chord's colour (user 2026-11-29: one grey ring was invisible)
     QToolButton *m_boardCurrent = nullptr; // 현재 / 전체 진행 (view.fretboard-whole), user 2026-11-29
     QToolButton *m_boardWhole = nullptr;
-    QTabBar *m_tabs; // one tab per module, with its practised time (user 2026-11-28: tabs instead of a dock)
-    QLabel *m_help; // what the module is for
-    QWidget *m_modeRow; // one exclusive button per mode of the current module (hidden unless it has two or more)
-    std::string m_modeRowModule; // the module m_modeRow was built for
-    QLabel *m_modeHelp;
+    QLabel *m_help; // the module's first sentence; the "?" beside it shows the whole text
+    QToolButton *m_helpMore = nullptr;
 };
 
 } // namespace cc::ui

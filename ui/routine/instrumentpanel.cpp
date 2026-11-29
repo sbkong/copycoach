@@ -4,18 +4,17 @@
 
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
-#include "ui/routine/routinetimer.h"
+#include "ui/routine/settingsegment.h"
 #include "ui/shell/settings.h"
+#include "ui/theme/divider.h"
 #include "ui/theme/theme.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <array>
 #include <utility>
 
 namespace cc::ui
@@ -24,57 +23,52 @@ namespace cc::ui
 namespace
 {
 
-/// A help line above the fretboard: caption font, secondary ink, the panel's side margins.
-void styleHelp(QLabel &help, const Theme &theme, int edge, const QString &name)
+QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, QWidget *parent)
 {
-    help.setWordWrap(true);
-    help.setContentsMargins(edge, 0, edge, theme.spacing(theme::Spacing::Unit));
-    help.setFont(theme.font(theme::TypeStyle::Caption));
-    QPalette palette = help.palette();
-    palette.setColor(QPalette::WindowText, theme.color(theme::Token::ContentColorSecondary));
-    help.setPalette(palette);
-    help.setAccessibleName(name);
+    auto *label = new QLabel(parent);
+    label->setFont(theme.font(style));
+    QPalette palette = label->palette();
+    palette.setColor(QPalette::WindowText, theme.color(ink));
+    label->setPalette(palette);
+    return label;
+}
+
+QLabel *captionLabel(const QString &text, const Theme &theme, QWidget *parent)
+{
+    QLabel *label = inkLabel(theme, theme::TypeStyle::Caption, theme::Token::ContentColorSecondary, parent);
+    label->setText(text);
+    return label;
 }
 
 } // namespace
 
-InstrumentPanel::InstrumentPanel(const Theme &theme,
-                                 Settings &settings,
-                                 RoutineSession &session,
-                                 RoutineTimerController &timer,
-                                 QWidget *parent)
+InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)
     , m_settings(&settings)
     , m_session(&session)
-    , m_timer(&timer)
     , m_fretboard(new FretboardView(theme, this))
     , m_keyboard(new KeyboardStrip(theme, this))
-    , m_keyboardToggle(new QToolButton(this))
-    , m_tabs(new QTabBar(this))
-    , m_help(new QLabel(this))
-    , m_modeRow(new QWidget(this))
-    , m_modeHelp(new QLabel(this))
+    , m_chordName(inkLabel(theme, theme::TypeStyle::Subtitle, theme::Token::ContentColorDefault, this))
+    , m_chordDetail(inkLabel(theme, theme::TypeStyle::Body, theme::Token::ContentColorSecondary, this))
+    , m_nextChord(inkLabel(theme, theme::TypeStyle::BodyLargeStrong, theme::Token::ContentColorDefault, this))
+    , m_help(inkLabel(theme, theme::TypeStyle::Body, theme::Token::ContentColorSecondary, this))
 {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
-    layout->addLayout(headerRow(edge));
-    addTextRows(layout, edge);
+    layout->addLayout(headRow(edge));
+    layout->addLayout(helpRow(edge));
     layout->addWidget(m_fretboard, 1);
+    layout->addWidget(makeDivider(theme, this));
     layout->addWidget(m_keyboard);
-    buildTabs();
     connectSources();
     applySettings();
-    refresh();
 }
 
 void InstrumentPanel::connectSources()
 {
-    connect(m_keyboardToggle, &QToolButton::toggled, this, [this](bool on) {
-        m_settings->setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(on));
-    });
     connect(m_boardCurrent, &QToolButton::clicked, this, [this] {
         m_settings->setValue(setting::Key::ViewFretboardWhole, nlohmann::json(false));
     });
@@ -91,44 +85,59 @@ void InstrumentPanel::connectSources()
     connect(m_session, &RoutineSession::playingSlotChanged, this, [this](int) {
         refresh();
     });
-    connect(m_timer, &RoutineTimerController::changed, this, &InstrumentPanel::refreshTabs);
-    connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
-        const auto &modules = m_session->definition().modules;
-        if (index >= 0 && static_cast<std::size_t>(index) < modules.size()) {
-            m_session->setModule(modules[static_cast<std::size_t>(index)].id);
-        }
-    });
     connect(m_fretboard, &FretboardView::positionClicked, this, [this](theory::StringFret position) {
         emit noteClicked(m_session->tuning().pitchAt(position));
     });
     connect(m_keyboard, &KeyboardStrip::pitchClicked, this, &InstrumentPanel::noteClicked);
 }
 
-/// Module tabs on the left, the keyboard-strip toggle on the right (user 2026-11-28, option C: the module
-/// tabs replace the navigator dock, each with its practised time).
-QHBoxLayout *InstrumentPanel::headerRow(int edge)
+/// Head row: what is played now and next on the left, how the board draws it on the right.
+QHBoxLayout *InstrumentPanel::headRow(int edge)
 {
-    auto *header = new QHBoxLayout();
-    const int unit = m_theme->spacing(theme::Spacing::Unit);
-    header->setContentsMargins(edge, unit, edge, 0);
-    m_tabs->setExpanding(false);
-    m_tabs->setDrawBase(true);
-    m_tabs->setDocumentMode(true);
-    m_tabs->setUsesScrollButtons(false); // short of room the tabs elide; scroll arrows hid the fourth tab
-    m_tabs->setElideMode(Qt::ElideRight);
-    m_tabs->setAccessibleName(tr("루틴 모듈"));
-    header->addWidget(m_tabs, 1);
-    buildBoardToggle(header);
-    m_keyboardToggle->setText(tr("건반"));
-    m_keyboardToggle->setCheckable(true);
-    m_keyboardToggle->setToolTip(tr("건반 보조 스트립 켬/끔"));
-    m_keyboardToggle->setAccessibleName(tr("건반 보조 스트립 켬/끔"));
-    header->addWidget(m_keyboardToggle);
-    return header;
+    auto *head = new QHBoxLayout();
+    head->setContentsMargins(edge, m_theme->spacing(theme::Spacing::Control), edge, 0);
+    head->setSpacing(m_theme->spacing(theme::Spacing::ControlLabel));
+    addChordLabels(head);
+    head->addStretch();
+    addViewSwitches(head);
+    return head;
+}
+
+void InstrumentPanel::addChordLabels(QHBoxLayout *head)
+{
+    m_chordName->setAccessibleName(tr("현재 코드"));
+    m_chordDetail->setAccessibleName(tr("현재 코드 설명"));
+    m_nextChord->setAccessibleName(tr("다음 코드"));
+    head->addWidget(m_chordName);
+    head->addWidget(m_chordDetail);
+    head->addWidget(m_nextChord);
+}
+
+/// 현재/전체 진행, then the two display switches that left the inspector (user 2026-11-29): they change what
+/// the board shows, so they sit on the board.
+void InstrumentPanel::addViewSwitches(QHBoxLayout *head)
+{
+    buildBoardToggle(head);
+    head->addWidget(captionLabel(tr("라벨"), *m_theme, this));
+    head->addWidget(
+        new SettingSegment(*m_settings,
+                           *m_theme,
+                           {setting::Key::ViewFretboardLabel,
+                            tr("라벨"),
+                            {{nlohmann::json("degree"), tr("도수")}, {nlohmann::json("name"), tr("음이름")}}},
+                           this));
+    head->addWidget(captionLabel(tr("색"), *m_theme, this));
+    head->addWidget(
+        new SettingSegment(*m_settings,
+                           *m_theme,
+                           {setting::Key::ViewFretboardColor,
+                            tr("색"),
+                            {{nlohmann::json("chord"), tr("코드")}, {nlohmann::json("degree"), tr("도수")}}},
+                           this));
 }
 
 /// 현재 / 전체 진행: one exclusive pair in its own host (view.fretboard-whole), user 2026-11-29.
-void InstrumentPanel::buildBoardToggle(QHBoxLayout *header)
+void InstrumentPanel::buildBoardToggle(QHBoxLayout *head)
 {
     auto *host = new QWidget(this);
     auto *layout = new QHBoxLayout(host);
@@ -147,127 +156,68 @@ void InstrumentPanel::buildBoardToggle(QHBoxLayout *header)
     m_boardWhole->setAccessibleName(tr("지판 전체 진행"));
     m_boardCurrent->setToolTip(tr("현재 코드의 자리만 보입니다."));
     m_boardWhole->setToolTip(tr("진행의 모든 코드를 흐리게 함께 보이고 코드 이름을 지판 아래에 적습니다."));
-    header->addWidget(host);
-    header->addSpacing(m_theme->spacing(theme::Spacing::Unit));
+    head->addWidget(host);
 }
 
-/// One tab per module; a module without modes (04, fingerings still missing) stays visible but disabled.
-void InstrumentPanel::buildTabs()
+/// One sentence of the module's help (Fluent: 60 characters a line, no wall of text above the board, user
+/// 2026-11-29); the "?" beside it opens the whole text.
+QHBoxLayout *InstrumentPanel::helpRow(int edge)
 {
-    const QSignalBlocker blocker(m_tabs);
-    for (const routine::ModuleDefinition &module : m_session->definition().modules) {
-        const int index = m_tabs->addTab(QString::fromStdString(module.name));
-        m_tabs->setTabEnabled(index, !module.modes.empty());
-    }
-    refreshTabs();
-}
-
-/// "쉘 + 드랍 2 · 03:20" (the segment length is the tooltip: four tabs with "/ 10분" overflowed the panel),
-/// "✔" once the segment is done; the module on hold says "운지 미정" instead.
-void InstrumentPanel::refreshTabs()
-{
-    const auto &modules = m_session->definition().modules;
-    for (int i = 0; i < m_tabs->count() && static_cast<std::size_t>(i) < modules.size(); ++i) {
-        const routine::ModuleDefinition &module = modules[static_cast<std::size_t>(i)];
-        m_tabs->setTabText(i, tabTextFor(module, i));
-        m_tabs->setTabToolTip(i, module.modes.empty() ? QString() : tr("%1분").arg(m_timer->lengthSeconds(i) / 60));
-    }
-}
-
-QString InstrumentPanel::tabTextFor(const routine::ModuleDefinition &module, int index) const
-{
-    QString text = QString::fromStdString(module.name);
-    if (module.modes.empty()) {
-        return text + tr(" · 운지 미정");
-    }
-    const int elapsed = m_timer->timer().elapsedSeconds(index);
-    const int length = m_timer->lengthSeconds(index);
-    text += QStringLiteral(" · %1:%2")
-                .arg(elapsed / 60, 2, 10, QLatin1Char('0'))
-                .arg(elapsed % 60, 2, 10, QLatin1Char('0'));
-    if (length > 0 && elapsed >= length) {
-        text += QStringLiteral(" ✔");
-    }
-    return text;
-}
-
-/// Module line, then the mode buttons and the mode's line.
-void InstrumentPanel::addTextRows(QVBoxLayout *layout, int edge)
-{
-    styleHelp(*m_help, *m_theme, edge, tr("모듈 설명"));
-    layout->addWidget(m_help);
-    auto *row = new QHBoxLayout(m_modeRow);
-    const int unit = m_theme->spacing(theme::Spacing::Unit);
-    row->setContentsMargins(edge, unit, edge, 0);
-    row->setSpacing(unit);
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(edge, m_theme->spacing(theme::Spacing::Unit), edge, 0);
+    row->setSpacing(m_theme->spacing(theme::Spacing::Unit));
+    m_help->setAccessibleName(tr("모듈 설명"));
+    row->addWidget(m_help);
+    m_helpMore = helpButton(tr("모듈 설명"), QString(), *m_theme, this);
+    row->addWidget(m_helpMore);
     row->addStretch();
-    m_modeRow->setAccessibleName(tr("모드"));
-    layout->addWidget(m_modeRow);
-    styleHelp(*m_modeHelp, *m_theme, edge, tr("모드 설명"));
-    layout->addWidget(m_modeHelp);
-}
-
-/// The mode buttons belong to the current module, so they are rebuilt when it changes. One parent widget =
-/// one auto-exclusive group.
-void InstrumentPanel::rebuildModeRow()
-{
-    const routine::ModuleDefinition *module = m_session->module();
-    m_modeRowModule = module == nullptr ? std::string() : module->id;
-    qDeleteAll(m_modeRow->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly));
-    if (module == nullptr) {
-        return;
-    }
-    auto *row = qobject_cast<QHBoxLayout *>(m_modeRow->layout());
-    int at = 0;
-    for (const routine::ModeDefinition &mode : module->modes) {
-        auto *button = new QToolButton(m_modeRow);
-        button->setText(QString::fromStdString(mode.name));
-        button->setAccessibleName(QString::fromStdString(mode.name));
-        button->setCheckable(true);
-        button->setAutoExclusive(true);
-        connect(button, &QToolButton::clicked, this, [this, modeId = mode.id] {
-            m_session->setMode(modeId);
-        });
-        row->insertWidget(at++, button);
-    }
+    return row;
 }
 
 void InstrumentPanel::refreshText()
 {
-    const routine::ModuleDefinition *module = m_session->module();
-    m_help->setText(moduleHelp(m_session->state().moduleId));
-    if ((module == nullptr ? std::string() : module->id) != m_modeRowModule) {
-        rebuildModeRow();
-    }
-    const routine::ModeDefinition *mode = m_session->mode();
-    // One mode is nothing to choose; a lone auto-exclusive button could even be unchecked (user 2026-11-28).
-    m_modeRow->setVisible(module != nullptr && module->modes.size() > 1);
-    m_modeHelp->setVisible(mode != nullptr);
-    if (mode != nullptr) {
-        m_modeHelp->setText(modeHelp(mode->id));
-        checkModeButton(QString::fromStdString(mode->name));
-    }
-    syncTab();
+    const QString text = moduleHelp(m_session->state().moduleId);
+    m_help->setText(firstSentence(text));
+    m_helpMore->setProperty("helpText", text); // helpButton reads it when clicked
 }
 
-void InstrumentPanel::checkModeButton(const QString &name)
+/// "Cmaj7 · Imaj7 · 6번줄 · 윗 4음 Em7 · 다음 Fmaj7": the next chord in its colour, the upper four named as
+/// drop 2 once the root is hidden (spec 2.4, user 2026-11-27).
+void InstrumentPanel::refreshHead(int shownSlot)
 {
-    for (QToolButton *button : m_modeRow->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly)) {
-        if (button->text() == name) {
-            button->setChecked(true);
-        }
+    const std::vector<Slot> &slotList = m_session->slotList();
+    if (shownSlot < 0 || std::cmp_greater_equal(shownSlot, slotList.size())) {
+        m_chordName->clear();
+        m_chordDetail->clear();
+        m_nextChord->hide();
+        return;
     }
-}
-
-/// The tab follows the session (menu, shortcut, timer), without echoing back into it.
-void InstrumentPanel::syncTab()
-{
-    const auto &modules = m_session->definition().modules;
-    for (std::size_t i = 0; i < modules.size(); ++i) {
-        if (modules[i].id == m_session->state().moduleId) {
-            const QSignalBlocker blocker(m_tabs);
-            m_tabs->setCurrentIndex(static_cast<int>(i));
-        }
+    const Slot &slot = slotList[static_cast<std::size_t>(shownSlot)];
+    m_chordName->setText(slot.name);
+    QStringList detail;
+    if (!slot.roman.isEmpty()) {
+        detail << slot.roman;
+    }
+    if (!slot.rootString.isEmpty()) {
+        detail << slot.rootString;
+    }
+    if (!slot.upperFour.isEmpty()) {
+        const bool rootHidden =
+            rootDisplayOf(m_settings->stringValue(setting::Key::ViewFretboardRoot)) == RootDisplay::Hide;
+        detail << (rootHidden ? tr("드랍 2 = %1").arg(slot.upperFour) : tr("윗 4음 %1").arg(slot.upperFour));
+    }
+    if (detail.isEmpty() && m_session->mode() != nullptr) {
+        detail << QString::fromStdString(m_session->mode()->name); // a scale run: "대각선"
+    }
+    m_chordDetail->setText(detail.join(QStringLiteral(" · ")));
+    const bool hasNext = slotList.size() > 1 && !slot.isScaleRun;
+    m_nextChord->setVisible(hasNext);
+    if (hasNext) {
+        const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
+        m_nextChord->setText(tr("다음 %1").arg(next.name));
+        QPalette palette = m_nextChord->palette();
+        palette.setColor(QPalette::WindowText, m_theme->color(next.chordColor));
+        m_nextChord->setPalette(palette);
     }
 }
 
@@ -281,11 +231,14 @@ KeyboardStrip *InstrumentPanel::keyboard() const
     return m_keyboard;
 }
 
+QString InstrumentPanel::chordDetail() const
+{
+    return m_chordDetail->text();
+}
+
 void InstrumentPanel::applySettings()
 {
-    const bool strip = m_settings->boolValue(setting::Key::ViewKeyboardStrip);
-    m_keyboardToggle->setChecked(strip);
-    m_keyboard->setVisible(strip);
+    m_keyboard->setVisible(m_settings->boolValue(setting::Key::ViewKeyboardStrip));
     const bool whole = m_settings->boolValue(setting::Key::ViewFretboardWhole);
     m_boardWhole->setChecked(whole);
     m_boardCurrent->setChecked(!whole);
@@ -309,11 +262,12 @@ QColor InstrumentPanel::fillFor(const SlotNote &note, const Slot &slot) const
     return m_theme->color(degree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor);
 }
 
-/// Next-slot preview: dashed dots behind the current ones, upper notes as dashed diamonds (they were left out
-/// until the user asked where to press next, 2026-11-27). A position the current slot already plays gets a
-/// ring on its own dot instead; the dashed dot sat hidden under it before (user 2026-11-27).
+/// Next-slot preview: dashed dots in the next chord's colour behind the current ones (user 2026-11-29: one
+/// grey ring for every next chord was invisible), upper notes as dashed diamonds. A position the current slot
+/// already plays gets a ring on its own dot instead; the dashed dot sat hidden under it before (user 2026-11-27).
 void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const
 {
+    const QColor color = m_theme->color(next.chordColor);
     for (const SlotNote &note : next.notes) {
         if (!showsNote(note)) {
             continue;
@@ -324,10 +278,11 @@ void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, st
             same->nextToo = true;
             same->nextUpper = note.kind == DotKind::Upper;
             same->nextLabel = label == same->label ? QString() : label; // a degree changes; a note name cannot
+            same->nextFill = color;
             continue;
         }
         const DotShape shape = note.kind == DotKind::Upper ? DotShape::DashedDiamond : DotShape::Dashed;
-        scene.dots.push_back(FretDot{note.position, label, QColor(), shape, false, false, false, {}});
+        scene.dots.push_back(FretDot{note.position, label, color, shape, false, false, false, {}, false, {}});
     }
 }
 
@@ -345,24 +300,25 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
             continue;
         }
         const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-        current.push_back(
-            FretDot{note.position, labelFor(note), fillFor(note, slot), shape, note.altered, false, false, {}});
+        current.push_back(FretDot{note.position,
+                                  labelFor(note),
+                                  fillFor(note, slot),
+                                  shape,
+                                  note.altered,
+                                  false,
+                                  false,
+                                  {},
+                                  false,
+                                  {}});
     }
-    scene.caption = slot.name; // the root's string is on the dots and in the timeline cell (user 2026-11-28)
-    if (slotList.size() > 1 && !slot.isScaleRun) {
+    if (slotList.size() > 1 && !slot.isScaleRun) { // the chord names are in the head row now
         const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
         addPreviewDots(scene, next, current);
-        scene.caption += QStringLiteral(" → ") + next.name; // the preview's chord (user 2026-11-28)
     }
     if (!slot.isScaleRun && m_settings->boolValue(setting::Key::ViewFretboardWhole)) {
         addWholeProgression(scene, shownSlot);
     }
     scene.dots.insert(scene.dots.end(), current.begin(), current.end());
-    if (!slot.upperFour.isEmpty()) { // spec 2.4: root hidden + upper on is the module's "drop 2" (user 2026-11-27)
-        const bool rootHidden =
-            rootDisplayOf(m_settings->stringValue(setting::Key::ViewFretboardRoot)) == RootDisplay::Hide;
-        scene.caption += rootHidden ? tr(" · 드랍 2 = %1").arg(slot.upperFour) : tr(" · 윗 4음 %1").arg(slot.upperFour);
-    }
     return scene;
 }
 
@@ -395,7 +351,8 @@ void InstrumentPanel::addFaintDots(FretboardScene &scene, const Slot &slot, cons
     for (const SlotNote &note : slot.notes) {
         if (showsNote(note)) {
             const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-            scene.dots.push_back(FretDot{note.position, labelFor(note), color, shape, false, false, false, {}, true});
+            scene.dots.push_back(
+                FretDot{note.position, labelFor(note), color, shape, false, false, false, {}, true, {}});
         }
     }
 }
@@ -438,6 +395,7 @@ void InstrumentPanel::refresh()
     const int shown = m_session->playingSlot() >= 0 ? m_session->playingSlot() : m_session->selectedSlot();
     m_fretboard->setScene(sceneFor(shown));
     m_keyboard->setMarks(marksFor(shown));
+    refreshHead(shown);
     refreshText();
 }
 
