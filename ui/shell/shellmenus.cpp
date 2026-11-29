@@ -148,6 +148,7 @@ constexpr std::array checkableActions{Id::TransportLoop,
                                       Id::ViewDockInspector,
                                       Id::ViewDockBottom,
                                       Id::ViewDockStats,
+                                      Id::ViewStatsFull,
                                       Id::ViewDockVideo,
                                       Id::ViewDockStemMixer,
                                       Id::WorkspaceRoutine,
@@ -170,13 +171,13 @@ constexpr std::array<std::pair<Id, const char *>, 11> toolbarIcons{{
     {Id::TransportMetronome, "metronome"},
     {Id::TransportRecord, "mic"},
     {Id::AppCommandPalette, "command"},
+    {Id::ViewStatsFull, "chart-column"},
     {Id::InstrumentKeyboardStrip, "piano"},
     {Id::RoutineTimerToggle, "timer"},
 }};
 
 /// Actions that have no behaviour yet: disabled with the reason in the tooltip (states.md section 6).
 constexpr std::array notYetImplemented{
-    Id::ViewStatsFull, // stats.md section 8: outside v1
     Id::TransportRecord, // stage 6 (PLAN section 6)
     Id::FingeringPin, // needs a per-note selection in the grey layer (fingering.md section 3)
     // editor keys the model has no field for (repeats, articulations, accidentals of a TAB-first score) or
@@ -249,6 +250,7 @@ constexpr std::array<std::pair<Id, const char *>, 10> toolbarShortLabels{{
     {Id::TransportMetronome, "메트로놈"},
     {Id::TransportRecord, "녹음"},
     {Id::AppCommandPalette, "팔레트"},
+    {Id::ViewStatsFull, "연습 기록"},
     {Id::WorkspaceRoutine, "루틴"},
 }};
 
@@ -336,6 +338,7 @@ void Shell::buildToolbar()
     auto *spacer = new QWidget(bar);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     bar->addWidget(spacer);
+    bar->addAction(m_actions->action(Id::ViewStatsFull)); // 연습 기록 (user 2026-11-29)
     bar->addAction(m_actions->action(Id::AppCommandPalette));
 }
 
@@ -793,10 +796,12 @@ void Shell::wireRoutineNavigation()
 
 void Shell::wireViewActions()
 {
-    // Panel maximize left 2026-11-29 (user: a bigger board reads worse); Esc now only leaves full screen.
+    // Panel maximize left 2026-11-29 (user: a bigger board reads worse); Esc leaves full screen and the stats view.
     connect(m_actions->action(Id::ViewRestore), &QAction::triggered, this, [this] {
         m_actions->action(Id::ViewFullscreen)->setChecked(false);
+        m_actions->action(Id::ViewStatsFull)->setChecked(false);
     });
+    connect(m_actions->action(Id::ViewStatsFull), &QAction::toggled, this, &Shell::setStatsFullShown);
     connect(m_actions->action(Id::ViewDockInstrument), &QAction::triggered, this, [this] {
         m_instrument->setVisible(!m_instrument->isVisible());
     });

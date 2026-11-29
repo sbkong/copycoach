@@ -29,6 +29,11 @@ struct CollectingSink final : stats::IStatsSink {
     {
         events.push_back(event);
     }
+    [[nodiscard]] cc::Result<void> clearAll() override
+    {
+        events.clear();
+        return {};
+    }
 };
 
 struct Fixture {

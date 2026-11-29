@@ -16,6 +16,7 @@
 #include "ui/routine/routinerecorder.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
+#include "ui/routine/statsfullview.h"
 #include "ui/routine/statsmodel.h"
 #include "ui/routine/statspanel.h"
 #include "ui/routine/timelineview.h"
@@ -215,6 +216,14 @@ void Shell::buildWorkspaces()
     for (const Workspace &ws : m_workspaces) {
         m_central->addWidget(ws.central);
     }
+    m_statsFull = new StatsFullView(*m_theme, *m_statsModel, m_session->definition(), this);
+    m_central->addWidget(m_statsFull);
+    connect(m_statsFull, &StatsFullView::clearRequested, this, &Shell::clearRecords);
+}
+
+void Shell::setStatsFullShown(bool on)
+{
+    m_central->setCurrentWidget(on ? static_cast<QWidget *>(m_statsFull) : workspace(m_active).central);
 }
 
 void Shell::buildCopyWorkspace()
@@ -334,6 +343,7 @@ const Workspace &Shell::workspace(workspace::Id id) const
 
 void Shell::switchTo(workspace::Id id)
 {
+    m_actions->action(action::Id::ViewStatsFull)->setChecked(false);
     if (!m_workspaces.empty() && m_active != id) {
         saveLayout();
     }

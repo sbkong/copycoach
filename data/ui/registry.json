@@ -514,12 +514,12 @@
     {
       "id": "view.stats-full",
       "ctx": "global",
-      "label": "기록 전체 보기",
+      "label": "연습 기록 (중앙 전환, Esc 복귀)",
       "keys": [
         "Ctrl+Alt+H"
       ],
       "source": "자체",
-      "v1": false
+      "v1": true
     },
     {
       "id": "routine.chord.prev",

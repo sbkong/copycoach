@@ -115,6 +115,10 @@ set(CC_UI_SOURCES
     routine/statsmodel.cpp
     routine/statspanel.h
     routine/statspanel.cpp
+    routine/statscalendar.h
+    routine/statscalendar.cpp
+    routine/statsfullview.h
+    routine/statsfullview.cpp
     prefs/inlinemessage.h
     prefs/inlinemessage.cpp
     prefs/preferencesdialog.h

@@ -21,6 +21,7 @@
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
+#include "ui/routine/statsfullview.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
 #include "ui/shell/commandpalette.h"
@@ -84,6 +85,11 @@ struct CollectingSink final : stats::IStatsSink {
     {
         events.push_back(event);
     }
+    [[nodiscard]] cc::Result<void> clearAll() override
+    {
+        events.clear();
+        return {};
+    }
 };
 
 struct Fixture {
@@ -141,7 +147,7 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     REQUIRE(f.actions.action(action::Id::AppKeymapEditor)->isEnabled());
     REQUIRE(f.actions.action(action::Id::AppPreferences)->isEnabled());
     REQUIRE(f.actions.action(action::Id::ViewDockStats)->isEnabled());
-    REQUIRE_FALSE(f.actions.action(action::Id::ViewStatsFull)->isEnabled());
+    REQUIRE(f.actions.action(action::Id::ViewStatsFull)->isEnabled()); // 연습 기록, 2026-11-29
     // no reader: the status bar still shows today's minutes, as zero (stats.md section 3)
     QLabel *today = nullptr;
     for (QLabel *label : shell.findChildren<QLabel *>()) {
@@ -524,6 +530,18 @@ TEST_CASE("shell: workspace switch, panel maximize and routine actions")
     REQUIRE_FALSE(f.actions.action(action::Id::RoutineChordNext)->isEnabled());
     f.actions.action(action::Id::WorkspaceRoutine)->trigger();
     REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);
+
+    // 연습 기록 (view.stats-full, user 2026-11-29): the central widget, Esc brings the workspace back.
+    auto *statsFull = shell.findChild<StatsFullView *>();
+    REQUIRE(statsFull != nullptr);
+    REQUIRE_FALSE(statsFull->isVisible());
+    f.actions.action(action::Id::ViewStatsFull)->trigger();
+    QTest::qWait(20);
+    REQUIRE(statsFull->isVisible());
+    f.actions.action(action::Id::ViewRestore)->trigger();
+    QTest::qWait(20);
+    REQUIRE_FALSE(statsFull->isVisible());
+    REQUIRE_FALSE(f.actions.action(action::Id::ViewStatsFull)->isChecked());
 
     REQUIRE(f.session.selectedSlot() == 0);
     f.actions.action(action::Id::RoutineChordNext)->trigger();

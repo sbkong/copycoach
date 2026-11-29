@@ -346,6 +346,89 @@ Result<SecondsPerDay> SqliteStatsStore::routineSecondsPerDay() const
     return perDay;
 }
 
+namespace
+{
+
+/// Rows of start, tick and stop in time order become runs: a start opens one per (session, module), the
+/// growth of the running total lands in the open run, and a stop closes it.
+class RunCollector
+{
+public:
+    void row(long long session, long long at, std::string_view type, const nlohmann::json &payload)
+    {
+        const std::string module = payload.value("module", std::string());
+        if (type == event::routineModuleStart) {
+            m_open[{session, module}] = m_runs.size();
+            m_runs.push_back(RoutineRun{TimePoint{std::chrono::seconds(at)},
+                                        module,
+                                        payload.value("mode", std::string()),
+                                        payload.value("keys", std::vector<std::string>{}),
+                                        0});
+            return;
+        }
+        const int grown = grownSeconds(m_seen, session, payload);
+        const auto it = m_open.find({session, module});
+        if (it == m_open.end()) {
+            return;
+        }
+        m_runs[it->second].seconds += grown;
+        if (type == event::routineModuleStop) {
+            m_open.erase(it);
+        }
+    }
+
+    [[nodiscard]] std::vector<RoutineRun> newestFirst() &&
+    {
+        std::ranges::reverse(m_runs);
+        return std::move(m_runs);
+    }
+
+private:
+    RunningTotals m_seen;
+    std::map<std::pair<long long, std::string>, std::size_t> m_open;
+    std::vector<RoutineRun> m_runs;
+};
+
+} // namespace
+
+Result<std::vector<RoutineRun>> SqliteStatsStore::routineRuns() const
+{
+    if (!isOpen()) {
+        return fail(ErrorCode::Unsupported, m_path, "store not open");
+    }
+    auto stmt = prepare(m_db.get(),
+                        "SELECT session_id, CAST(strftime('%s', at) AS INTEGER), type, payload FROM event "
+                        "WHERE type IN (?, ?, ?) ORDER BY at, id",
+                        m_path);
+    if (!stmt) {
+        return std::unexpected(stmt.error());
+    }
+    bindText(stmt->get(), 1, event::routineModuleStart);
+    bindText(stmt->get(), 2, event::routineTimerTick);
+    bindText(stmt->get(), 3, event::routineModuleStop);
+    RunCollector runs;
+    const auto r = forEachRow(m_db.get(), stmt->get(), m_path, [&runs](sqlite3_stmt *row) {
+        const nlohmann::json payload = nlohmann::json::parse(columnText(row, 3), nullptr, false);
+        if (payload.is_object()) {
+            runs.row(sqlite3_column_int64(row, 0), sqlite3_column_int64(row, 1), columnText(row, 2), payload);
+        }
+    });
+    if (!r) {
+        return std::unexpected(r.error());
+    }
+    return std::move(runs).newestFirst();
+}
+
+/// The open session survives so recording goes on; everything else goes in one transaction.
+Result<void> SqliteStatsStore::clearAll()
+{
+    if (!isOpen()) {
+        return fail(ErrorCode::Unsupported, m_path, "store not open");
+    }
+    const std::string keep = std::to_string(m_sessionId); // a number, never user text
+    return exec("BEGIN; DELETE FROM event; DELETE FROM session WHERE id <> " + keep + "; COMMIT;");
+}
+
 Result<KeyCoverage> SqliteStatsStore::routineKeyCoverage(TimePoint since) const
 {
     if (!isOpen()) {

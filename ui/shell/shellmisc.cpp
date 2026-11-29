@@ -3,13 +3,16 @@
 #include "ui/shell/shell.h"
 
 #include "core/score/musicxmlexport.h"
+#include "core/stats/event.h"
 #include "core/stats/reader.h"
 #include "core/theory/weekdayplan.h"
 #include "core/version.h"
+#include "ui/copy/copystatsmodel.h"
 #include "ui/copy/projectsession.h"
 #include "ui/prefs/inlinemessage.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/routinesession.h"
+#include "ui/routine/statsmodel.h"
 #include "ui/score/scoreeditor.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
@@ -21,6 +24,8 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QUrl>
 
 #include <string>
@@ -169,6 +174,37 @@ void Shell::exportScoreTo(const std::filesystem::path &path)
 
 /// routine.today.reassign: today's weekday plan (routine-spec.md section 6) back onto the session, after the
 /// user changed keys or mode by hand. A review day only resets the keys.
+/// The loss dialog (one of the three allowed): how much goes, no undo; then the store empties and the models
+/// read again.
+void Shell::clearRecords()
+{
+    if (m_stats == nullptr || m_statsModel == nullptr) {
+        return;
+    }
+    QMessageBox box(this);
+    box.setIcon(QMessageBox::Warning);
+    box.setText(tr("연습 기록을 모두 지울까요?"));
+    box.setInformativeText(tr("%1회 · %2분의 기록이 사라집니다. 되돌릴 수 없습니다.")
+                               .arg(m_statsModel->runs().size())
+                               .arg(m_statsModel->totalSeconds() / 60));
+    const QPushButton *erase = box.addButton(tr("지우기"), QMessageBox::DestructiveRole);
+    box.addButton(tr("취소"), QMessageBox::RejectRole);
+    box.setDefaultButton(QMessageBox::NoButton);
+    box.exec();
+    if (box.clickedButton() != erase) {
+        return;
+    }
+    if (const auto r = m_stats->clearAll(); !r) {
+        showStatus(errorText(r.error()));
+        return;
+    }
+    m_statsModel->refresh();
+    if (m_copyStatsModel != nullptr) {
+        m_copyStatsModel->refresh();
+    }
+    showStatus(tr("연습 기록을 모두 지웠습니다"));
+}
+
 void Shell::reassignToday()
 {
     const int qtDay = QDate::currentDate().dayOfWeek(); // 1 = Monday .. 7 = Sunday

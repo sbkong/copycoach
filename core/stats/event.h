@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
+#include "core/error.h"
+
 #include <nlohmann/json.hpp>
 
 #include <string>
@@ -39,6 +41,9 @@ class IStatsSink
 public:
     virtual ~IStatsSink() = default;
     virtual void record(const StatsEvent &event) = 0;
+    /// Deletes every stored event and every past session (the "기록 모두 지우기" button, 2026-11-29); the
+    /// session being written stays open. Unsupported by a sink that stores nothing.
+    [[nodiscard]] virtual Result<void> clearAll() = 0;
 };
 
 /// Recording is off (setting stats.enabled) or the database could not be opened: events go nowhere.
@@ -47,6 +52,10 @@ class NullStatsSink final : public IStatsSink
 public:
     void record(const StatsEvent & /*event*/) override
     {
+    }
+    [[nodiscard]] Result<void> clearAll() override
+    {
+        return fail(ErrorCode::Unsupported, "stats", "nothing is stored");
     }
 };
 

@@ -65,6 +65,8 @@ public:
     [[nodiscard]] Result<SecondsPerModule> routineSecondsPerModule(TimePoint since) const override;
     [[nodiscard]] Result<SecondsPerDay> routineSecondsPerDay() const override;
     [[nodiscard]] Result<KeyCoverage> routineKeyCoverage(TimePoint since) const override;
+    [[nodiscard]] Result<std::vector<RoutineRun>> routineRuns() const override;
+    [[nodiscard]] Result<void> clearAll() override;
     [[nodiscard]] Result<int> copyProjectSeconds(const std::string &projectId, TimePoint since) const override;
     [[nodiscard]] Result<CopyLoopStatsByRange> copyLoopStats(const std::string &projectId) const override;
     [[nodiscard]] Result<SecondsPerStage> copyStageSeconds(const std::string &projectId) const override;

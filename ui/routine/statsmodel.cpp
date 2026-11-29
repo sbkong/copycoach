@@ -54,7 +54,37 @@ StatsModel::StatsModel(const stats::IStatsReader *reader,
 
 bool StatsModel::hasRecords() const
 {
-    return !m_perDay.empty() || !m_coverage.empty();
+    return !m_perDay.empty() || !m_coverage.empty() || !m_runs.empty();
+}
+
+int StatsModel::secondsOn(stats::LocalDay day) const
+{
+    const auto it = m_perDay.find(day);
+    return it == m_perDay.end() ? 0 : it->second;
+}
+
+int StatsModel::recentSeconds(int days) const
+{
+    const stats::LocalDay today = stats::localDayOf(std::chrono::system_clock::now(), nullptr);
+    int seconds = 0;
+    for (int d = 0; d < days; ++d) {
+        seconds += secondsOn(today - std::chrono::days{d});
+    }
+    return seconds;
+}
+
+int StatsModel::totalSeconds() const
+{
+    int seconds = 0;
+    for (const auto &[day, each] : m_perDay) {
+        seconds += each;
+    }
+    return seconds;
+}
+
+const std::vector<stats::RoutineRun> &StatsModel::runs() const
+{
+    return m_runs;
 }
 
 int StatsModel::todaySeconds(int module) const
@@ -86,6 +116,7 @@ void StatsModel::refresh()
     m_today.fill(0);
     m_perDay.clear();
     m_coverage.clear();
+    m_runs.clear();
     m_streak = 0;
     if (m_reader != nullptr) {
         query();
@@ -108,6 +139,9 @@ void StatsModel::query()
     const stats::LocalDay windowStart = today - std::chrono::days{coverageDays - 1}; // 28 days including today
     if (auto r = m_reader->routineKeyCoverage(stats::startOfLocalDay(windowStart, nullptr))) {
         m_coverage = std::move(*r);
+    }
+    if (auto r = m_reader->routineRuns()) {
+        m_runs = std::move(*r);
     }
     const int minSeconds = m_settings->intValue(setting::Key::StatsMinDayMinutes) * secondsPerMinute;
     m_streak = stats::streakDays(m_perDay, today, minSeconds);

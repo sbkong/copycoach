@@ -72,6 +72,7 @@ class JobsChip;
 class RoutineSession;
 class ProjectSession;
 class RoutineTimerController;
+class StatsFullView;
 class ScoreEditor;
 class ScoreView;
 class Settings;
@@ -143,6 +144,11 @@ private:
     void wireSettingActions();
     void wireTimerActions();
     void updateTodayMinutes();
+    /// view.stats-full: the central widget becomes the full stats view (stats.md section 3), Esc brings the
+    /// workspace back. Switching workspaces leaves it too.
+    void setStatsFullShown(bool on);
+    /// 기록 모두 지우기: asks (the loss dialog), then clears the store and refreshes the models.
+    void clearRecords();
     void showJobResult(const jobs::JobEvent &event);
     void importFile(); // file.import: MusicXML or a recording, told apart by the extension
     void importScore(const std::filesystem::path &file);
@@ -325,6 +331,7 @@ private:
     InstrumentPanel *m_instrument = nullptr;
     RoutineTimerController *m_timer = nullptr;
     StatsModel *m_statsModel = nullptr;
+    StatsFullView *m_statsFull = nullptr;
     QLabel *m_todayLabel = nullptr;
     CommandPalette *m_palette = nullptr;
     TimelineView *m_timeline = nullptr;

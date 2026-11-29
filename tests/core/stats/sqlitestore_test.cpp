@@ -180,6 +180,39 @@ TEST_CASE("sqlite stats store: today's module seconds count only the growth repo
     REQUIRE(whole->at("02") == 960);
 }
 
+TEST_CASE(
+    "sqlite stats store: module runs come newest first with their keys and grown seconds; clearAll keeps the open "
+    "session")
+{
+    FakeClock clock;
+    SqliteStatsStore store(clock.fn());
+    REQUIRE(store.open(":memory:"));
+    REQUIRE(store.beginSession("routine", "test"));
+    store.record(start("02", {"C", "F"}));
+    store.record(tick("02", 60));
+    store.record(stop("02", 100));
+    clock.now += 10min;
+    store.record(start("01", {"G"}));
+    store.record(stop("01", 30)); // a new run of another module: its own running total
+    const auto runs = store.routineRuns();
+    REQUIRE(runs);
+    REQUIRE(runs->size() == 2);
+    CHECK(runs->at(0).module == "01");
+    CHECK(runs->at(0).seconds == 30);
+    CHECK(runs->at(0).keys == std::vector<std::string>{"G"});
+    CHECK(runs->at(1).module == "02");
+    CHECK(runs->at(1).mode == "diatonic-loop");
+    CHECK(runs->at(1).seconds == 100);
+    CHECK(runs->at(1).startedAt == sys_days{2026y / 11 / 2} + 9h);
+
+    REQUIRE(store.clearAll());
+    REQUIRE(store.routineRuns()->empty());
+    REQUIRE(store.routineSecondsPerDay()->empty());
+    store.record(start("03", {"D"})); // the session is still open: recording continues
+    REQUIRE(store.routineRuns()->size() == 1);
+    REQUIRE(store.sessions()->size() == 1);
+}
+
 TEST_CASE("sqlite stats store: key coverage counts the keys of module starts in the window, per module")
 {
     FakeClock clock;

@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <vector>
 
 // The read side of the practice records (stats.md section 5): the dock and the status bar draw the plain
 // structs these queries return and know nothing about SQLite. Times are UTC instants; "a day" is a local
@@ -37,6 +38,16 @@ using CopyLoopStatsByRange = std::map<std::string, CopyLoopStats>;
 /// Stage 1..7 -> seconds the project was open in that stage (copy-spec.md section 8).
 using SecondsPerStage = std::map<int, int>;
 
+/// One run of a routine module (stats.md section 4): from its routine.module.start until its stop, or the
+/// last tick when the session ended without one. What the full stats view lists (2026-11-29).
+struct RoutineRun {
+    TimePoint startedAt;
+    std::string module; // "01".."04"
+    std::string mode;
+    std::vector<std::string> keys; // note names as the start event listed them
+    int seconds = 0; // growth of the module's running total while the run lasted
+};
+
 class IStatsReader
 {
 public:
@@ -55,6 +66,11 @@ public:
     /// Wall time per stage: from each copy.project.open / copy.stage.enter of the project until the next such
     /// event in the session (another project's open ends it) or the session's end (now while it runs).
     [[nodiscard]] virtual Result<SecondsPerStage> copyStageSeconds(const std::string &projectId) const = 0;
+    /// Every module run, newest first; empty for a reader that keeps none.
+    [[nodiscard]] virtual Result<std::vector<RoutineRun>> routineRuns() const
+    {
+        return std::vector<RoutineRun>{};
+    }
     /// Every event as CSV (stats.md section 7: id, session, kind, project, at, type, payload); Unsupported by
     /// a reader that has no file.
     [[nodiscard]] virtual Result<void> exportCsv(const std::filesystem::path &path) const

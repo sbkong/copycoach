@@ -9,6 +9,7 @@
 #include <QObject>
 
 #include <array>
+#include <vector>
 
 // What the stats dock and the status bar draw in the routine context (stats.md section 3): today's seconds
 // per module, the streak and the 28-day key coverage, read through IStatsReader. "Today" starts at local
@@ -38,6 +39,13 @@ public:
     [[nodiscard]] int todayMinutes() const;
     [[nodiscard]] int streakDays() const;
     [[nodiscard]] const stats::KeyCoverage &coverage() const;
+    /// Seconds on one local day, 0 when none (the full view's calendar and chart, 2026-11-29).
+    [[nodiscard]] int secondsOn(stats::LocalDay day) const;
+    /// Seconds over the last `days` local days, today included.
+    [[nodiscard]] int recentSeconds(int days) const;
+    [[nodiscard]] int totalSeconds() const;
+    /// Every module run, newest first.
+    [[nodiscard]] const std::vector<stats::RoutineRun> &runs() const;
     /// Re-runs the queries now; the timer and the settings call it on their own.
     void refresh();
 
@@ -55,6 +63,7 @@ private:
     std::array<int, moduleCount> m_today{};
     stats::SecondsPerDay m_perDay;
     stats::KeyCoverage m_coverage;
+    std::vector<stats::RoutineRun> m_runs;
     int m_streak = 0;
     int m_shownMinute = -1;
     int m_shownState = -1;
