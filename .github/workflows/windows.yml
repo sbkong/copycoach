@@ -100,7 +100,7 @@ jobs:
           $out = "CopyCoach-win64-${{ github.sha }}".Substring(0, 24)
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item build/ci-release/copycoach.exe $out
-          Copy-Item build/ci-release/*.dll $out
+          Copy-Item build/ci-release/*.dll $out -Exclude Qt6Test.dll # the tests' DLL, not the app's
           Copy-Item -Recurse build/ci-release/data $out/data
           Copy-Item -Recurse build/ci-release/sounds $out/sounds
           Copy-Item -Recurse build/ci-release/licenses $out/licenses

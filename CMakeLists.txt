@@ -31,6 +31,7 @@ include(cmake/Sounds.cmake)
 include(cmake/Verovio.cmake)
 include(cmake/OnnxRuntime.cmake)
 include(cmake/FFmpeg.cmake)
+include(cmake/Licenses.cmake) # after the modules above: it collects their licence texts
 include(cmake/Lint.cmake)
 
 enable_testing()

@@ -37,7 +37,7 @@ if(CC_DOWNLOAD_ORT)
     endif()
     if(NOT EXISTS "${_webgpu_dir}/runtimes/win-x64/native/onnxruntime_providers_webgpu.dll")
         file(ARCHIVE_EXTRACT INPUT "${CC_DOWNLOAD_DIR}/${CC_ORT_WEBGPU_NUPKG}" DESTINATION "${_webgpu_dir}"
-             PATTERNS "runtimes/win-x64/native/*" "LICENSE")
+             PATTERNS "runtimes/win-x64/native/*" "LICENSE" "ThirdPartyNotices.txt")
     endif()
 
     add_library(cc_onnxruntime SHARED IMPORTED GLOBAL)
@@ -54,7 +54,6 @@ if(CC_DOWNLOAD_ORT)
         "${_webgpu_dir}/runtimes/win-x64/native/dxcompiler.dll"
         "${_webgpu_dir}/runtimes/win-x64/native/dxil.dll"
         DESTINATION "${CMAKE_BINARY_DIR}")
-    file(COPY "${_ort_dir}/LICENSE" DESTINATION "${CMAKE_BINARY_DIR}/licenses/onnxruntime")
-    file(COPY "${_webgpu_dir}/LICENSE" DESTINATION "${CMAKE_BINARY_DIR}/licenses/onnxruntime-webgpu")
+    # Licence texts: cmake/Licenses.cmake.
     set(CC_HAVE_ORT ON)
 endif()
