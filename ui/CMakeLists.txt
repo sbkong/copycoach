@@ -164,6 +164,9 @@ foreach(name IN LISTS CC_ICON_NAMES)
     list(APPEND CC_ICON_FILES "icons/lucide/${name}.svg")
 endforeach()
 qt_add_resources(cc_ui "icons" PREFIX "/icons/lucide" BASE "icons/lucide" FILES ${CC_ICON_FILES})
+# Fingerboard grain maps (user 2026-11-30 "실제 나무결로"): the luminance detail of CC0 wood photos (Poly Haven,
+# third_party/polyhaven/README.md), 128 = flat; FretboardView colours them with the material tokens.
+qt_add_resources(cc_ui "wood" PREFIX "/wood" BASE "wood" FILES wood/ebony.png wood/rosewood.png wood/maple.png)
 target_include_directories(cc_ui PUBLIC ${CMAKE_SOURCE_DIR})
 target_compile_definitions(cc_ui PUBLIC QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII)
 target_link_libraries(cc_ui PUBLIC cc_core cc_generated Qt6::Widgets Qt6::Svg Qt6::Network Qt6::PrintSupport PRIVATE cc_verovio)

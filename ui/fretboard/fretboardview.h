@@ -139,7 +139,7 @@ private:
     FretboardScene m_scene;
     int m_strings = 6;
     Wood m_wood = Wood::Ebony;
-    mutable QPixmap m_grain; // the grain texture of m_wood, made on first paint
+    mutable QPixmap m_grain; // the grain map of m_wood in its colours (ui/wood/*.png), made on first paint
     mutable std::optional<Wood> m_grainWood;
 };
 

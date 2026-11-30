@@ -70,12 +70,9 @@ constexpr float wireShadowAlpha = 0.35F;
 constexpr float nutShadowAlpha = 0.40F;
 constexpr float stringShadowAlpha = 0.45F;
 constexpr float inlayOutlineAlpha = 0.35F;
-constexpr int grainWidth = 512; // the grain tile: value noise stretched along the neck
-constexpr int grainHeight = 160;
-constexpr unsigned grainCellsAlong = 5;
-constexpr unsigned grainCellsAcross = 40;
-constexpr std::size_t grainOctaves = 3;
-constexpr unsigned grainSeed = 20261130U; // fixed: the same board every start
+constexpr int grainFlat = 128; // grain map value with no grain; below = dark grain, above = light grain
+constexpr int grainMax = 255;
+constexpr float grainLightShare = 0.6F; // the light streaks at this share of the grain colour's alpha
 
 /// Label ink for a dot: dark text on light fills, light text on dark ones (token fretboard-dot-label-color is
 /// declared `on_color(dot fill)` in the theme, i.e. computed here).
@@ -98,81 +95,40 @@ int labelPxFor(qreal radius)
     return static_cast<int>(std::lround(normalLabelPx + (t * (largeLabelPx - normalLabelPx))));
 }
 
-qreal smoothStep(qreal t)
+/// The grain map of a wood: the luminance detail of a real wood photo (ui/wood/*.png, Poly Haven CC0), 8-bit,
+/// grainFlat where the surface is plain. The colour is not in the file: the material tokens supply it.
+QImage grainMap(Wood wood)
 {
-    return t * t * (3.0 - (2.0 * t));
+    switch (wood) {
+    case Wood::Rosewood:
+        return QImage(QStringLiteral(":/wood/rosewood.png"));
+    case Wood::Maple:
+        return QImage(QStringLiteral(":/wood/maple.png"));
+    case Wood::Ebony:
+        break;
+    }
+    return QImage(QStringLiteral(":/wood/ebony.png"));
 }
 
-/// A fixed pseudo-random unit value per lattice point: the board looks the same every start.
-qreal hashUnit(unsigned x, unsigned y, unsigned salt)
+/// One grain pixel: the dark grain colour where the map is below flat, the light ink where it is above, each with
+/// its alpha scaled by the distance from flat.
+QColor grainPixel(int value, const QColor &grain, const QColor &light)
 {
-    unsigned h = (x * 374761393U) + (y * 668265263U) + (salt * 2246822519U) + grainSeed;
-    h = (h ^ (h >> 13U)) * 1274126177U;
-    h ^= h >> 16U;
-    return static_cast<qreal>(h & 0xFFFFU) / 65535.0;
+    if (value < grainFlat) {
+        return withAlpha(grain, grain.alphaF() * static_cast<float>(grainFlat - value) / grainFlat);
+    }
+    const float share = grain.alphaF() * grainLightShare;
+    return withAlpha(light, share * static_cast<float>(value - grainFlat) / (grainMax - grainFlat));
 }
 
-/// Value noise on a wrapping lattice, so the grain tiles without a seam.
-class Lattice
+/// The grain tile: the map coloured for this wood. Stretched over the board when painted, so it is not tiled.
+QImage makeGrain(Wood wood, const QColor &grain, const QColor &light)
 {
-public:
-    Lattice(unsigned cellsX, unsigned cellsY, unsigned salt)
-        : m_x(cellsX)
-        , m_y(cellsY)
-        , m_salt(salt)
-    {
-    }
-
-    /// u, v in [0, 1).
-    [[nodiscard]] qreal at(qreal u, qreal v) const
-    {
-        const qreal fx = u * m_x;
-        const qreal fy = v * m_y;
-        const unsigned x0 = static_cast<unsigned>(fx) % m_x;
-        const unsigned y0 = static_cast<unsigned>(fy) % m_y;
-        const unsigned x1 = (x0 + 1) % m_x;
-        const unsigned y1 = (y0 + 1) % m_y;
-        const qreal tx = smoothStep(fx - std::floor(fx));
-        const qreal ty = smoothStep(fy - std::floor(fy));
-        const qreal top = std::lerp(hashUnit(x0, y0, m_salt), hashUnit(x1, y0, m_salt), tx);
-        const qreal bottom = std::lerp(hashUnit(x0, y1, m_salt), hashUnit(x1, y1, m_salt), tx);
-        return std::lerp(top, bottom, ty);
-    }
-
-private:
-    unsigned m_x;
-    unsigned m_y;
-    unsigned m_salt;
-};
-
-using Octaves = std::array<Lattice, grainOctaves>;
-
-qreal noiseAt(const Octaves &octaves, qreal u, qreal v)
-{
-    qreal sum = 0.0;
-    qreal amplitude = 1.0;
-    qreal total = 0.0;
-    for (const Lattice &octave : octaves) {
-        sum += amplitude * octave.at(u, v);
-        total += amplitude;
-        amplitude *= 0.5;
-    }
-    return sum / total;
-}
-
-/// The grain texture: long streaks along the neck in the wood's grain colour, its alpha scaled by the noise.
-QImage makeGrain(const QColor &grain)
-{
-    const Octaves octaves{Lattice{grainCellsAlong, grainCellsAcross, 0},
-                          Lattice{grainCellsAlong * 2, grainCellsAcross * 2, 1},
-                          Lattice{grainCellsAlong * 4, grainCellsAcross * 4, 2}};
-    QImage image(grainWidth, grainHeight, QImage::Format_ARGB32);
-    for (int y = 0; y < grainHeight; ++y) {
-        for (int x = 0; x < grainWidth; ++x) {
-            const qreal noise =
-                noiseAt(octaves, static_cast<qreal>(x) / grainWidth, static_cast<qreal>(y) / grainHeight);
-            const qreal stretched = std::clamp(((noise - 0.5) * 2.0) + 0.5, 0.0, 1.0); // the average is flat
-            image.setPixelColor(x, y, withAlpha(grain, static_cast<float>(grain.alphaF() * stretched)));
+    const QImage map = grainMap(wood);
+    QImage image(map.size(), QImage::Format_ARGB32);
+    for (int y = 0; y < map.height(); ++y) {
+        for (int x = 0; x < map.width(); ++x) {
+            image.setPixelColor(x, y, grainPixel(qGray(map.pixel(x, y)), grain, light));
         }
     }
     return image;
@@ -318,7 +274,8 @@ QColor FretboardView::woodColor(WoodPart part) const
 const QPixmap &FretboardView::grainTile() const
 {
     if (m_grainWood != m_wood) {
-        m_grain = QPixmap::fromImage(makeGrain(woodColor(WoodPart::Grain)));
+        m_grain = QPixmap::fromImage(
+            makeGrain(m_wood, woodColor(WoodPart::Grain), m_theme->color(Token::LabelInkLightColor)));
         m_grainWood = m_wood;
     }
     return m_grain;
@@ -344,8 +301,8 @@ void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
     }
 }
 
-/// The wood: its colour shading to the darker tone at the bottom, the grain tile over it, a polish sheen, and
-/// cream binding along both edges.
+/// The wood: its colour shading to the darker tone at the bottom, the real grain stretched over it, a polish
+/// sheen, and cream binding along both edges.
 void FretboardView::paintWood(QPainter &painter, const QRectF &board) const
 {
     painter.save();
@@ -357,7 +314,8 @@ void FretboardView::paintWood(QPainter &painter, const QRectF &board) const
     base.setColorAt(0.55, woodColor(WoodPart::Board));
     base.setColorAt(1.0, woodColor(WoodPart::Shade));
     painter.fillRect(board, base);
-    painter.drawTiledPixmap(board, grainTile());
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.drawPixmap(board, grainTile(), QRectF(grainTile().rect()));
     QLinearGradient sheen(board.topLeft(), board.bottomLeft());
     sheen.setColorAt(0.0, withAlpha(m_theme->color(Token::LabelInkLightColor), sheenTopAlpha));
     sheen.setColorAt(0.5, withAlpha(m_theme->color(Token::LabelInkLightColor), 0.0F));

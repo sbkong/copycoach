@@ -123,6 +123,12 @@ licence texts live in `licenses/`; each item below names its file. Versions were
 16. 메트로놈 소리(`sounds/metronome/`), 루틴 정의(`data/routines/`), UI 데이터(`data/ui/`)는 CopyCoach 자체 파일입니다(MIT).
     The metronome sounds, routine definitions and UI data are CopyCoach's own (MIT).
 
+16a. **Poly Haven 나무 텍스처 3장**(Qt 리소스 `ui/wood/*.png`) — 지판 나뭇결 / fingerboard grain
+    Flamed Black Veneer · Rosewood Veneer 02 · White Maple Veneer, by Jenelle van Heerden (https://polyhaven.com)
+    CC0 1.0 Universal — `licenses/polyhaven/README.md`(출처·변환 방법 / sources and how the maps were made)
+    사진의 명암 차만 담은 결 지도로 변환해 넣었고, 색은 앱 토큰이 입힙니다 / converted to luminance-only grain maps; the
+    colour comes from the app's tokens.
+
 ## 4. 첫 사용 때 내려받는 모델 / Models downloaded on first use
 
 배포물에는 없고, 사용자가 해당 기능을 처음 켤 때 CopyCoach의 GitHub Releases에서 받습니다. 변환 스크립트는
