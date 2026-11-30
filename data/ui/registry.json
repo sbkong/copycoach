@@ -1983,6 +1983,17 @@
         "default": "normal"
       },
       {
+        "id": "appearance.fretboard-wood",
+        "page": "appearance",
+        "type": "enum",
+        "values": [
+          "ebony",
+          "rosewood",
+          "maple"
+        ],
+        "default": "ebony"
+      },
+      {
         "id": "practice.count-in-bars",
         "page": "practice",
         "type": "int",

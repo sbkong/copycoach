@@ -145,6 +145,35 @@ Result<void> Theme::loadColors(const nlohmann::json &doc, const std::filesystem:
     return {};
 }
 
+namespace
+{
+
+/// One "on-board" set: token name -> hex, for the domain tokens the fretboard recolours by wood.
+Result<void> loadWoodSet(const json &set, Theme::ColorTable &into, const std::filesystem::path &path)
+{
+    into.fill(QColor());
+    for (const auto &[name, text] : set.items()) {
+        const auto found = std::ranges::find(theme::tokenNames, name);
+        const auto color = text.is_string() ? parseColor(text.get<std::string>()) : std::nullopt;
+        if (found == theme::tokenNames.end() || !color) {
+            return fail(ErrorCode::FileCorrupt, path.string(), "on-board entry is not a token colour: " + name);
+        }
+        into[static_cast<std::size_t>(found - theme::tokenNames.begin())] = *color;
+    }
+    return {};
+}
+
+} // namespace
+
+Result<void> Theme::loadOnBoard(const json &doc, const std::filesystem::path &path)
+{
+    const json section = doc.value("on-board", json::object());
+    if (auto r = loadWoodSet(section.value("dark", json::object()), m_onDarkWood, path); !r) {
+        return r;
+    }
+    return loadWoodSet(section.value("light", json::object()), m_onLightWood, path);
+}
+
 Result<void> Theme::loadMetrics(const nlohmann::json &doc, const std::filesystem::path &path)
 {
     const json shape = doc.value("shape", json::object());
@@ -189,6 +218,9 @@ Result<void> Theme::load(const std::filesystem::path &path)
     if (auto r = loadMetrics(*doc, path); !r) {
         return r;
     }
+    if (auto r = loadOnBoard(*doc, path); !r) {
+        return r;
+    }
     m_dark = doc->value("theme", "dark") == "dark";
     emit changed();
     return {};
@@ -202,6 +234,12 @@ bool Theme::isDark() const
 QColor Theme::color(theme::Token token) const
 {
     return m_colors[static_cast<std::size_t>(token)];
+}
+
+QColor Theme::onBoard(theme::Token token, bool darkWood) const
+{
+    const QColor &onWood = (darkWood ? m_onDarkWood : m_onLightWood)[static_cast<std::size_t>(token)];
+    return onWood.isValid() ? onWood : color(token);
 }
 
 int Theme::spacing(theme::Spacing key) const

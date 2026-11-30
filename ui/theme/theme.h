@@ -37,6 +37,8 @@ class Theme : public QObject
 {
     Q_OBJECT
 public:
+    using ColorTable = std::array<QColor, static_cast<std::size_t>(theme::Token::Count)>;
+
     explicit Theme(QObject *parent = nullptr);
 
     /// Replaces every token from the file and emits changed(). FileCorrupt names the first bad token.
@@ -44,6 +46,10 @@ public:
 
     [[nodiscard]] bool isDark() const;
     [[nodiscard]] QColor color(theme::Token token) const;
+    /// A chord or degree colour as drawn on the fretboard: the Okabe-Ito originals on a dark wood, the toned
+    /// light set on maple, whatever the theme (user 2026-11-30: the dots follow the board). Other tokens fall
+    /// through to color().
+    [[nodiscard]] QColor onBoard(theme::Token token, bool darkWood) const;
     [[nodiscard]] int spacing(theme::Spacing key) const;
     [[nodiscard]] std::optional<double> shape(theme::Shape key) const;
     [[nodiscard]] TypeMetrics metrics(theme::TypeStyle style) const;
@@ -65,9 +71,12 @@ signals:
 private:
     [[nodiscard]] Result<void> loadColors(const nlohmann::json &doc, const std::filesystem::path &path);
     [[nodiscard]] Result<void> loadMetrics(const nlohmann::json &doc, const std::filesystem::path &path);
+    [[nodiscard]] Result<void> loadOnBoard(const nlohmann::json &doc, const std::filesystem::path &path);
 
     bool m_dark = true;
-    std::array<QColor, static_cast<std::size_t>(theme::Token::Count)> m_colors{};
+    ColorTable m_colors{};
+    ColorTable m_onDarkWood{}; // "on-board" sets: only the domain tokens are valid, the rest fall through
+    ColorTable m_onLightWood{};
     std::array<std::optional<double>, static_cast<std::size_t>(theme::Shape::Count)> m_shapes{};
     std::array<int, static_cast<std::size_t>(theme::Spacing::Count)> m_spacing{};
     std::array<TypeMetrics, static_cast<std::size_t>(theme::TypeStyle::Count)> m_metrics{};

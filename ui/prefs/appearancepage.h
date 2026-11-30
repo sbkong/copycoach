@@ -4,18 +4,13 @@
 
 #include "generated/settingkeys.h"
 #include "ui/prefs/preferencesdialog.h"
+#include "ui/routine/settingsegment.h"
 
-#include <map>
-
-class QFormLayout;
-class QToolButton;
-#include <string>
 #include <vector>
 
 class QFormLayout;
-class QToolButton;
 
-// Preferences > appearance (ia.md section 7): theme, fretboard dot size, font size. Segments apply immediately.
+// Preferences > appearance (ia.md section 7): theme, font size, fretboard wood. Segments apply immediately.
 namespace cc::ui
 {
 
@@ -31,17 +26,11 @@ public:
     void restoreDefaults() override;
 
 private:
-    struct Segment {
-        std::vector<QToolButton *> buttons;
-        std::vector<std::string> values;
-    };
-    void
-    addSegment(QFormLayout *form, setting::Key key, const QString &title, const std::map<std::string, QString> &labels);
-    void syncFromSettings();
+    void addRow(QFormLayout *form, const QString &title, std::vector<SettingSegment::Choice> choices);
 
     const Theme *m_theme;
     Settings *m_settings;
-    std::map<setting::Key, Segment> m_segments;
+    std::vector<setting::Key> m_keys;
 };
 
 } // namespace cc::ui

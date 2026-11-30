@@ -6,16 +6,20 @@
 #include "core/theory/tuning.h"
 
 #include <QColor>
+#include <QPixmap>
 #include <QString>
 #include <QWidget>
 
+#include <array>
 #include <optional>
 #include <vector>
 
 // The fretboard painter (components.md section 2.3): frets 0..22, string 1 on top, dots = circle (chord tone),
 // diamond (upper structure), dashed (next-slot preview), label always drawn. The dot grows with the room,
-// 24..44 px (user 2026-11-29: a maximized 1080p window left the board small in a white field). Reads tokens
-// only through Theme.
+// 24..44 px (user 2026-11-29: a maximized 1080p window left the board small in a white field). Since 2026-11-30
+// the board is painted as a real fingerboard (user: "실제 기타 프렛처럼"): 12-TET fret spacing, a wood with grain,
+// bone nut, nickel wires, plain and wound strings, pearl inlays — ebony, rosewood or maple. Reads tokens only
+// through Theme.
 namespace cc::ui
 {
 
@@ -26,6 +30,18 @@ enum class DotShape : std::uint8_t {
     Diamond,
     Dashed, // next-slot preview of a chord tone
     DashedDiamond, // next-slot preview of an upper note (user 2026-11-27: "where to press next" was missing)
+};
+
+enum class Wood : std::uint8_t {
+    Ebony,
+    Rosewood,
+    Maple, // the light one: dots take the toned light colour set on it
+};
+
+enum class WoodPart : std::uint8_t {
+    Board,
+    Shade, // the darker tone at the bottom edge; also the outline that lifts a dot off the strings
+    Grain,
 };
 
 struct FretDot {
@@ -70,12 +86,17 @@ class FretboardView final : public QWidget
 public:
     static constexpr int firstFret = 0;
     static constexpr int lastFret = 22;
+    static constexpr int wireCount = lastFret - firstFret + 2; // wire 0 = left edge, 1 = nut, n = fret n-1
 
     explicit FretboardView(const Theme &theme, QWidget *parent = nullptr);
 
     void setScene(FretboardScene scene);
     [[nodiscard]] const FretboardScene &scene() const;
     void setStringCount(int count);
+    void setWood(Wood wood);
+    [[nodiscard]] Wood wood() const;
+    /// Ebony and rosewood are dark; the dot colours on them are the Okabe-Ito originals, on maple the light set.
+    [[nodiscard]] static bool isDarkWood(Wood wood);
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
 
@@ -89,13 +110,21 @@ protected:
 
 private:
     struct Geometry {
-        qreal left, top, fretWidth, stringGap, radius;
-        [[nodiscard]] qreal fretX(int fret) const;
+        qreal left, top, fretWidth, stringGap, radius; // fretWidth = the average cell, for the dot size
+        std::array<qreal, FretboardView::wireCount> wires; // x of each wire, 12-TET spaced from the nut
+        [[nodiscard]] qreal fretX(int fret) const; // the cell centre
         [[nodiscard]] qreal stringY(int string) const;
+        [[nodiscard]] qreal boardTop() const;
+        [[nodiscard]] qreal boardBottom(int strings) const;
     };
     [[nodiscard]] Geometry geometry() const;
     [[nodiscard]] std::optional<theory::StringFret> hitTest(QPointF point) const;
     void paintBoard(QPainter &painter, const Geometry &g) const;
+    void paintWood(QPainter &painter, const QRectF &board) const;
+    void paintInlays(QPainter &painter, const Geometry &g) const;
+    void paintWires(QPainter &painter, const Geometry &g, const QRectF &board) const;
+    void paintStrings(QPainter &painter, const Geometry &g) const;
+    void paintNumbers(QPainter &painter, const Geometry &g) const;
     void paintDots(QPainter &painter, const Geometry &g) const;
     void paintDotShape(QPainter &painter, const FretDot &dot, const QRectF &box) const;
     void paintNextRing(QPainter &painter, const FretDot &dot, const QRectF &box) const;
@@ -104,9 +133,14 @@ private:
     void paintFaintDot(QPainter &painter, const FretDot &dot, const Geometry &g) const;
     void paintNames(QPainter &painter, const Geometry &g) const;
     [[nodiscard]] qreal namesHeight() const;
+    [[nodiscard]] QColor woodColor(WoodPart part) const;
+    [[nodiscard]] const QPixmap &grainTile() const;
     const Theme *m_theme;
     FretboardScene m_scene;
     int m_strings = 6;
+    Wood m_wood = Wood::Ebony;
+    mutable QPixmap m_grain; // the grain texture of m_wood, made on first paint
+    mutable std::optional<Wood> m_grainWood;
 };
 
 } // namespace cc::ui

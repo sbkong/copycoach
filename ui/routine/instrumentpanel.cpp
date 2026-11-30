@@ -225,8 +225,25 @@ QString InstrumentPanel::chordDetail() const
     return m_chordDetail->text();
 }
 
+namespace
+{
+
+Wood woodOf(const QString &value)
+{
+    if (value == QStringLiteral("rosewood")) {
+        return Wood::Rosewood;
+    }
+    if (value == QStringLiteral("maple")) {
+        return Wood::Maple;
+    }
+    return Wood::Ebony;
+}
+
+} // namespace
+
 void InstrumentPanel::applySettings()
 {
+    m_fretboard->setWood(woodOf(m_settings->stringValue(setting::Key::AppearanceFretboardWood)));
     m_keyboard->setVisible(m_settings->boolValue(setting::Key::ViewKeyboardStrip));
     const bool whole = m_settings->boolValue(setting::Key::ViewFretboardWhole);
     m_boardWhole->setChecked(whole);
@@ -251,12 +268,25 @@ QColor InstrumentPanel::fillFor(const SlotNote &note, const Slot &slot) const
     return m_theme->color(degree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor);
 }
 
+/// Dots on the board follow the wood, not the theme (user 2026-11-30): the Okabe-Ito originals on ebony and
+/// rosewood, the toned light set on maple.
+QColor InstrumentPanel::boardColor(theme::Token token) const
+{
+    return m_theme->onBoard(token, FretboardView::isDarkWood(m_fretboard->wood()));
+}
+
+QColor InstrumentPanel::boardFill(const SlotNote &note, const Slot &slot) const
+{
+    const bool degree = m_settings->stringValue(setting::Key::ViewFretboardColor) == QStringLiteral("degree");
+    return boardColor(degree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor);
+}
+
 /// Next-slot preview: dashed dots in the next chord's colour behind the current ones (user 2026-11-29: one
 /// grey ring for every next chord was invisible), upper notes as dashed diamonds. A position the current slot
 /// already plays gets a ring on its own dot instead; the dashed dot sat hidden under it before (user 2026-11-27).
 void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const
 {
-    const QColor color = m_theme->color(next.chordColor);
+    const QColor color = boardColor(next.chordColor);
     for (const SlotNote &note : next.notes) {
         if (!showsNote(note)) {
             continue;
@@ -291,7 +321,7 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
         const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
         current.push_back(FretDot{note.position,
                                   labelFor(note),
-                                  fillFor(note, slot),
+                                  boardFill(note, slot),
                                   shape,
                                   note.altered,
                                   false,
@@ -320,7 +350,7 @@ void InstrumentPanel::addWholeProgression(FretboardScene &scene, int shownSlot) 
     const int lowest = m_session->tuning().stringCount();
     for (std::size_t i = 0; i < slotList.size(); ++i) {
         const Slot &slot = slotList[i];
-        const QColor color = m_theme->color(slot.chordColor);
+        const QColor color = boardColor(slot.chordColor);
         if (std::cmp_not_equal(i, shownSlot)) {
             addFaintDots(scene, slot, color);
         }

@@ -6,7 +6,8 @@
   "JetBrains IntelliJ theme Islands Dark (intellij-community, Apache-2.0; see jetbrains/SOURCES.md)",
   "Okabe-Ito (Wilke, Fundamentals of Data Visualization, Table 19.1)",
   "Spectrum token tiers (primitive/semantic/component)",
-  "Fluent 2 type ramp and spacing (guidelines.md 1.2–1.4); fonts: Pretendard 1.3.9, JetBrains Mono 2.304, Liberation Serif 2.1.5 (all SIL OFL 1.1)"
+  "Fluent 2 type ramp and spacing (guidelines.md 1.2–1.4); fonts: Pretendard 1.3.9, JetBrains Mono 2.304, Liberation Serif 2.1.5 (all SIL OFL 1.1)",
+  "Fretboard materials: fretboard_materials.json (own values after real ebony/rosewood/maple boards, nickel-silver frets, bone nut, pearl inlays; palette-report.md section 6, 2026-11-30)"
  ],
  "primitive": {
   "jb-white": "#FFFFFF",
@@ -406,14 +407,35 @@
   }
  },
  "component": {
-  "fretboard-string-color": {
-   "$alias": "border-color-emphasis"
+  "fretboard-ebony-color": "#262220",
+  "fretboard-ebony-shade-color": "#121010",
+  "fretboard-ebony-grain-color": "#00000048",
+  "fretboard-rosewood-color": "#6B4330",
+  "fretboard-rosewood-shade-color": "#3F2416",
+  "fretboard-rosewood-grain-color": "#1E0E068C",
+  "fretboard-maple-color": "#E9CFA0",
+  "fretboard-maple-shade-color": "#CFAE74",
+  "fretboard-maple-grain-color": "#8B6A3E52",
+  "fretboard-wire-color": "#B8BBC2",
+  "fretboard-wire-highlight-color": "#F2F3F5",
+  "fretboard-wire-shadow-color": "#6B6E75",
+  "fretboard-string-plain-color": "#C4C7CE",
+  "fretboard-string-plain-highlight-color": "#FAFBFC",
+  "fretboard-string-plain-shadow-color": "#585B62",
+  "fretboard-string-wound-color": "#A39E90",
+  "fretboard-string-wound-highlight-color": "#E6E1D2",
+  "fretboard-string-wound-shadow-color": "#4B4841",
+  "fretboard-nut-color": "#E2DAC2",
+  "fretboard-nut-highlight-color": "#F7F2E3",
+  "fretboard-nut-shadow-color": "#B9AF93",
+  "fretboard-pearl-color": "#F4F1E8",
+  "fretboard-pearl-shade-color": "#C9C3B2",
+  "fretboard-binding-color": "#E7DEC4",
+  "label-ink-dark-color": {
+   "$alias": "label-ink-dark"
   },
-  "fretboard-fret-color": {
-   "$alias": "border-color-default"
-  },
-  "fretboard-marker-color": {
-   "$alias": "background-layer-3-color"
+  "label-ink-light-color": {
+   "$alias": "label-ink-light"
   },
   "fretboard-dot-label-color": {
    "$computed": "on_color(dot fill)"
@@ -489,6 +511,36 @@
   "island-inactive-alpha": {
    "value": 0.56,
    "$from": "Islands Dark: ui Island.inactiveAlpha = 0.56"
+  }
+ },
+ "on-board": {
+  "dark": {
+   "chord-c-color": "#F0E442",
+   "chord-dm-color": "#CC79A7",
+   "chord-em-color": "#D55E00",
+   "chord-f-color": "#56B4E9",
+   "chord-g-color": "#009E73",
+   "chord-am-color": "#0072B2",
+   "chord-bdim-color": "#E69F00",
+   "degree-root-color": "#F0E442",
+   "degree-third-color": "#56B4E9",
+   "degree-fifth-color": "#0072B2",
+   "degree-seventh-color": "#CC79A7",
+   "degree-tension-color": "#D55E00"
+  },
+  "light": {
+   "chord-c-color": "#918900",
+   "chord-dm-color": "#9a4f7a",
+   "chord-em-color": "#8e3c00",
+   "chord-f-color": "#007fb1",
+   "chord-g-color": "#006c4d",
+   "chord-am-color": "#004d7a",
+   "chord-bdim-color": "#936400",
+   "degree-root-color": "#918900",
+   "degree-third-color": "#007fb1",
+   "degree-fifth-color": "#004d7a",
+   "degree-seventh-color": "#9a4f7a",
+   "degree-tension-color": "#8e3c00"
   }
  },
  "font": {

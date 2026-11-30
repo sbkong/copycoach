@@ -291,10 +291,10 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
     const Slot &nextSlot = slotList[1];
     for (const FretDot &dot : panel.fretboard()->scene().dots) {
         if (dot.shape == DotShape::Dashed || dot.shape == DotShape::DashedDiamond) {
-            REQUIRE(dot.fill == f.theme.color(nextSlot.chordColor));
+            REQUIRE(dot.fill == f.theme.onBoard(nextSlot.chordColor, true));
         }
         if (dot.nextToo) {
-            REQUIRE(dot.nextFill == f.theme.color(nextSlot.chordColor));
+            REQUIRE(dot.nextFill == f.theme.onBoard(nextSlot.chordColor, true));
         }
     }
     f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("show"));
