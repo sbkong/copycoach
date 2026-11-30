@@ -72,7 +72,8 @@ constexpr float stringShadowAlpha = 0.45F;
 constexpr float inlayOutlineAlpha = 0.35F;
 constexpr int grainFlat = 128; // grain map value with no grain; below = dark grain, above = light grain
 constexpr int grainMax = 255;
-constexpr float grainLightShare = 0.6F; // the light streaks at this share of the grain colour's alpha
+constexpr float grainLightShare = 0.2F; // the light streaks at this share of the grain colour's alpha (user
+                                        // 2026-11-30 "중간": 0.6 with full alpha read as too much)
 
 /// Label ink for a dot: dark text on light fills, light text on dark ones (token fretboard-dot-label-color is
 /// declared `on_color(dot fill)` in the theme, i.e. computed here).
