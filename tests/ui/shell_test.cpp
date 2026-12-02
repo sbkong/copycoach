@@ -630,6 +630,15 @@ TEST_CASE("shell: workspace switch, panel maximize and routine actions")
     REQUIRE_FALSE(statsFull->isVisible());
     REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);
 
+    // 악보 줄 켬/끔 (view.score-strip, user 2026-12-02): the head and the strip go together
+    auto *scoreStrip = shell.findChild<RoutineScoreStrip *>();
+    REQUIRE(scoreStrip->isVisibleTo(&shell));
+    f.actions.action(action::Id::InstrumentScoreStrip)->trigger();
+    REQUIRE_FALSE(f.settings.boolValue(setting::Key::ViewScoreStrip));
+    REQUIRE_FALSE(scoreStrip->isVisibleTo(&shell));
+    f.actions.action(action::Id::InstrumentScoreStrip)->trigger();
+    REQUIRE(scoreStrip->isVisibleTo(&shell));
+
     REQUIRE(f.session.selectedSlot() == 0);
     f.actions.action(action::Id::RoutineChordNext)->trigger();
     REQUIRE(f.session.selectedSlot() == 1);

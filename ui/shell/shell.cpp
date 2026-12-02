@@ -247,18 +247,40 @@ QWidget *Shell::buildPracticeCard(QWidget *today)
     routineLayout->addWidget(today);
     auto *card = new CardFrame(*m_theme, routineCentral);
     auto *cardLayout = new QVBoxLayout(card);
-    cardLayout->setContentsMargins(0, 0, 0, edge);
+    cardLayout->setContentsMargins(0, 0, 0, 0); // the score block carries the bottom edge
     cardLayout->setSpacing(0);
     cardLayout->addWidget(m_instrument, 1);
-    cardLayout->addWidget(makeDivider(*m_theme, card));
-    cardLayout->addWidget(buildScoreHead());
-    auto *scoreRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
-    scoreRow->setContentsMargins(edge, 0, edge, 0);
-    scoreRow->addWidget(m_routineScore);
-    cardLayout->addLayout(scoreRow);
+    cardLayout->addWidget(buildScoreBlock(card));
     routineLayout->addWidget(card, 1);
     routineLayout->addWidget(buildPlaybackRow());
     return routineCentral;
+}
+
+/// Rule, "악보" head and the strip as one block, shown or hidden together (view.score-strip, user 2026-12-02
+/// "악보도 켜고 끌 수 있게": like the keyboard strip, from the inspector's 보기 group, the 보기 menu or Ctrl+J).
+QWidget *Shell::buildScoreBlock(QWidget *card)
+{
+    auto *block = new QWidget(card);
+    auto *layout = new QVBoxLayout(block);
+    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
+    layout->setContentsMargins(0, 0, 0, edge);
+    layout->setSpacing(0);
+    layout->addWidget(makeDivider(*m_theme, block));
+    layout->addWidget(buildScoreHead());
+    auto *scoreRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
+    scoreRow->setContentsMargins(edge, 0, edge, 0);
+    scoreRow->addWidget(m_routineScore);
+    layout->addLayout(scoreRow);
+    const auto apply = [this, block] {
+        block->setVisible(m_settings->boolValue(setting::Key::ViewScoreStrip));
+    };
+    connect(m_settings, &Settings::valueChanged, block, [apply](setting::Key key) {
+        if (key == setting::Key::ViewScoreStrip) {
+            apply();
+        }
+    });
+    apply();
+    return block;
 }
 
 QStackedWidget *Shell::stackFor(panel::Id id)

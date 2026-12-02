@@ -39,11 +39,7 @@ public:
 signals:
     void seekRequested(int slot);
 
-protected:
-    void resizeEvent(QResizeEvent *event) override;
-
 private:
-    [[nodiscard]] static int fontScaleFor(int widthPx);
     void rebuild();
     void showPosition();
     void fitHeight();

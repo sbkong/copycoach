@@ -346,6 +346,16 @@
       "v1": true
     },
     {
+      "id": "instrument.score-strip",
+      "ctx": "global",
+      "label": "악보 줄 켬/끔",
+      "keys": [
+        "Ctrl+J"
+      ],
+      "source": "자체",
+      "v1": true
+    },
+    {
       "id": "instrument.mode",
       "ctx": "global",
       "label": "인스트루먼트 패널 입력/연주 모드",
@@ -2235,6 +2245,11 @@
         "id": "view.keyboard-strip",
         "type": "bool",
         "default": false
+      },
+      {
+        "id": "view.score-strip",
+        "type": "bool",
+        "default": true
       },
       {
         "id": "view.fretboard-label",

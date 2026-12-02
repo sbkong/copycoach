@@ -86,6 +86,7 @@ constexpr std::array viewMenu{Id::ViewDockNavigator,
                               Id::ViewStatsFull,
                               separator,
                               Id::InstrumentKeyboardStrip,
+                              Id::InstrumentScoreStrip,
                               Id::FretboardLabel,
                               Id::FretboardColor,
                               separator,
@@ -919,10 +920,13 @@ void Shell::wireTimerActions()
 
 void Shell::wireSettingActions()
 {
-    connect(m_actions->action(Id::InstrumentKeyboardStrip), &QAction::triggered, this, [this] {
-        const bool on = m_settings->boolValue(setting::Key::ViewKeyboardStrip);
-        m_settings->setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(!on));
-    });
+    const auto toggleBool = [this](Id actionId, setting::Key key) {
+        connect(m_actions->action(actionId), &QAction::triggered, this, [this, key] {
+            m_settings->setValue(key, nlohmann::json(!m_settings->boolValue(key)));
+        });
+    };
+    toggleBool(Id::InstrumentKeyboardStrip, setting::Key::ViewKeyboardStrip);
+    toggleBool(Id::InstrumentScoreStrip, setting::Key::ViewScoreStrip);
     const auto toggleSetting = [this](Id actionId, setting::Key key, const char *a, const char *b) {
         connect(m_actions->action(actionId), &QAction::triggered, this, [this, key, a, b] {
             const bool isA = m_settings->stringValue(key) == QLatin1String(a);

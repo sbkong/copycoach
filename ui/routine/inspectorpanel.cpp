@@ -416,22 +416,26 @@ void InspectorPanel::syncKeys()
     }
 }
 
-/// 보기: the keyboard strip on or off (view.keyboard-strip), which left the board's head (user 2026-11-29).
+/// 보기: the keyboard strip (view.keyboard-strip, which left the board's head, user 2026-11-29) and the score
+/// strip (view.score-strip, user 2026-12-02) on or off.
 void InspectorPanel::buildViewGroup()
 {
     const QWidget *host = groupHost(m_layout, *m_theme, this);
     auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
     layout->addWidget(groupLabel(tr("보기"), *m_theme, this));
-    auto *row = new QHBoxLayout();
-    row->addWidget(rowLabel(tr("건반"), *m_theme, this));
-    row->addWidget(new SettingSegment(*m_settings,
-                                      *m_theme,
-                                      {setting::Key::ViewKeyboardStrip,
-                                       tr("건반"),
-                                       {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}},
-                                      this));
-    row->addStretch();
-    layout->addLayout(row);
+    const auto onOffRow = [this, layout](const QString &label, setting::Key key) {
+        auto *row = new QHBoxLayout();
+        row->addWidget(rowLabel(label, *m_theme, this));
+        row->addWidget(
+            new SettingSegment(*m_settings,
+                               *m_theme,
+                               {key, label, {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}},
+                               this));
+        row->addStretch();
+        layout->addLayout(row);
+    };
+    onOffRow(tr("건반"), setting::Key::ViewKeyboardStrip);
+    onOffRow(tr("악보"), setting::Key::ViewScoreStrip);
 }
 
 } // namespace cc::ui
