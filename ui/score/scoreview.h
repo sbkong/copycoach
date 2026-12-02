@@ -102,6 +102,7 @@ private:
     [[nodiscard]] double pageTop(int page); // in zoomed document pixels
     void paintEmptyState(QPainter &painter);
     void paintPages(QPainter &painter);
+    void paintPaper(QPainter &painter, const QRectF &page) const;
     void paintOverlays(QPainter &painter);
 
     const Theme *m_theme;

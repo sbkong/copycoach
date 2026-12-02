@@ -7,7 +7,8 @@
   "Okabe-Ito (Wilke, Fundamentals of Data Visualization, Table 19.1)",
   "Spectrum token tiers (primitive/semantic/component)",
   "Fluent 2 type ramp and spacing (guidelines.md 1.2–1.4); fonts: Pretendard 1.3.9, JetBrains Mono 2.304, Liberation Serif 2.1.5 (all SIL OFL 1.1)",
-  "Fretboard materials: fretboard_materials.json (own values after real ebony/rosewood/maple boards, nickel-silver frets, bone nut, pearl inlays; palette-report.md section 6, 2026-11-30)"
+  "Fretboard materials: fretboard_materials.json (own values after real ebony/rosewood/maple boards, nickel-silver frets, bone nut, pearl inlays; palette-report.md section 6, 2026-11-30)",
+  "Desk materials: desk_materials.json (ivory/ebony keyboard, felt; score paper and ink per theme; palette-report.md section 7, 2026-12-02)"
  ],
  "primitive": {
   "jb-white": "#FFFFFF",
@@ -431,6 +432,18 @@
   "fretboard-pearl-color": "#F4F1E8",
   "fretboard-pearl-shade-color": "#C9C3B2",
   "fretboard-binding-color": "#E7DEC4",
+  "keyboard-white-key-color": "#F1EDE0",
+  "keyboard-white-key-highlight-color": "#FBF9F1",
+  "keyboard-white-key-shadow-color": "#D6D0BD",
+  "keyboard-black-key-color": "#1C1D21",
+  "keyboard-black-key-highlight-color": "#45464C",
+  "keyboard-black-key-shadow-color": "#0A0A0C",
+  "keyboard-key-outline-color": "#8A857A",
+  "keyboard-felt-color": "#8E2430",
+  "keyboard-ink-color": "#7A7568",
+  "score-paper-color": "#141415",
+  "score-paper-edge-color": "#3A3A3E",
+  "score-notation-color": "#E6E0CF",
   "label-ink-dark-color": {
    "$alias": "label-ink-dark"
   },
@@ -461,9 +474,6 @@
   "prediction-background-color": {
    "$alias": "background-layer-3-color"
   },
-  "score-notation-color": {
-   "$alias": "content-color-default"
-  },
   "score-cursor-voice-1-color": {
    "$alias": "accent-color-default"
   },
@@ -472,15 +482,6 @@
   },
   "selection-color": {
    "$alias": "accent-background-color-default"
-  },
-  "keyboard-white-key-color": {
-   "$alias": "jb-gray-130"
-  },
-  "keyboard-black-key-color": {
-   "$alias": "jb-gray-10"
-  },
-  "keyboard-key-outline-color": {
-   "$alias": "jb-gray-60"
   }
  },
  "shape": {

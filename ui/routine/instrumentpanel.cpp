@@ -62,8 +62,7 @@ InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, Routine
     layout->addLayout(headRow(edge));
     layout->addLayout(helpRow(edge));
     layout->addWidget(m_fretboard, 1);
-    layout->addWidget(makeDivider(theme, this));
-    layout->addWidget(m_keyboard);
+    layout->addWidget(m_keyboard); // its felt strip is the rule between board and keys (concept A 2026-12-02)
     connectSources();
     applySettings();
 }
@@ -262,10 +261,10 @@ QString InstrumentPanel::labelFor(const SlotNote &note) const
     return names ? note.noteName : note.degreeLabel;
 }
 
-QColor InstrumentPanel::fillFor(const SlotNote &note, const Slot &slot) const
+theme::Token InstrumentPanel::tokenFor(const SlotNote &note, const Slot &slot) const
 {
     const bool degree = m_settings->stringValue(setting::Key::ViewFretboardColor) == QStringLiteral("degree");
-    return m_theme->color(degree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor);
+    return degree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor;
 }
 
 /// Dots on the board follow the wood, not the theme (user 2026-11-30): the Okabe-Ito originals on ebony and
@@ -277,8 +276,7 @@ QColor InstrumentPanel::boardColor(theme::Token token) const
 
 QColor InstrumentPanel::boardFill(const SlotNote &note, const Slot &slot) const
 {
-    const bool degree = m_settings->stringValue(setting::Key::ViewFretboardColor) == QStringLiteral("degree");
-    return boardColor(degree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor);
+    return boardColor(tokenFor(note, slot));
 }
 
 /// Next-slot preview: dashed dots in the next chord's colour behind the current ones (user 2026-11-29: one
@@ -403,7 +401,7 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
     for (const SlotNote &note : slot.notes) {
         if (showsNote(note)) {
             const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-            marks.push_back(KeyMark{m_session->tuning().pitchAt(note.position), fillFor(note, slot), shape});
+            marks.push_back(KeyMark{m_session->tuning().pitchAt(note.position), tokenFor(note, slot), shape});
         }
     }
     return marks;

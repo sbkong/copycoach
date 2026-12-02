@@ -10,8 +10,10 @@
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
 
+#include <QResizeEvent>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cmath>
 
 namespace cc::ui
@@ -21,6 +23,12 @@ namespace
 {
 
 constexpr int emptyHeightPx = 60; // before the first score (a module without slots)
+// Verovio scale (concept A 2026-12-02, mockup #flow7: staff space 10 px): the copy view's 40 at the 1280 px
+// minimum window, where eight bars just fill one system, growing with the strip's width to 57 at a maximized
+// 1080p window. A fixed 57 wrapped the bars into two systems at the minimum.
+constexpr int minFontScale = 40;
+constexpr int maxFontScale = 57;
+constexpr int fontScaleWidthPx = 1000; // the strip width that gets scale 40
 
 } // namespace
 
@@ -42,6 +50,7 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     m_view->setStripMode(true);
     m_view->setAccessibleName(tr("루틴 악보")); // the copy workspace's view keeps "악보"
     m_view->document().setJustifyLast(true);
+    m_view->document().setFontScale(fontScaleFor(width()));
     connect(m_view, &ScoreView::laidOut, this, &RoutineScoreStrip::fitHeight);
     connect(m_view, &ScoreView::measureClicked, this, [this](std::size_t measure) {
         m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
@@ -114,6 +123,17 @@ void RoutineScoreStrip::showPosition()
     }
     const auto measure = static_cast<std::size_t>(m_session->measureOfSlot(slot));
     m_view->setPlayheadTick(m_view->score().measureStartTick(measure));
+}
+
+int RoutineScoreStrip::fontScaleFor(int widthPx)
+{
+    return std::clamp(minFontScale * widthPx / fontScaleWidthPx, minFontScale, maxFontScale);
+}
+
+void RoutineScoreStrip::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    m_view->document().setFontScale(fontScaleFor(width())); // re-engraves only when the scale changes
 }
 
 /// One strip, no scrolling: as tall as the engraved pages (one system normally; a narrow window wraps).

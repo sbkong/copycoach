@@ -668,6 +668,7 @@ TEST_CASE("shell: renders dark and light screenshots into the build folder")
         AudioService audio(f.paths, f.settings);
         Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
         f.session.setOption("upper", "on");
+        f.settings.setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(true)); // the keyboard is in the picture
         shell.resize(1280, 720);
         shell.show();
         QTest::qWait(100);

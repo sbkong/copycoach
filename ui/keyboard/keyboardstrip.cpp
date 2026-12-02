@@ -4,6 +4,7 @@
 
 #include "ui/theme/theme.h"
 
+#include <QLinearGradient>
 #include <QMouseEvent>
 #include <QPainter>
 
@@ -21,11 +22,36 @@ using theme::Token;
 constexpr int whiteKeysPerOctave = 7;
 constexpr std::array<int, 12> whiteIndexOfPitchClass{0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6}; // C..B -> white key
 constexpr std::array<bool, 12> isBlack{false, true, false, true, false, false, true, false, true, false, true, false};
-constexpr qreal blackKeyWidthRatio = 0.6;
-constexpr qreal blackKeyHeightRatio = 0.6;
+constexpr qreal blackKeyWidthRatio = 0.58;
+constexpr qreal blackKeyHeightRatio = 0.62;
+constexpr qreal feltPx = 6.0; // the keybed strip above the keys
+constexpr qreal keyBottomPx = 2.0;
+constexpr qreal keyRadius = 2.0;
+constexpr qreal keybedShadowPx = 7.0; // the felt's shadow falling on the keys
+constexpr qreal blackKeyShadowPx = 1.5;
+constexpr qreal blackKeyFacePx = 1.5; // the lighter top face around the key body
+constexpr qreal blackKeyFaceBottomPx = 4.0;
 constexpr qreal markRadius = 6.0;
-constexpr int octaveNumberPx = 9; // "C4" in the free top-left corner of each C key
+constexpr qreal markLift = 9.0; // mark centre above the key's bottom
+constexpr qreal markOutlinePx = 1.5;
+constexpr int octaveNumberPx = 9; // "C4" low on each C key, above the mark
+constexpr qreal octaveNumberLift = 20.0;
 constexpr int whiteKeyHintPx = 20;
+constexpr float feltLineAlpha = 0.35F;
+constexpr float keybedShadowAlpha = 0.28F;
+constexpr float keyGapAlpha = 0.55F;
+constexpr float blackKeyShadowAlpha = 0.3F;
+
+QColor withAlpha(QColor color, float alpha)
+{
+    color.setAlphaF(alpha);
+    return color;
+}
+
+bool isBlackPitch(theory::Midi pitch)
+{
+    return isBlack[static_cast<std::size_t>(theory::wrapPitchClass(pitch))];
+}
 
 } // namespace
 
@@ -60,41 +86,123 @@ QRectF KeyboardStrip::keyRect(theory::Midi pitch) const
     const auto pc = static_cast<std::size_t>(theory::wrapPitchClass(offset));
     const qreal w = whiteKeyWidth();
     const qreal whiteX = ((octave * whiteKeysPerOctave) + whiteIndexOfPitchClass[pc]) * w;
+    const qreal keyHeight = height() - feltPx - keyBottomPx;
     if (isBlack[pc]) {
         const qreal bw = w * blackKeyWidthRatio;
-        return {whiteX + w - (bw / 2.0), 0.0, bw, height() * blackKeyHeightRatio};
+        return {whiteX + w - (bw / 2.0), feltPx, bw, keyHeight * blackKeyHeightRatio};
     }
-    return {whiteX, 0.0, w, static_cast<qreal>(height())};
+    return {whiteX, feltPx, w, keyHeight};
 }
 
+/// Felt, ivory keys, the felt's shadow, ebony keys, numbers, marks: back to front as on the instrument.
 void KeyboardStrip::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.fillRect(rect(), m_theme->color(Token::BackgroundContentColor));
-    const int count = octaves * theory::semitonesPerOctave;
-    painter.setPen(m_theme->color(Token::KeyboardKeyOutlineColor));
-    for (int i = 0; i < count; ++i) {
-        if (!isBlack[static_cast<std::size_t>(i % theory::semitonesPerOctave)]) {
-            painter.setBrush(m_theme->color(Token::KeyboardWhiteKeyColor));
-            painter.drawRect(keyRect(firstPitch + i));
-        }
-    }
-    for (int i = 0; i < count; ++i) {
-        if (isBlack[static_cast<std::size_t>(i % theory::semitonesPerOctave)]) {
-            painter.setBrush(m_theme->color(Token::KeyboardBlackKeyColor));
-            painter.drawRect(keyRect(firstPitch + i));
-        }
-    }
+    painter.fillRect(QRectF(0.0, 0.0, width(), feltPx), m_theme->color(Token::KeyboardFeltColor));
+    painter.fillRect(QRectF(0.0, feltPx - 1.0, width(), 1.0),
+                     withAlpha(m_theme->color(Token::LabelInkDarkColor), feltLineAlpha));
+    paintWhiteKeys(painter);
+    QLinearGradient keybed(0.0, feltPx, 0.0, feltPx + keybedShadowPx);
+    keybed.setColorAt(0.0, withAlpha(m_theme->color(Token::LabelInkDarkColor), keybedShadowAlpha));
+    keybed.setColorAt(1.0, withAlpha(m_theme->color(Token::LabelInkDarkColor), 0.0F));
+    painter.fillRect(QRectF(0.0, feltPx, width(), keybedShadowPx), keybed);
+    paintBlackKeys(painter);
     paintOctaveNumbers(painter);
-    painter.setPen(QPen(m_theme->color(Token::BackgroundContentColor), 1.5));
+    paintMarks(painter);
+}
+
+/// Ivory: a shadow at the top edge, a highlight towards the lip, the gap line on the right.
+void KeyboardStrip::paintWhiteKeys(QPainter &painter) const
+{
+    const QRectF first = keyRect(firstPitch);
+    QLinearGradient ivory(0.0, first.top(), 0.0, first.bottom());
+    ivory.setColorAt(0.0, m_theme->color(Token::KeyboardWhiteKeyShadowColor));
+    ivory.setColorAt(0.08, m_theme->color(Token::KeyboardWhiteKeyColor));
+    ivory.setColorAt(0.7, m_theme->color(Token::KeyboardWhiteKeyHighlightColor));
+    ivory.setColorAt(0.93, m_theme->color(Token::KeyboardWhiteKeyColor));
+    ivory.setColorAt(1.0, m_theme->color(Token::KeyboardWhiteKeyShadowColor));
+    painter.setPen(Qt::NoPen);
+    const QColor gap = withAlpha(m_theme->color(Token::KeyboardKeyOutlineColor), keyGapAlpha);
+    const int count = octaves * theory::semitonesPerOctave;
+    for (int i = 0; i < count; ++i) {
+        if (isBlackPitch(firstPitch + i)) {
+            continue;
+        }
+        const QRectF key = keyRect(firstPitch + i);
+        painter.setBrush(ivory);
+        painter.drawRoundedRect(key, keyRadius, keyRadius);
+        painter.fillRect(QRectF(key.right() - 1.0, key.top(), 1.0, key.height()), gap);
+    }
+}
+
+/// Ebony: a soft shadow on the ivory, a lighter top face, the darker body with its front edge.
+void KeyboardStrip::paintBlackKeys(QPainter &painter) const
+{
+    painter.setPen(Qt::NoPen);
+    const QColor shadow = withAlpha(m_theme->color(Token::LabelInkDarkColor), blackKeyShadowAlpha);
+    const int count = octaves * theory::semitonesPerOctave;
+    for (int i = 0; i < count; ++i) {
+        if (!isBlackPitch(firstPitch + i)) {
+            continue;
+        }
+        const QRectF key = keyRect(firstPitch + i);
+        painter.setBrush(shadow);
+        painter.drawRoundedRect(key.adjusted(-blackKeyShadowPx, 0.0, blackKeyShadowPx, 2 * blackKeyShadowPx),
+                                keyRadius,
+                                keyRadius);
+        QLinearGradient face(key.left(), 0.0, key.right(), 0.0);
+        face.setColorAt(0.0, m_theme->color(Token::KeyboardBlackKeyHighlightColor));
+        face.setColorAt(0.5, m_theme->color(Token::KeyboardBlackKeyColor));
+        face.setColorAt(1.0, m_theme->color(Token::KeyboardBlackKeyHighlightColor));
+        painter.setBrush(face);
+        painter.drawRoundedRect(key, keyRadius * 0.75, keyRadius * 0.75);
+        QLinearGradient body(0.0, key.top(), 0.0, key.bottom());
+        body.setColorAt(0.0, m_theme->color(Token::KeyboardBlackKeyColor));
+        body.setColorAt(0.85, m_theme->color(Token::KeyboardBlackKeyShadowColor));
+        body.setColorAt(1.0, m_theme->color(Token::KeyboardBlackKeyShadowColor));
+        painter.setBrush(body);
+        painter.drawRoundedRect(key.adjusted(blackKeyFacePx, 0.0, -blackKeyFacePx, -blackKeyFaceBottomPx),
+                                keyRadius * 0.5,
+                                keyRadius * 0.5);
+    }
+}
+
+/// Scientific pitch numbers on the C keys (C4 = middle C), low on the key above the mark.
+void KeyboardStrip::paintOctaveNumbers(QPainter &painter) const
+{
+    QFont font = m_theme->font(theme::TypeStyle::Caption);
+    font.setPixelSize(octaveNumberPx);
+    painter.setFont(font);
+    painter.setPen(m_theme->color(Token::KeyboardInkColor));
+    for (int octave = 0; octave < octaves; ++octave) {
+        const theory::Midi c = firstPitch + (octave * theory::semitonesPerOctave);
+        const QRectF key = keyRect(c);
+        const QRectF line(key.left(),
+                          key.bottom() - octaveNumberLift - octaveNumberPx,
+                          key.width(),
+                          octaveNumberPx + 3.0);
+        const int number = (c / theory::semitonesPerOctave) - 1;
+        painter.drawText(line, Qt::AlignHCenter | Qt::AlignTop, QStringLiteral("C%1").arg(number));
+    }
+}
+
+/// A dot (or diamond) on the key face; its colour set follows the key, its outline the key's highlight.
+void KeyboardStrip::paintMarks(QPainter &painter) const
+{
+    const int count = octaves * theory::semitonesPerOctave;
     for (const KeyMark &mark : m_marks) {
         if (mark.pitch < firstPitch || mark.pitch >= firstPitch + count) {
             continue;
         }
+        const bool black = isBlackPitch(mark.pitch);
         const QRectF key = keyRect(mark.pitch);
-        const QPointF center(key.center().x(), key.bottom() - markRadius - 4.0);
-        painter.setBrush(mark.fill);
+        const QPointF center(key.center().x(), key.bottom() - markLift);
+        painter.setPen(
+            QPen(m_theme->color(black ? Token::KeyboardBlackKeyHighlightColor : Token::KeyboardWhiteKeyHighlightColor),
+                 markOutlinePx));
+        painter.setBrush(m_theme->onBoard(mark.color, black));
         if (mark.shape == DotShape::Diamond) {
             painter.save();
             painter.translate(center);
@@ -107,37 +215,18 @@ void KeyboardStrip::paintEvent(QPaintEvent * /*event*/)
     }
 }
 
-/// Scientific pitch numbers on the C keys (C4 = middle C), dark on the white key, left of the C# key.
-void KeyboardStrip::paintOctaveNumbers(QPainter &painter) const
-{
-    QFont font = m_theme->font(theme::TypeStyle::Caption);
-    font.setPixelSize(octaveNumberPx);
-    painter.setFont(font);
-    painter.setPen(m_theme->color(Token::KeyboardBlackKeyColor));
-    for (int octave = 0; octave < octaves; ++octave) {
-        const theory::Midi c = firstPitch + (octave * theory::semitonesPerOctave);
-        const QRectF key = keyRect(c);
-        const QRectF corner(key.left() + 2.0,
-                            key.top() + 1.0,
-                            (key.width() * (1.0 - (blackKeyWidthRatio / 2.0))) - 3.0,
-                            octaveNumberPx + 3.0);
-        const int number = (c / theory::semitonesPerOctave) - 1;
-        painter.drawText(corner, Qt::AlignLeft | Qt::AlignTop, QStringLiteral("C%1").arg(number));
-    }
-}
-
 theory::Midi KeyboardStrip::pitchAt(QPointF point) const
 {
     const int count = octaves * theory::semitonesPerOctave;
     for (int i = 0; i < count; ++i) { // black keys sit on top: test them first
         const theory::Midi pitch = firstPitch + i;
-        if (isBlack[static_cast<std::size_t>(i % theory::semitonesPerOctave)] && keyRect(pitch).contains(point)) {
+        if (isBlackPitch(pitch) && keyRect(pitch).contains(point)) {
             return pitch;
         }
     }
     for (int i = 0; i < count; ++i) {
         const theory::Midi pitch = firstPitch + i;
-        if (!isBlack[static_cast<std::size_t>(i % theory::semitonesPerOctave)] && keyRect(pitch).contains(point)) {
+        if (!isBlackPitch(pitch) && keyRect(pitch).contains(point)) {
             return pitch;
         }
     }

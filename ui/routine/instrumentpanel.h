@@ -56,7 +56,7 @@ private:
     void addFaintDots(FretboardScene &scene, const Slot &slot, const QColor &color) const;
     void addVoiceLeading(FretboardScene &scene, const Slot &from, const Slot &to, const QColor &color) const;
     [[nodiscard]] std::vector<KeyMark> marksFor(int shownSlot) const;
-    [[nodiscard]] QColor fillFor(const SlotNote &note, const Slot &slot) const; // on the keyboard: theme colours
+    [[nodiscard]] theme::Token tokenFor(const SlotNote &note, const Slot &slot) const; // the key picks the set
     [[nodiscard]] QColor boardFill(const SlotNote &note, const Slot &slot) const; // on the board: its wood's set
     [[nodiscard]] QColor boardColor(theme::Token token) const;
     [[nodiscard]] QString labelFor(const SlotNote &note) const;

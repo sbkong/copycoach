@@ -17,6 +17,13 @@
 namespace cc::ui
 {
 
+namespace
+{
+
+constexpr double paperRadiusPx = 4.0; // when the theme has no control radius
+
+} // namespace
+
 ScoreView::ScoreView(const Theme &theme, const std::filesystem::path &verovioResources, QWidget *parent)
     : QAbstractScrollArea(parent)
     , m_theme(&theme)
@@ -42,8 +49,10 @@ void ScoreView::applyTheme()
     m_document.setInk(m_theme->color(theme::Token::ScoreNotationColor),
                       m_theme->fontFamilies(theme::FontKey::FontFamilyScoreText).value(0));
     QPalette pal = viewport()->palette();
-    pal.setColor(QPalette::Window, m_theme->color(theme::Token::BackgroundCanvasColor));
-    pal.setColor(QPalette::Base, m_theme->color(theme::Token::BackgroundCanvasColor));
+    const QColor around =
+        m_theme->color(m_strip ? theme::Token::BackgroundContentColor : theme::Token::BackgroundCanvasColor);
+    pal.setColor(QPalette::Window, around);
+    pal.setColor(QPalette::Base, around);
     viewport()->setPalette(pal);
     viewport()->setBackgroundRole(QPalette::Base);
     viewport()->setAutoFillBackground(true);
@@ -77,6 +86,7 @@ void ScoreView::setMeiOptions(const score::MeiOptions &options)
 void ScoreView::setStripMode(bool on)
 {
     m_strip = on;
+    applyTheme(); // the strip sits in the practice card, not on the canvas
     setFocusPolicy(on ? Qt::NoFocus : Qt::StrongFocus);
     setHorizontalScrollBarPolicy(on ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
     setVerticalScrollBarPolicy(on ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
@@ -401,12 +411,26 @@ void ScoreView::paintPages(QPainter &painter)
         if (top + height < 0 || top > viewport()->height()) {
             continue;
         }
+        paintPaper(painter, QRectF(m_gap - scrollX, top, p.sizePx.width() * m_zoom, height));
         painter.save();
         painter.translate(m_gap - scrollX, top);
         painter.scale(m_zoom, m_zoom);
         painter.drawPicture(0, 0, p.picture);
         painter.restore();
     }
+}
+
+/// The page is a sheet of paper (concept A 2026-12-02): cream in the light theme, black in the dark one, with
+/// an edge; the ink (score-notation-color) is chosen against it.
+void ScoreView::paintPaper(QPainter &painter, const QRectF &page) const
+{
+    const double radius = m_theme->shape(theme::Shape::ControlRadius).value_or(paperRadiusPx);
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(m_theme->color(theme::Token::ScorePaperEdgeColor), 1.0));
+    painter.setBrush(m_theme->color(theme::Token::ScorePaperColor));
+    painter.drawRoundedRect(page.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
+    painter.restore();
 }
 
 void ScoreView::paintOverlays(QPainter &painter)
