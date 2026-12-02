@@ -16,6 +16,7 @@ Beat makeBeat(const BeatSpec &spec, Tick tick, IdGenerator &ids)
     beat.id = ids.next();
     beat.tick = tick;
     beat.dur = spec.dur;
+    beat.dots = spec.dots;
     beat.rest = spec.notes.empty();
     for (const theory::StringFret &position : spec.notes) {
         beat.notes.push_back(Note{ids.next(), position.string, position.fret, spec.tieToNext});

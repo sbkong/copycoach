@@ -44,6 +44,29 @@ TEST_CASE("sequencer: Chord style sounds the voicing once per slot for the whole
     REQUIRE(events[0].offTick == 3840);
     REQUIRE(events[3].onTick == 3840); // slot 2 starts at measure 2
     REQUIRE(events[0].pitch == 48); // C3 on string 6 fret 8
+    // one strum = one note value as long as the measure (user 2026-12-02), not four tied quarters
+    REQUIRE(measures[0].beats.size() == 1);
+    REQUIRE(measures[0].beats[0].dur == model::Dur::Whole);
+    REQUIRE(measures[0].beats[0].dots == 0);
+    REQUIRE_FALSE(measures[0].beats[0].tieToNext);
+}
+
+TEST_CASE("sequencer: Chord style writes a dotted half in 3/4 and ties whole + quarter in 5/4")
+{
+    const Voicing shell{{6, 8}, {4, 9}, {3, 9}};
+    const auto threeFour = slotMeasures({shell}, model::TimeSignature{3, 4}, PlaybackStyle::Chord);
+    REQUIRE(threeFour[0].beats.size() == 1);
+    REQUIRE(threeFour[0].beats[0].dur == model::Dur::Half);
+    REQUIRE(threeFour[0].beats[0].dots == 1);
+    const auto fiveFour = slotMeasures({shell}, model::TimeSignature{5, 4}, PlaybackStyle::Chord);
+    REQUIRE(fiveFour[0].beats.size() == 2);
+    REQUIRE(fiveFour[0].beats[0].dur == model::Dur::Whole);
+    REQUIRE(fiveFour[0].beats[0].tieToNext);
+    REQUIRE(fiveFour[0].beats[1].dur == model::Dur::Quarter);
+    REQUIRE_FALSE(fiveFour[0].beats[1].tieToNext);
+    const auto events = noteEvents(scoreOf(fiveFour, model::TimeSignature{5, 4}));
+    REQUIRE(events.size() == 3U); // still one sounding per string
+    REQUIRE(events[0].offTick == 4800);
 }
 
 TEST_CASE("sequencer: Arp style plays one note per beat from the lowest string and rests the remainder")

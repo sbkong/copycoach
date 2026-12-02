@@ -14,7 +14,7 @@ namespace cc::routine
 {
 
 enum class PlaybackStyle : std::uint8_t {
-    Chord, // whole voicing on beat 1, held for the measure
+    Chord, // whole voicing on beat 1, held for the measure: one note value as long as the measure
     Arp, // one note per beat from the lowest string, rests fill the measure; too many notes -> eighths
 };
 

@@ -34,14 +34,32 @@ Dur arpBeatDur(std::size_t noteCount, const model::TimeSignature &timeSig)
     return static_cast<Dur>(static_cast<int>(beat) + 1);
 }
 
-/// The whole voicing on every beat, tied through, so it sounds once and rings for the measure.
+/// The longest plain or dotted value that fits `ticks` (a whole for 4/4, a dotted half for 3/4 and 6/8).
+std::pair<Dur, int> longestValueWithin(model::Tick ticks)
+{
+    for (int d = 0; d <= static_cast<int>(Dur::SixtyFourth); ++d) {
+        const auto dur = static_cast<Dur>(d);
+        if (model::durationTicks(dur, 1) <= ticks) {
+            return {dur, 1};
+        }
+        if (model::baseTicks(dur) <= ticks) {
+            return {dur, 0};
+        }
+    }
+    return {Dur::SixtyFourth, 0};
+}
+
+/// The whole voicing once, written as long as the measure (user 2026-12-02: one strum = one note; four tied
+/// quarters sounded right but read wrong). A measure no single value covers (5/4) ties the pieces.
 MeasureSpec chordMeasure(const Voicing &voicing, const model::TimeSignature &timeSig)
 {
     MeasureSpec measure;
     const Voicing notes = lowToHigh(voicing);
-    measure.beats.reserve(static_cast<std::size_t>(timeSig.count));
-    for (int i = 0; i < timeSig.count; ++i) {
-        measure.beats.push_back(BeatSpec{model::beatDur(timeSig), notes, i + 1 < timeSig.count});
+    model::Tick left = model::measureTicks(timeSig);
+    while (left > 0) {
+        const auto [dur, dots] = longestValueWithin(left);
+        left -= model::durationTicks(dur, dots);
+        measure.beats.push_back(BeatSpec{dur, notes, left > 0, dots});
     }
     return measure;
 }
