@@ -143,5 +143,5 @@ used. The conversion scripts are in `tools/models/`.
 
 ## 5. 아직 번들하지 않은 것 / Not bundled yet
 
-Pretendard · JetBrains Mono · Liberation Serif 글꼴 파일은 계획(PLAN §4)에 있지만 아직 배포물에 없습니다. 넣을 때 이
+Pretendard · JetBrains Mono 글꼴 파일은 계획(PLAN §4)에 있지만 아직 배포물에 없습니다(Liberation Serif는 2026-12-03 계획에서 뺐음: 악보 텍스트도 UI 글꼴). 넣을 때 이
 문서와 `licenses/fonts/`에 추가합니다. / Planned but not yet shipped; add here when bundled.

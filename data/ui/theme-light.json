@@ -6,7 +6,7 @@
   "JetBrains IntelliJ theme Light with Light Header ← Light (intellij-community, Apache-2.0; see jetbrains/SOURCES.md)",
   "Okabe-Ito (Wilke, Fundamentals of Data Visualization, Table 19.1)",
   "Spectrum token tiers (primitive/semantic/component)",
-  "Fluent 2 type ramp and spacing (guidelines.md 1.2–1.4); fonts: Pretendard 1.3.9, JetBrains Mono 2.304, Liberation Serif 2.1.5 (all SIL OFL 1.1)",
+  "Fluent 2 type ramp and spacing (guidelines.md 1.2–1.4); fonts: Pretendard 1.3.9, JetBrains Mono 2.304 (SIL OFL 1.1); score text = UI stack since 2026-12-03",
   "Fretboard materials: fretboard_materials.json (own values after real ebony/rosewood/maple boards, nickel-silver frets, bone nut, pearl inlays; palette-report.md section 6, 2026-11-30)",
   "Desk materials: desk_materials.json (ivory/ebony keyboard, felt; score paper and ink per theme; palette-report.md section 7, 2026-12-02)"
  ],
@@ -447,9 +447,11 @@
    "monospace"
   ],
   "font-family-score-text": [
-   "Liberation Serif",
-   "Times New Roman",
-   "serif"
+   "Segoe UI Variable Text",
+   "Segoe UI",
+   "Pretendard",
+   "Malgun Gothic",
+   "sans-serif"
   ],
   "font-feature-numbers": "tnum"
  },
