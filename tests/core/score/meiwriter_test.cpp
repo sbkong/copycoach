@@ -149,7 +149,9 @@ TEST_CASE("mei: tab without rhythm writes a smaller staff, no duration symbols o
     const MeiOptions plain{.tabOnly = true, .tabScalePercent = 75, .tabRhythm = false};
     const std::string mei = writeMei(score, plain);
     REQUIRE(mei.contains("notationtype=\"tab.guitar\" scale=\"75%\""));
+    REQUIRE(mei.contains("<rend fontsize=\"76%\">")); // chord symbols back at the notation size: 100 / (0.75 * 1.75)
     REQUIRE_FALSE(mei.contains("<beam"));
+    REQUIRE_FALSE(writeMei(score, MeiOptions{.tabOnly = true}).contains("<rend fontsize"));
     const std::string withRhythm = writeMei(score, MeiOptions{.tabOnly = true});
     REQUIRE(withRhythm.contains("<beam"));
     std::size_t symbols = 0;

@@ -173,15 +173,36 @@ void appendSectionLabel(const MeasureContext &ctx, const model::Section &section
     }
 }
 
+/// Verovio draws a TAB staff TABLATURE_STAFF_RATIO times the notation size (vrvdef.h) and sizes text above it
+/// with the staff, so a scaled TAB gets its chord symbols shrunk back to the notation size (user 2026-12-03
+/// "위에 코드 글씨 크기와 폰트가 달라": the same symbol must look the same on either staff).
+constexpr double verovioTabStaffRatio = 1.75;
+
+std::string chordTextPercent(const MeiOptions &options)
+{
+    if (!options.tabOnly || options.tabScalePercent <= 0) {
+        return {};
+    }
+    const double staffPercent = options.tabScalePercent * verovioTabStaffRatio;
+    return std::to_string(static_cast<int>(std::lround(100.0 * 100.0 / staffPercent))) + "%";
+}
+
 void appendControlEvents(const MeasureContext &ctx, const model::Measure &measure)
 {
+    const std::string textPercent = chordTextPercent(*ctx.options);
     for (const model::ChordSymbol &chord : measure.chords) {
         pugi::xml_node harm = pugi::xml_node(ctx.measureNode).append_child("harm");
         harm.append_attribute("xml:id") = ("h-" + chord.id).c_str();
         harm.append_attribute("staff") = 1;
         harm.append_attribute("tstamp") = tstampOf(chord.tick, ctx.meter).c_str();
         harm.append_attribute("place") = "above";
-        harm.text().set(chord.text.c_str());
+        if (textPercent.empty()) {
+            harm.text().set(chord.text.c_str());
+        } else {
+            pugi::xml_node rend = harm.append_child("rend");
+            rend.append_attribute("fontsize") = textPercent.c_str();
+            rend.text().set(chord.text.c_str());
+        }
     }
     for (const auto &[start, end] : ctx.ties) {
         pugi::xml_node tie = pugi::xml_node(ctx.measureNode).append_child("tie");
