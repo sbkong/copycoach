@@ -20,6 +20,7 @@ namespace
 {
 
 constexpr int percent = 100;
+constexpr int stripMarginUnits = 25; // Verovio page margin for the one-system strip (default 50): 10 px at scale 40
 
 } // namespace
 
@@ -67,25 +68,31 @@ void ScoreDocument::setFontScale(int percentValue)
     reload();
 }
 
-void ScoreDocument::setJustifyLast(bool on)
+void ScoreDocument::setOneSystem(bool on)
 {
-    if (on == m_justifyLast) {
+    if (on == m_oneSystem) {
         return;
     }
-    m_justifyLast = on;
+    m_oneSystem = on;
     applyOptions();
     reload();
 }
 
 /// Verovio's page width is in its own units at 100 %; `scale` shrinks the drawing, so the page gets wider in
-/// units to keep the same pixel width. minLastJustification 0 stretches even a short last system.
+/// units to keep the same pixel width. The one-system strip breaks only where the MEI says (nowhere), so the
+/// bars stay on one row and justification stretches or squeezes them to the width (minLastJustification 0
+/// stretches even a short row; a crowded row squeezes instead of wrapping, user 2026-12-03 "아래가 잘리는데"),
+/// with slim page margins since the strip adds its own gap.
 std::string ScoreDocument::optionsJson() const
 {
     std::ostringstream json;
     json << R"({"scale": )" << m_fontScale << R"(, "pageWidth": )" << (m_pageWidthPx * percent / m_fontScale)
-         << R"(, "adjustPageHeight": true, "breaks": "auto", "footer": "none", "header": "none")";
-    if (m_justifyLast) {
-        json << R"(, "minLastJustification": 0)";
+         << R"(, "adjustPageHeight": true, "footer": "none", "header": "none")";
+    if (m_oneSystem) {
+        json << R"(, "breaks": "encoded", "minLastJustification": 0, "pageMarginTop": )" << stripMarginUnits
+             << R"(, "pageMarginBottom": )" << stripMarginUnits;
+    } else {
+        json << R"(, "breaks": "auto")";
     }
     json << "}";
     return json.str();

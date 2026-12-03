@@ -206,7 +206,9 @@ void appendMeasure(pugi::xml_node section, MeasureContext &ctx, const model::Sec
             detail::writeStaffLayers(ctx, track, tabStaffOf(track, *ctx.options), true);
         }
     }
-    if (ctx.measureIndex == 0) {
+    if (!ctx.options->tempoMark) {
+        // no tempo text
+    } else if (ctx.measureIndex == 0) {
         appendTempo(ctx, score.tempoAt(0)); // bar 1 may override the initial tempo
     } else if (measure.tempoBpm) {
         appendTempo(ctx, *measure.tempoBpm);
@@ -237,6 +239,9 @@ void appendSections(pugi::xml_node scoreNode, const model::Score &score, const M
                 starting->letter + (starting->letter.empty() || starting->name.empty() ? "" : " ") + starting->name;
             section.append_attribute("label") = label.c_str();
             ++nextSection;
+        }
+        if (ctx.measureIndex == 0 && options.oneSystem) {
+            section.append_child("sb");
         }
         appendMeasure(section, ctx, starting);
     }

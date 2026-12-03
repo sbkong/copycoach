@@ -52,8 +52,9 @@ public:
     /// Page width in pixels at font scale 100 % of the painter; re-lays out when it changes.
     void setPageWidth(int px);
     void setFontScale(int percent);
-    /// Stretch a short last system to the page width too (the routine strip: one system that fills its row).
-    void setJustifyLast(bool on);
+    /// The routine strip: every bar on one system that always fills its row (stretched or squeezed), slim
+    /// page margins; never wraps to a second row.
+    void setOneSystem(bool on);
 
     bool setScore(const model::Score &score, const score::MeiOptions &options = {});
     void clear();
@@ -79,7 +80,7 @@ private:
     QString m_serifFamily;
     int m_pageWidthPx = 800;
     int m_fontScale = defaultFontScale;
-    bool m_justifyLast = false;
+    bool m_oneSystem = false;
     std::vector<std::unique_ptr<Page>> m_pages; // null until rendered
     int m_unsupportedArcs = 0;
 };

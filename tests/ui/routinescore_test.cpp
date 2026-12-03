@@ -143,3 +143,44 @@ TEST_CASE("routine score strip: 타브 switches the staff and a scale run names 
     REQUIRE(score.measures[1].chords.empty());
     REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-scale.png"))));
 }
+
+// User 2026-12-03 "타브로 했을 때 아래가 잘리는데": TAB with Arp wrapped to a second row at the 1280 px window and the
+// strip grew past the card. Every module, staff and style stays on one row (one page, the last bar inside the
+// width), the drawing inside the engraved height, at the 1080p and the 1280 px strip widths.
+TEST_CASE("routine score strip: every bar stays on one row and inside the strip's height")
+{
+    Fixture f;
+    RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());
+    strip.show();
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    for (const char *module : {"02", "01"}) {
+        f.session.setModule(module);
+        for (const int width : {stripWidth, 880}) { // 880: the card at the 1280 px window with the inspector
+            strip.resize(width, 300);
+            for (const auto style : {routine::PlaybackStyle::Chord, routine::PlaybackStyle::Arp}) {
+                f.session.setPlaybackStyle(style);
+                for (const char *staff : {"notation", "tab"}) {
+                    f.settings.setValue(setting::Key::ViewRoutineStaff, QString::fromLatin1(staff));
+                    QTest::qWait(20);
+                    ScoreView &view = *strip.view();
+                    ScoreDocument &document = view.document();
+                    INFO("module " << module << " width " << width << " style " << static_cast<int>(style) << " staff "
+                                   << staff);
+                    REQUIRE(document.pageCount() == 1);
+                    const ScoreDocument::Page &page = document.page(0);
+                    CHECK(page.picture.boundingRect().bottom() <= page.sizePx.height());
+                    const QRectF lastBar =
+                        view.rectFor("m-" + view.score().measures.back().id).value_or(QRectF(0, 0, 1e9, 1e9));
+                    CHECK(lastBar.right() <= width);
+                    CHECK(lastBar.bottom() <= strip.height());
+                    const QString name = QStringLiteral("routine-score-%1-%2-%3-%4.png")
+                                             .arg(QString::fromLatin1(module))
+                                             .arg(width)
+                                             .arg(style == routine::PlaybackStyle::Arp ? "arp" : "chord")
+                                             .arg(QString::fromLatin1(staff));
+                    REQUIRE(strip.grab().save(shots.filePath(name)));
+                }
+            }
+        }
+    }
+}

@@ -17,6 +17,10 @@ namespace cc::score
 struct MeiOptions {
     bool tabOnly = false; // one TAB staff per track, no notation staff
     bool notationOnly = false; // the notation staff alone (the routine strip's 음표 view, 2026-11-29)
+    bool tempoMark = true; // the routine strip drops it: the transport bar shows the tempo (2026-12-03)
+    // One <sb/> before bar 1 and no other break: with Verovio's breaks "encoded" every bar then stays on one
+    // system (without any break element Verovio falls back to automatic wrapping). The routine strip.
+    bool oneSystem = false;
 };
 
 std::string writeMei(const model::Score &score, const MeiOptions &options = {});

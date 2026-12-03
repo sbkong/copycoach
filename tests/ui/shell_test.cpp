@@ -631,7 +631,7 @@ TEST_CASE("shell: workspace switch, panel maximize and routine actions")
     REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);
 
     // 악보 줄 켬/끔 (view.score-strip, user 2026-12-02): the head and the strip go together
-    auto *scoreStrip = shell.findChild<RoutineScoreStrip *>();
+    const auto *scoreStrip = shell.findChild<RoutineScoreStrip *>();
     REQUIRE(scoreStrip->isVisibleTo(&shell));
     f.actions.action(action::Id::InstrumentScoreStrip)->trigger();
     REQUIRE_FALSE(f.settings.boolValue(setting::Key::ViewScoreStrip));
@@ -686,6 +686,39 @@ TEST_CASE("shell: renders dark and light screenshots into the build folder")
         const QString file =
             shots.filePath(dark ? QStringLiteral("shell-dark.png") : QStringLiteral("shell-light.png"));
         REQUIRE(shell.grab().save(file));
+    }
+}
+
+// User 2026-12-03 "타브로 했을 때 아래가 잘리는데": at the hard minimum window the whole strip stays on screen,
+// TAB and notation, Chord and Arp, with the keyboard shown. Shots land in <build>/shots/.
+TEST_CASE("shell: the score strip's bottom stays on screen at the minimum window in every staff and style")
+{
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    f.settings.setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(true));
+    shell.resize(1280, 660);
+    shell.show();
+    QTest::qWait(100);
+    const auto *strip = shell.findChild<RoutineScoreStrip *>();
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    for (const auto style : {routine::PlaybackStyle::Chord, routine::PlaybackStyle::Arp}) {
+        f.session.setPlaybackStyle(style);
+        for (const char *staff : {"notation", "tab"}) {
+            f.settings.setValue(setting::Key::ViewRoutineStaff, QString::fromLatin1(staff));
+            QTest::qWait(60);
+            const QRect inShell(strip->mapTo(&shell, QPoint(0, 0)), strip->size());
+            INFO("style " << static_cast<int>(style) << " staff " << staff << " strip " << inShell.top() << ".."
+                          << inShell.bottom() << " of shell " << shell.height());
+            CHECK(strip->view()->document().pageCount() == 1);
+            CHECK(inShell.bottom()
+                  < shell.centralWidget()->mapTo(&shell, QPoint(0, 0)).y() + shell.centralWidget()->height());
+            const QString name = QStringLiteral("shell-660-%1-%2.png")
+                                     .arg(style == routine::PlaybackStyle::Arp ? "arp" : "chord")
+                                     .arg(QString::fromLatin1(staff));
+            REQUIRE(shell.grab().save(shots.filePath(name)));
+        }
     }
 }
 

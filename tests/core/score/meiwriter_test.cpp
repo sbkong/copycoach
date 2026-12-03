@@ -117,6 +117,30 @@ TEST_CASE("mei: tab-only writes one staff per track and Verovio still lays it ou
     loaded(toolkit, mei);
 }
 
+// The routine strip (2026-12-03): one <sb/> before bar 1 so Verovio's "encoded" breaks keep every bar on one
+// system, and no tempo text (the transport bar shows it).
+TEST_CASE("mei: one-system writes a leading system break and tempoMark off drops the tempo text")
+{
+    model::IdGenerator ids;
+    const model::Score score = quarters(12, ids);
+    const std::string plain = writeMei(score);
+    REQUIRE(plain.contains("<tempo"));
+    REQUIRE_FALSE(plain.contains("<sb"));
+    const std::string strip = writeMei(score, MeiOptions{.tempoMark = false, .oneSystem = true});
+    REQUIRE_FALSE(strip.contains("<tempo"));
+    REQUIRE(strip.find("<sb") < strip.find("<measure"));
+    REQUIRE(strip.find("<sb", strip.find("<sb") + 1) == std::string::npos);
+    vrv::Toolkit toolkit(false);
+    REQUIRE(toolkit.SetResourcePath(CC_VEROVIO_DATA_DIR));
+    toolkit.SetOptions(R"({"breaks": "encoded", "pageWidth": 1000, "adjustPageHeight": true})");
+    REQUIRE(toolkit.LoadData(strip));
+    REQUIRE(toolkit.GetPageCount() == 1); // twelve bars on a narrow page would wrap under breaks auto
+    const std::string svg = toolkit.RenderToSVG(1);
+    const std::size_t firstSystem = svg.find("class=\"system\"");
+    REQUIRE(firstSystem != std::string::npos);
+    REQUIRE(svg.find("class=\"system\"", firstSystem + 1) == std::string::npos);
+}
+
 TEST_CASE("mei: spelling follows the key signature and marks the key's own accidentals as gestural")
 {
     using detail::spell;

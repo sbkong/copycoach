@@ -44,7 +44,7 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     layout->addWidget(m_view);
     m_view->setStripMode(true);
     m_view->setAccessibleName(tr("루틴 악보")); // the copy workspace's view keeps "악보"
-    m_view->document().setJustifyLast(true);
+    m_view->document().setOneSystem(true);
     connect(m_view, &ScoreView::laidOut, this, &RoutineScoreStrip::fitHeight);
     connect(m_view, &ScoreView::measureClicked, this, [this](std::size_t measure) {
         m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
@@ -94,7 +94,8 @@ void RoutineScoreStrip::rebuild()
         return;
     }
     const bool tab = tabShown();
-    m_view->setMeiOptions(score::MeiOptions{.tabOnly = tab, .notationOnly = !tab});
+    m_view->setMeiOptions(
+        score::MeiOptions{.tabOnly = tab, .notationOnly = !tab, .tempoMark = false, .oneSystem = true});
     m_view->setScore(score);
     fitHeight();
     showPosition();
