@@ -51,6 +51,8 @@ public:
     /// through to color().
     [[nodiscard]] QColor onBoard(theme::Token token, bool darkWood) const;
     [[nodiscard]] int spacing(theme::Spacing key) const;
+    /// An animation length in ms (the "motion" section); callers drop it to 0 when the OS has animations off.
+    [[nodiscard]] int motion(theme::Motion key) const;
     [[nodiscard]] std::optional<double> shape(theme::Shape key) const;
     [[nodiscard]] TypeMetrics metrics(theme::TypeStyle style) const;
     [[nodiscard]] const QStringList &fontFamilies(theme::FontKey key) const;
@@ -79,6 +81,7 @@ private:
     ColorTable m_onLightWood{};
     std::array<std::optional<double>, static_cast<std::size_t>(theme::Shape::Count)> m_shapes{};
     std::array<int, static_cast<std::size_t>(theme::Spacing::Count)> m_spacing{};
+    std::array<int, static_cast<std::size_t>(theme::Motion::Count)> m_motion{};
     std::array<TypeMetrics, static_cast<std::size_t>(theme::TypeStyle::Count)> m_metrics{};
     std::array<QStringList, static_cast<std::size_t>(theme::FontKey::Count)> m_fonts{};
     QString m_numbersFeature;

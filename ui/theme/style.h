@@ -32,7 +32,7 @@ public:
 
 private:
     void drawControlPanel(const QStyleOption *option, QPainter *painter, bool raised) const;
-    void drawToolButtonPanel(const QStyleOption *option, QPainter *painter) const;
+    void drawToolButtonPanel(const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     void drawFocusRing(const QStyleOption *option, QPainter *painter) const;
     void drawEdge(const QStyleOption *option, QPainter *painter, Qt::Edge edge) const;
     [[nodiscard]] qreal controlRadius() const;

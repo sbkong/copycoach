@@ -66,6 +66,7 @@ def main():
     colors = check_same(dark, light, "semantic") + check_same(dark, light, "component")
     shape = check_same(dark, light, "shape")
     spacing = check_same(dark, light, "spacing")
+    motion = check_same(dark, light, "motion")
     typography = check_same(dark, light, "typography")
     fonts = [k for k in check_same(dark, light, "font")]
 
@@ -85,6 +86,7 @@ def main():
     emit_enum(out, "Token", colors, "Color tokens: semantic then component tier (Spectrum naming, see docs/ui/naming.md section 2).")
     emit_enum(out, "Shape", shape, "Shape values (radii, island gap); light theme may hold null for island entries.")
     emit_enum(out, "Spacing", spacing, "Spacing scale in epx (Fluent 2).")
+    emit_enum(out, "Motion", motion, "Motion durations in ms (Windows timing and easing).")
     emit_enum(out, "TypeStyle", typography, "Type ramp entries: size, line-height, weight.")
     emit_enum(out, "FontKey", fonts, "Font stack keys (font-family lists and the numbers feature).")
     out.append("} // namespace cc::theme")
@@ -96,7 +98,7 @@ def main():
     if not os.path.exists(path) or open(path, encoding="utf-8").read() != text:
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    print(f"gen_tokens: {len(colors)} color tokens, {len(shape)} shape, {len(spacing)} spacing, {len(typography)} type styles -> {path}")
+    print(f"gen_tokens: {len(colors)} color tokens, {len(shape)} shape, {len(spacing)} spacing, {len(motion)} motion, {len(typography)} type styles -> {path}")
 
 
 if __name__ == "__main__":

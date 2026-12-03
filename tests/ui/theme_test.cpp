@@ -36,6 +36,7 @@ TEST_CASE("theme: both token files load, every colour token resolves except the 
             REQUIRE((theme.color(token).isValid() || token == theme::Token::FretboardDotLabelColor));
         }
         REQUIRE(theme.spacing(theme::Spacing::Unit) == 4);
+        REQUIRE(theme.motion(theme::Motion::DurationFast) == 167); // Windows ControlFastAnimationDuration
         REQUIRE(theme.metrics(theme::TypeStyle::Body).sizePx == 14);
         REQUIRE(theme.metrics(theme::TypeStyle::Body).lineHeightPx == 20);
         REQUIRE_FALSE(theme.fontFamilies(theme::FontKey::FontFamilyUi).isEmpty());

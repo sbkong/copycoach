@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/theme/style.h"
 
+#include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
 #include <QPainter>
@@ -76,11 +77,14 @@ void CopyCoachStyle::drawControlPanel(const QStyleOption *option, QPainter *pain
     }
 }
 
-void CopyCoachStyle::drawToolButtonPanel(const QStyleOption *option, QPainter *painter) const
+void CopyCoachStyle::drawToolButtonPanel(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
     const bool on = (option->state & State_On) != 0;
     const bool enabled = (option->state & State_Enabled) != 0;
     if (on) { // a selected choice is the selection colour, not the accent: the accent marks only the playhead
+        if (widget != nullptr && qobject_cast<const SegmentFrame *>(widget->parentWidget()) != nullptr) {
+            return; // the frame paints one sliding pill for its buttons (user 2026-12-03)
+        }
         fillRounded(painter, // and the play button (design review 2026-11-29, Fluent "accent sparingly")
                     innerRect(option->rect),
                     controlRadius(),
@@ -143,7 +147,7 @@ void CopyCoachStyle::drawPrimitive(PrimitiveElement element,
         drawControlPanel(option, painter, false);
         return;
     case PE_PanelButtonTool:
-        drawToolButtonPanel(option, painter);
+        drawToolButtonPanel(option, painter, widget);
         return;
     case PE_FrameFocusRect:
         drawFocusRing(option, painter);

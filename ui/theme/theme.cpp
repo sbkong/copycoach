@@ -178,10 +178,12 @@ Result<void> Theme::loadMetrics(const nlohmann::json &doc, const std::filesystem
 {
     const json shape = doc.value("shape", json::object());
     const json spacing = doc.value("spacing", json::object());
+    const json motion = doc.value("motion", json::object());
     const json typography = doc.value("typography", json::object());
     const json font = doc.value("font", json::object());
     for (const auto &missing : {firstMissing<theme::Shape>(shape, theme::shapeNames),
                                 firstMissing<theme::Spacing>(spacing, theme::spacingNames),
+                                firstMissing<theme::Motion>(motion, theme::motionNames),
                                 firstMissing<theme::TypeStyle>(typography, theme::typeStyleNames),
                                 firstMissing<theme::FontKey>(font, theme::fontKeyNames)}) {
         if (missing) {
@@ -193,6 +195,9 @@ Result<void> Theme::loadMetrics(const nlohmann::json &doc, const std::filesystem
     }
     for (std::size_t i = 0; i < m_spacing.size(); ++i) {
         m_spacing[i] = spacing[std::string(theme::spacingNames[i])].get<int>();
+    }
+    for (std::size_t i = 0; i < m_motion.size(); ++i) {
+        m_motion[i] = motion[std::string(theme::motionNames[i])].get<int>();
     }
     for (std::size_t i = 0; i < m_metrics.size(); ++i) {
         const json &entry = typography[std::string(theme::typeStyleNames[i])];
@@ -245,6 +250,11 @@ QColor Theme::onBoard(theme::Token token, bool darkWood) const
 int Theme::spacing(theme::Spacing key) const
 {
     return m_spacing[static_cast<std::size_t>(key)];
+}
+
+int Theme::motion(theme::Motion key) const
+{
+    return m_motion[static_cast<std::size_t>(key)];
 }
 
 std::optional<double> Theme::shape(theme::Shape key) const
