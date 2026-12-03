@@ -181,11 +181,27 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
         syncRoot();
         syncDrop2();
     });
-    connect(m_session, &RoutineSession::slotsChanged, this, [this] {
+    connect(m_session, &RoutineSession::slotsChanged, this, &InspectorPanel::refresh);
+}
+
+/// A click on a segment must not rebuild that segment, or its pill snaps instead of sliding (user 2026-12-03).
+/// New modes come only with a new module and new steps only with a new mode; anything else is a sync.
+void InspectorPanel::refresh()
+{
+    const routine::RoutineState &state = m_session->state();
+    if (state.moduleId != m_builtModule) {
         buildModeGroup();
         buildStepGroup();
-        syncKeys();
-    });
+    } else if (state.modeId != m_builtMode) {
+        syncMode();
+        if (m_modeHelp != nullptr && m_session->mode() != nullptr) {
+            setHelpText(m_modeHelp, modeHelp(m_session->mode()->id));
+        }
+        buildStepGroup();
+    } else {
+        syncOptions();
+    }
+    syncKeys();
 }
 
 /// Title (with its "?" when there is help) on one line, the buttons on the next: a row never runs past the
@@ -223,6 +239,8 @@ void InspectorPanel::buildModeGroup()
 {
     clearChildren(m_modeHost);
     m_modes = {};
+    m_modeHelp = nullptr;
+    m_builtModule = m_session->state().moduleId;
     const routine::ModuleDefinition *module = m_session->module();
     if (module == nullptr) {
         groupOf(m_modeHost)->hide();
@@ -233,7 +251,8 @@ void InspectorPanel::buildModeGroup()
     auto *titleRow = new QHBoxLayout();
     titleRow->addWidget(groupLabel(tr("모드"), *m_theme, this));
     if (mode != nullptr) { // the line that sat under the mode buttons above the board until 2026-11-29
-        titleRow->addWidget(helpButton(tr("모드"), modeHelp(mode->id), *m_theme, this));
+        m_modeHelp = helpButton(tr("모드"), modeHelp(mode->id), *m_theme, this);
+        titleRow->addWidget(m_modeHelp);
     }
     titleRow->addStretch();
     host->addLayout(titleRow);
@@ -267,6 +286,7 @@ void InspectorPanel::buildStepGroup()
     clearChildren(m_stepsHost);
     m_options.clear();
     m_drop2 = {};
+    m_builtMode = m_session->state().modeId;
     const routine::ModeDefinition *mode = m_session->mode();
     auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
     const bool staged = mode != nullptr && mode->options.contains("upper");

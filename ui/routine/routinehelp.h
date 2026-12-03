@@ -28,5 +28,7 @@ class Theme;
 /// A flat help-icon button; clicking it shows `text` in a balloon under the button (QWhatsThis: no dialog, any
 /// click closes it). The text is the button's "helpText" property, so a caller may replace it later.
 [[nodiscard]] QToolButton *helpButton(const QString &subject, const QString &text, const Theme &theme, QWidget *parent);
+/// Replaces the balloon text of a helpButton.
+void setHelpText(QToolButton *button, const QString &text);
 
 } // namespace cc::ui

@@ -37,6 +37,7 @@ private:
         std::vector<std::string> values;
     };
 
+    void refresh();
     void buildModeGroup();
     void buildStepGroup();
     void buildRootSegment(QVBoxLayout *into);
@@ -62,6 +63,9 @@ private:
     QVBoxLayout *m_layout;
     QWidget *m_modeHost; // rebuilt with the module: its modes (hidden with fewer than two)
     QWidget *m_stepsHost; // rebuilt with the mode: root display + the mode's options + drop 2
+    QToolButton *m_modeHelp = nullptr; // the 모드 group's "?": its text follows the mode
+    std::string m_builtModule; // what the groups were built for: until these change a sync is enough
+    std::string m_builtMode;
     Segment m_modes;
     Segment m_root;
     std::map<std::string, Segment> m_options;

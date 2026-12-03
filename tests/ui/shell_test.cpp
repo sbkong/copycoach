@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+﻿// SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 sbkong
 // Shell smoke test on the offscreen platform: the window builds from the registry, docks carry their panel ids,
 // workspaces switch, panel maximize / restore works, actions drive the session.
@@ -48,6 +48,7 @@
 #include <QListView>
 #include <QMenuBar>
 #include <QMimeData>
+#include <QPointer>
 #include <QPrinter>
 #include <QStatusBar>
 #include <QTest>
@@ -395,9 +396,24 @@ TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
     REQUIRE(modules->buttons()[1]->isChecked());
     REQUIRE(modeButton(QStringLiteral("세컨더리 도미넌트"))->isChecked());
     REQUIRE_FALSE(modeButton(QStringLiteral("다이어토닉 루프"))->isChecked());
+    // A click must not rebuild the segment it sits in: the pill slides there (user 2026-12-03). Only a new module
+    // rebuilds the modes and only a new mode rebuilds the steps.
+    const QPointer<QToolButton> scale = modeButton(QStringLiteral("크로매틱")); // 어퍼 스트럭처, a step of this mode
+    scale->click();
+    QTest::qWait(20);
+    REQUIRE(f.session.state().options.at("upper") == "chromatic");
+    REQUIRE_FALSE(scale.isNull());
+    REQUIRE(scale->isChecked());
+    const QPointer<QToolButton> diatonic = modeButton(QStringLiteral("다이어토닉 루프"));
+    diatonic->click();
+    QTest::qWait(20);
+    REQUIRE_FALSE(diatonic.isNull());
+    REQUIRE(diatonic->isChecked());
+    REQUIRE(scale.isNull()); // a new mode brings new steps
     modules->buttons()[2]->click(); // a click on the module segment
     REQUIRE(f.session.state().moduleId == "03");
     REQUIRE(f.session.state().modeId == "closed");
+    REQUIRE(diatonic.isNull()); // a new module brings new modes
     modeButton(QStringLiteral("오픈"))->click();
     REQUIRE(f.session.state().modeId == "open");
     REQUIRE(modeButton(QStringLiteral("다이어토닉 루프")) == nullptr); // only the current module's modes exist

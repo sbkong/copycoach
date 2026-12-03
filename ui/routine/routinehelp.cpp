@@ -193,13 +193,18 @@ QToolButton *helpButton(const QString &subject, const QString &text, const Theme
     button->setAutoRaise(true);
     button->setToolTip(QStringLiteral("설명"));
     button->setAccessibleName(QStringLiteral("%1 도움말").arg(subject));
-    button->setProperty("helpText", text);
+    setHelpText(button, text);
     QObject::connect(button, &QToolButton::clicked, button, [button] {
         QWhatsThis::showText(button->mapToGlobal(QPoint(0, button->height())),
                              button->property("helpText").toString(),
                              button);
     });
     return button;
+}
+
+void setHelpText(QToolButton *button, const QString &text)
+{
+    button->setProperty("helpText", text);
 }
 
 QString firstSentence(const QString &text)
