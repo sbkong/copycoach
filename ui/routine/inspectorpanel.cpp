@@ -207,7 +207,7 @@ InspectorPanel::addSegment(QVBoxLayout *into, const QString &title, const QStrin
     // Auto-exclusive buttons form one group per parent widget: with the panel as parent every segment shared a
     // group and checking one unchecked the others (user 2026-11-27). Each frame is its own parent.
     auto *row = new SegmentFrame(*m_theme, this);
-    row->setColumns(choices.columns > 0 ? choices.columns : segmentColumns);
+    row->setColumns(segmentColumns);
     for (const QString &label : choices.labels) {
         segment.buttons.push_back(row->addButton(label, label));
     }
@@ -243,7 +243,7 @@ void InspectorPanel::buildModeGroup()
         values.push_back(each.id);
         labels.push_back(QString::fromStdString(each.name));
     }
-    m_modes = addSegment(host, QString(), QString(), {values, labels, 1}); // stacked: the names are long
+    m_modes = addSegment(host, QString(), QString(), {values, labels}); // side by side, not a list (user 2026-12-03)
     for (std::size_t i = 0; i < m_modes.buttons.size(); ++i) {
         connect(m_modes.buttons[i], &QToolButton::clicked, this, [this, id = values[i]] {
             m_session->setMode(id);

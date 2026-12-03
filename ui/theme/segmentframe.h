@@ -16,7 +16,7 @@ class QVariantAnimation;
 // in Body Strong. Replaces the three looks the routine had (auto-raise pairs, a tab bar, loose inspector rows).
 // One frame = one auto-exclusive group, so two frames never uncheck each other. The frame paints the selection
 // pill itself and slides it to a newly checked button like Apple's segmented control (user 2026-12-03
-// "스르륵"): motion.duration-fast with the Windows decelerate curve, a snap when the OS has animations off.
+// "스르륵"): motion.duration-fast with the Windows decelerate curve.
 namespace cc::ui
 {
 

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/theme/segmentframe.h"
 
-#include "ui/theme/motion.h"
 #include "ui/theme/theme.h"
 
 #include <QEasingCurve>
@@ -95,11 +94,12 @@ QRectF SegmentFrame::highlightRect() const
     return {};
 }
 
-/// The first check, a frame not shown yet (no geometry) and animations off in the OS all snap instead.
+/// The first check and a frame not shown yet (no geometry) snap instead. The OS "animations" flag is not
+/// consulted: a Remote Desktop session reports it off while the user asked for this motion (2026-12-03).
 void SegmentFrame::slideTo(const QToolButton *button)
 {
     m_slide->stop();
-    const int duration = systemAnimationsEnabled() ? m_theme->motion(theme::Motion::DurationFast) : 0;
+    const int duration = m_theme->motion(theme::Motion::DurationFast);
     if (duration > 0 && isVisible() && m_pill.isValid()) {
         m_slide->setDuration(duration);
         m_slide->setStartValue(m_pill);

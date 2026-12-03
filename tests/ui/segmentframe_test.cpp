@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 sbkong
 // The segmented control's sliding selection (user 2026-12-03 "애플 프로그램처럼 스르륵").
-#include "ui/theme/motion.h"
 #include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
@@ -40,9 +39,7 @@ TEST_CASE("segment frame: the selection pill sits under the checked button and s
     frame.repaint(); // the painted rect is where a slide starts
     last->setChecked(true);
     const int duration = theme.motion(theme::Motion::DurationFast);
-    if (systemAnimationsEnabled()) { // in flight: still at the old button, not yet at the new one
-        REQUIRE(frame.highlightRect() == pillOf(first));
-    }
+    REQUIRE(frame.highlightRect() == pillOf(first)); // in flight: still at the old button, not yet at the new one
     QTest::qWait(duration + 100);
     REQUIRE(frame.highlightRect() == pillOf(last));
     REQUIRE(last->isChecked());

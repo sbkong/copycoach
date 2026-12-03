@@ -53,7 +53,6 @@ private:
     struct Choices {
         std::vector<std::string> values;
         std::vector<QString> labels;
-        int columns = 0; // 0 = the dock's default; 1 stacks long names (the modes)
     };
     Segment addSegment(QVBoxLayout *into, const QString &title, const QString &help, const Choices &choices);
 

@@ -10,8 +10,6 @@ set(CC_UI_SOURCES
     theme/icons.cpp
     theme/divider.h
     theme/divider.cpp
-    theme/motion.h
-    theme/motion.cpp
     theme/segmentframe.h
     theme/segmentframe.cpp
     shell/apppaths.h
