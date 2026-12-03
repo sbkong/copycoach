@@ -22,8 +22,8 @@ set(CC_UI_SOURCES
     shell/actionregistry.cpp
     shell/panelframe.h
     shell/panelframe.cpp
-    shell/cardframe.h
-    shell/cardframe.cpp
+    shell/contentlayer.h
+    shell/contentlayer.cpp
     shell/keymap.h
     shell/keymap.cpp
     shell/commandpalette.h

@@ -135,8 +135,8 @@ private:
     void syncPlaybackStyle();
     void buildStaffToggle(QBoxLayout *into, QWidget *parent);
     [[nodiscard]] QWidget *buildScoreHead(); // "악보" + 음표/타브 above the strip (user 2026-11-29)
-    [[nodiscard]] QWidget *buildScoreBlock(QWidget *card); // rule + head + strip, view.score-strip (2026-12-02)
-    [[nodiscard]] QWidget *buildPracticeCard(QWidget *today); // instrument panel + score strip on one surface
+    [[nodiscard]] QWidget *buildScoreBlock(QWidget *parent); // rule + head + strip, view.score-strip (2026-12-02)
+    [[nodiscard]] QWidget *buildRoutineCentral(QWidget *today); // today · instrument · score · playback, ruled
     void syncStaffToggle();
     void buildStatusBar();
     void wireActions();

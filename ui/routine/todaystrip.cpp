@@ -47,7 +47,8 @@ TodayStrip::TodayStrip(const Theme &theme,
 {
     auto *layout = new QHBoxLayout(this);
     const int control = theme.spacing(theme::Spacing::Control);
-    layout->setContentsMargins(0, control, 0, 0); // the central layout keeps the side gutter (2026-11-29)
+    const int edge = theme.spacing(theme::Spacing::ContentArea);
+    layout->setContentsMargins(edge, control, edge, control); // its own gutter: the rule under it runs full width
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     addToday(layout);
     layout->addStretch();

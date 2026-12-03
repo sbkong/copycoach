@@ -360,7 +360,7 @@ QWidget *Shell::buildPlaybackRow()
     auto *layout = new QHBoxLayout(row);
     const int edge = m_theme->spacing(theme::Spacing::ContentArea);
     const int control = m_theme->spacing(theme::Spacing::Control);
-    layout->setContentsMargins(0, control, 0, control); // the central layout keeps the side gutter (2026-11-29)
+    layout->setContentsMargins(edge, control, edge, control); // its own gutter: the rule above it runs full width
     layout->setSpacing(control);
     const QSize iconSize(m_theme->spacing(theme::Spacing::Icon), m_theme->spacing(theme::Spacing::Icon));
     for (const Id id : toolbarTransport) {

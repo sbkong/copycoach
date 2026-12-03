@@ -62,7 +62,7 @@ void SegmentFrame::paintEvent(QPaintEvent * /*event*/)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const qreal radius = m_theme->shape(theme::Shape::ControlRadius).value_or(0.0) / 2.0;
-    painter.setPen(QPen(m_theme->color(theme::Token::BorderColorDefault), 1.0));
+    painter.setPen(QPen(m_theme->color(theme::Token::BorderColorEmphasis), 1.0)); // control border, like PE_Frame
     painter.setBrush(Qt::NoBrush);
     painter.drawRoundedRect(QRectF(rect()).adjusted(halfPixel, halfPixel, -halfPixel, -halfPixel), radius, radius);
 }

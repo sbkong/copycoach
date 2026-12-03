@@ -58,7 +58,7 @@ TEST_CASE("theme: palettes follow the role table and the two surfaces differ onl
     const QPalette canvas = theme.palette(Surface::Canvas);
     const QPalette panel = theme.palette(Surface::Panel);
     REQUIRE(canvas.color(QPalette::Window) == theme.color(theme::Token::BackgroundCanvasColor));
-    REQUIRE(panel.color(QPalette::Window) == theme.color(theme::Token::BackgroundLayer1Color));
+    REQUIRE(panel.color(QPalette::Window) == theme.color(theme::Token::BackgroundContentColor)); // 선 2
     REQUIRE(canvas.color(QPalette::Base) == panel.color(QPalette::Base));
     REQUIRE(canvas.color(QPalette::Highlight) == theme.color(theme::Token::AccentBackgroundColorDefault));
     REQUIRE(canvas.color(QPalette::Inactive, QPalette::Highlight)

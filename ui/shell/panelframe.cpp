@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/shell/panelframe.h"
 
+#include "ui/theme/divider.h"
 #include "ui/theme/theme.h"
 
 #include <QBoxLayout>
@@ -30,7 +31,8 @@ PanelHeader::PanelHeader(const QString &title, const Theme &theme, QWidget *pare
 {
     auto *layout = new QHBoxLayout(this);
     const int edge = theme.spacing(Spacing::ContentArea);
-    layout->setContentsMargins(edge, 0, theme.spacing(Spacing::Unit), 0);
+    const int control = theme.spacing(Spacing::Control);
+    layout->setContentsMargins(edge, control, theme.spacing(Spacing::Unit), control); // a row like the today row
     m_label->setFont(theme.font(theme::TypeStyle::BodyStrong));
     layout->addWidget(m_label);
     layout->addStretch();
@@ -59,6 +61,7 @@ PanelFrame::PanelFrame(const QString &title, const Theme &theme, QWidget *conten
     , m_theme(&theme)
     , m_chrome(PanelChrome::flat())
     , m_header(new PanelHeader(title, theme, this))
+    , m_headerRule(makeDivider(theme, this))
     , m_content(content)
     , m_rail(new QWidget(this))
     , m_expand(new QToolButton(m_rail))
@@ -67,6 +70,7 @@ PanelFrame::PanelFrame(const QString &title, const Theme &theme, QWidget *conten
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(m_header);
+    layout->addWidget(m_headerRule);
     content->setParent(this);
     layout->addWidget(content, 1);
     m_expand->setAutoRaise(true);
@@ -102,6 +106,7 @@ void PanelFrame::setCollapsed(bool collapsed)
     }
     m_collapsed = collapsed;
     m_header->setVisible(!collapsed);
+    m_headerRule->setVisible(!collapsed);
     m_content->setVisible(!collapsed);
     m_rail->setVisible(collapsed);
     if (collapsed) {
@@ -144,7 +149,7 @@ void PanelFrame::applyTheme()
 void PanelFrame::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
-    const QColor fill = m_theme->color(Token::BackgroundLayer1Color);
+    const QColor fill = m_theme->color(Token::BackgroundContentColor); // one layer with the central area (선 2)
     if (m_chrome.radius > 0) {
         painter.setRenderHint(QPainter::Antialiasing);
         QPainterPath path;

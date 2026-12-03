@@ -121,7 +121,7 @@ void CopyCoachStyle::drawEdge(const QStyleOption *option, QPainter *painter, Qt:
 {
     painter->fillRect(option->rect, m_theme->color(Token::BackgroundCanvasColor));
     const QRect r = option->rect;
-    const QColor line = m_theme->color(Token::BorderColorDefault);
+    const QColor line = m_theme->color(Token::BorderColorEmphasis); // the same line as makeDivider (선 2)
     if (edge == Qt::BottomEdge) {
         painter->fillRect(QRect(r.left(), r.bottom() - chromeLineWidth + 1, r.width(), chromeLineWidth), line);
     } else {
@@ -151,11 +151,11 @@ void CopyCoachStyle::drawPrimitive(PrimitiveElement element,
     case PE_PanelStatusBar:
         drawEdge(option, painter, Qt::TopEdge);
         return;
-    case PE_IndicatorDockWidgetResizeHandle:
-        painter->fillRect(option->rect, m_theme->color(Token::BorderColorDefault));
+    case PE_IndicatorDockWidgetResizeHandle: // the rule between the central area and a dock
+        painter->fillRect(option->rect, m_theme->color(Token::BorderColorEmphasis));
         return;
     case PE_FrameDockWidget:
-        painter->setPen(m_theme->color(Token::BorderColorDefault));
+        painter->setPen(m_theme->color(Token::BorderColorEmphasis));
         painter->drawRect(option->rect.adjusted(0, 0, -1, -1));
         return;
     case PE_IndicatorToolBarSeparator:

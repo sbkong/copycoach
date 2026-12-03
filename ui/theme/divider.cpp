@@ -15,7 +15,7 @@ QWidget *makeDivider(const Theme &theme, QWidget *parent)
     line->setFixedHeight(1);
     line->setAutoFillBackground(true);
     QPalette palette = line->palette();
-    palette.setColor(QPalette::Window, theme.color(theme::Token::BorderColorDefault));
+    palette.setColor(QPalette::Window, theme.color(theme::Token::BorderColorEmphasis));
     line->setPalette(palette);
     return line;
 }

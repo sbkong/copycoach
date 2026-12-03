@@ -21,7 +21,8 @@ void setAllGroups(QPalette &palette, QPalette::ColorRole role, const QColor &col
 
 void setActiveRoles(QPalette &palette, const Theme &theme, Surface surface)
 {
-    const Token window = surface == Surface::Canvas ? Token::BackgroundCanvasColor : Token::BackgroundLayer1Color;
+    // 선 2 (2026-12-03): the docks share the central area's content colour, one layer under the chrome.
+    const Token window = surface == Surface::Canvas ? Token::BackgroundCanvasColor : Token::BackgroundContentColor;
     setAllGroups(palette, QPalette::Window, theme.color(window));
     setAllGroups(palette, QPalette::WindowText, theme.color(Token::ContentColorDefault));
     setAllGroups(palette, QPalette::Base, theme.color(Token::BackgroundInlineColor));

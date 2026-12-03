@@ -24,8 +24,8 @@
 #include "ui/score/scoreeditor.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
-#include "ui/shell/cardframe.h"
 #include "ui/shell/commandpalette.h"
+#include "ui/shell/contentlayer.h"
 #include "ui/shell/errortext.h"
 #include "ui/shell/panelframe.h"
 #include "ui/shell/settings.h"
@@ -82,6 +82,7 @@ QScrollArea *scrollable(QWidget *panel, QWidget *parent)
 {
     auto *area = new QScrollArea(parent);
     area->setFrameShape(QFrame::NoFrame);
+    area->viewport()->setAutoFillBackground(false); // the PanelFrame's fill shows through (선 2, one layer)
     area->setWidgetResizable(true);
     area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     area->setWidget(panel);
@@ -190,15 +191,15 @@ void Shell::buildWorkspaces()
     m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, this);
     m_routineScore = new RoutineScoreStrip(*m_theme, *m_settings, *m_session, m_paths->verovioDir(), this);
     // The routine central widget reads top to bottom the way a practice goes (user 2026-11-28, mockup G; 흐름 2
-    // 2026-11-29): today + timer on the canvas, one card with the fretboard and the score strip (the timeline as
-    // a line of music), the playback row on the canvas. The module segment is on the toolbar.
+    // 2026-11-29): today + timer, the fretboard, the score strip (the timeline as a line of music), the playback
+    // row, all on one content layer ruled edge to edge (선 2, 2026-12-03). The module segment is on the toolbar.
     const TimerActions timerActions{m_actions->action(action::Id::RoutineTimerToggle),
                                     m_actions->action(action::Id::RoutineTimerReset)};
     auto *today = new TodayStrip(*m_theme, *m_session, *m_timer, timerActions, this);
     connect(today, &TodayStrip::reassignRequested, this, [this] {
         m_actions->action(action::Id::RoutineTodayReassign)->trigger();
     });
-    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildPracticeCard(today), {}};
+    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildRoutineCentral(today), {}};
     routine.panels[panel::Id::DockInspector] =
         scrollable(new InspectorPanel(*m_theme, *m_settings, *m_session, this), this); // the dock stacks both
     routine.panels[panel::Id::DockStats] = new StatsPanel(*m_theme, *m_statsModel, *m_timer, this);
@@ -236,31 +237,28 @@ void Shell::buildCopyWorkspace()
     m_workspaces.push_back(std::move(copy));
 }
 
-/// Today row, the card (instrument panel · rule · "악보" head · score strip), the playback row.
-QWidget *Shell::buildPracticeCard(QWidget *today)
+/// Today row · rule · instrument panel · score block (rule · "악보" head · strip) · rule · playback row. The
+/// rules run the full width (선 2): no outer margin here, every row keeps its own side gutter.
+QWidget *Shell::buildRoutineCentral(QWidget *today)
 {
-    auto *routineCentral = new QWidget(this);
+    auto *routineCentral = new ContentLayer(*m_theme, this);
     auto *routineLayout = new QVBoxLayout(routineCentral);
-    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
-    routineLayout->setContentsMargins(edge, 0, edge, 0);
-    routineLayout->setSpacing(m_theme->spacing(theme::Spacing::Control));
+    routineLayout->setContentsMargins(0, 0, 0, 0);
+    routineLayout->setSpacing(0);
     routineLayout->addWidget(today);
-    auto *card = new CardFrame(*m_theme, routineCentral);
-    auto *cardLayout = new QVBoxLayout(card);
-    cardLayout->setContentsMargins(0, 0, 0, 0); // the score block carries the bottom edge
-    cardLayout->setSpacing(0);
-    cardLayout->addWidget(m_instrument, 1);
-    cardLayout->addWidget(buildScoreBlock(card));
-    routineLayout->addWidget(card, 1);
+    routineLayout->addWidget(makeDivider(*m_theme, routineCentral));
+    routineLayout->addWidget(m_instrument, 1);
+    routineLayout->addWidget(buildScoreBlock(routineCentral));
+    routineLayout->addWidget(makeDivider(*m_theme, routineCentral));
     routineLayout->addWidget(buildPlaybackRow());
     return routineCentral;
 }
 
 /// Rule, "악보" head and the strip as one block, shown or hidden together (view.score-strip, user 2026-12-02
 /// "악보도 켜고 끌 수 있게": like the keyboard strip, from the inspector's 보기 group, the 보기 menu or Ctrl+J).
-QWidget *Shell::buildScoreBlock(QWidget *card)
+QWidget *Shell::buildScoreBlock(QWidget *parent)
 {
-    auto *block = new QWidget(card);
+    auto *block = new QWidget(parent);
     auto *layout = new QVBoxLayout(block);
     const int edge = m_theme->spacing(theme::Spacing::ContentArea);
     layout->setContentsMargins(0, 0, 0, edge);

@@ -21,7 +21,7 @@ class Theme;
 struct PanelChrome {
     int gap = 0;
     int radius = 0;
-    bool border = true;
+    bool border = false; // 선 2 (2026-12-03): the dock separator and the toolbar / status bar edges are the rules
 
     [[nodiscard]] static PanelChrome flat();
 };
@@ -66,6 +66,7 @@ private:
     const Theme *m_theme;
     PanelChrome m_chrome;
     PanelHeader *m_header;
+    QWidget *m_headerRule; // under the header, edge to edge (선 2)
     QWidget *m_content;
     QWidget *m_rail;
     QToolButton *m_expand;

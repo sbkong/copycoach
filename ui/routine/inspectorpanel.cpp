@@ -8,6 +8,7 @@
 #include "ui/routine/routinesession.h"
 #include "ui/routine/settingsegment.h"
 #include "ui/shell/settings.h"
+#include "ui/theme/divider.h"
 #include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
@@ -131,14 +132,30 @@ void clearChildren(const QWidget *host)
     }
 }
 
-QWidget *groupHost(QVBoxLayout *into, const Theme &theme, QWidget *parent)
+/// A group: its rows inside the dock's gutter, and under it a rule from edge to edge (선 2, 2026-12-03) unless
+/// it is the last. The group widget wraps both, so hiding it hides its rule; the host is what callers fill.
+QWidget *groupHost(QVBoxLayout *into, const Theme &theme, QWidget *parent, bool ruled)
 {
-    auto *host = new QWidget(parent);
+    auto *group = new QWidget(parent);
+    auto *column = new QVBoxLayout(group);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    auto *host = new QWidget(group);
     auto *layout = new QVBoxLayout(host);
-    layout->setContentsMargins(0, 0, 0, 0);
+    const int edge = theme.spacing(theme::Spacing::ContentArea);
+    layout->setContentsMargins(edge, edge, edge, theme.spacing(theme::Spacing::SurfaceEdge));
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
-    into->addWidget(host);
+    column->addWidget(host);
+    if (ruled) {
+        column->addWidget(makeDivider(theme, group));
+    }
+    into->addWidget(group);
     return host;
+}
+
+QWidget *groupOf(const QWidget *host)
+{
+    return host->parentWidget();
 }
 
 } // namespace
@@ -149,12 +166,11 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     , m_settings(&settings)
     , m_session(&session)
     , m_layout(new QVBoxLayout(this))
-    , m_modeHost(groupHost(m_layout, theme, this))
-    , m_stepsHost(groupHost(m_layout, theme, this))
+    , m_modeHost(groupHost(m_layout, theme, this, true))
+    , m_stepsHost(groupHost(m_layout, theme, this, true))
 {
-    const int edge = theme.spacing(theme::Spacing::ContentArea);
-    m_layout->setContentsMargins(edge, edge, edge, edge);
-    m_layout->setSpacing(theme.spacing(theme::Spacing::SurfaceEdge)); // between groups; inside them Control
+    m_layout->setContentsMargins(0, 0, 0, 0); // the groups carry the gutter; their rules run edge to edge
+    m_layout->setSpacing(0);
     buildKeyGrid();
     buildViewGroup();
     m_layout->addStretch();
@@ -209,7 +225,7 @@ void InspectorPanel::buildModeGroup()
     m_modes = {};
     const routine::ModuleDefinition *module = m_session->module();
     if (module == nullptr) {
-        m_modeHost->hide();
+        groupOf(m_modeHost)->hide();
         return;
     }
     auto *host = qobject_cast<QVBoxLayout *>(m_modeHost->layout());
@@ -233,7 +249,7 @@ void InspectorPanel::buildModeGroup()
             m_session->setMode(id);
         });
     }
-    m_modeHost->setVisible(module->modes.size() > 1);
+    groupOf(m_modeHost)->setVisible(module->modes.size() > 1);
     syncMode();
 }
 
@@ -380,7 +396,7 @@ void InspectorPanel::syncOptions()
 
 void InspectorPanel::buildKeyGrid()
 {
-    const QWidget *host = groupHost(m_layout, *m_theme, this);
+    const QWidget *host = groupHost(m_layout, *m_theme, this, true);
     auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
     auto *titleRow = new QHBoxLayout();
     titleRow->addWidget(groupLabel(tr("연습할 키"), *m_theme, this));
@@ -420,7 +436,7 @@ void InspectorPanel::syncKeys()
 /// strip (view.score-strip, user 2026-12-02) on or off.
 void InspectorPanel::buildViewGroup()
 {
-    const QWidget *host = groupHost(m_layout, *m_theme, this);
+    const QWidget *host = groupHost(m_layout, *m_theme, this, false); // the last group: no rule under it
     auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
     layout->addWidget(groupLabel(tr("보기"), *m_theme, this));
     const auto onOffRow = [this, layout](const QString &label, setting::Key key) {

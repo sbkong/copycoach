@@ -60,9 +60,15 @@ InstrumentPanel::InstrumentPanel(const Theme &theme, Settings &settings, Routine
     layout->setSpacing(0);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     layout->addLayout(headRow(edge));
+    layout->addWidget(makeDivider(theme, this)); // rules edge to edge, rows keep their own gutter (선 2 2026-12-03)
     layout->addLayout(helpRow(edge));
-    layout->addWidget(m_fretboard, 1);
-    layout->addWidget(m_keyboard); // its felt strip is the rule between board and keys (concept A 2026-12-02)
+    layout->addWidget(makeDivider(theme, this));
+    auto *desk = new QVBoxLayout();
+    desk->setContentsMargins(edge, 0, edge, 0);
+    desk->setSpacing(0);
+    desk->addWidget(m_fretboard, 1);
+    desk->addWidget(m_keyboard); // its felt strip is the rule between board and keys (concept A 2026-12-02)
+    layout->addLayout(desk, 1);
     connectSources();
     applySettings();
 }
@@ -95,7 +101,8 @@ void InstrumentPanel::connectSources()
 QHBoxLayout *InstrumentPanel::headRow(int edge)
 {
     auto *head = new QHBoxLayout();
-    head->setContentsMargins(edge, m_theme->spacing(theme::Spacing::Control), edge, 0);
+    const int control = m_theme->spacing(theme::Spacing::Control);
+    head->setContentsMargins(edge, control, edge, control);
     head->setSpacing(m_theme->spacing(theme::Spacing::ControlLabel));
     addChordLabels(head);
     head->addStretch();
@@ -152,7 +159,8 @@ void InstrumentPanel::buildBoardToggle(QHBoxLayout *head)
 QHBoxLayout *InstrumentPanel::helpRow(int edge)
 {
     auto *row = new QHBoxLayout();
-    row->setContentsMargins(edge, m_theme->spacing(theme::Spacing::Unit), edge, 0);
+    const int control = m_theme->spacing(theme::Spacing::Control);
+    row->setContentsMargins(edge, control, edge, control);
     row->setSpacing(m_theme->spacing(theme::Spacing::Unit));
     m_help->setAccessibleName(tr("모듈 설명"));
     row->addWidget(m_help);
