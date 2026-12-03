@@ -21,6 +21,11 @@ struct MeiOptions {
     // One <sb/> before bar 1 and no other break: with Verovio's breaks "encoded" every bar then stays on one
     // system (without any break element Verovio falls back to automatic wrapping). The routine strip.
     bool oneSystem = false;
+    // TAB staff size as a percent of Verovio's own (whose lines sit 1.75 notation spaces apart so the fret
+    // numbers fit; 0 = unchanged), and whether the TAB carries rhythm stems (tabDurSym + beams). The routine
+    // strip: 75 and none, like Guitar Pro's plain TAB (user 2026-12-03).
+    int tabScalePercent = 0;
+    bool tabRhythm = true;
 };
 
 std::string writeMei(const model::Score &score, const MeiOptions &options = {});

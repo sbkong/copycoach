@@ -141,6 +141,32 @@ TEST_CASE("mei: one-system writes a leading system break and tempoMark off drops
     REQUIRE(svg.find("class=\"system\"", firstSystem + 1) == std::string::npos);
 }
 
+// Plain TAB like Guitar Pro (user 2026-12-03): 75 % staff, no tabDurSym on notes and no beams; a rest keeps its
+// symbol.
+TEST_CASE("mei: tab without rhythm writes a smaller staff, no duration symbols on notes and no beams")
+{
+    const model::Score score = importedFeatures();
+    const MeiOptions plain{.tabOnly = true, .tabScalePercent = 75, .tabRhythm = false};
+    const std::string mei = writeMei(score, plain);
+    REQUIRE(mei.contains("notationtype=\"tab.guitar\" scale=\"75%\""));
+    REQUIRE_FALSE(mei.contains("<beam"));
+    const std::string withRhythm = writeMei(score, MeiOptions{.tabOnly = true});
+    REQUIRE(withRhythm.contains("<beam"));
+    std::size_t symbols = 0;
+    for (std::size_t at = mei.find("<tabDurSym"); at != std::string::npos; at = mei.find("<tabDurSym", at + 1)) {
+        ++symbols;
+    }
+    std::size_t rests = 0;
+    for (const model::Measure &measure : score.measures) {
+        for (const model::Beat &beat : measure.beats) {
+            rests += beat.rest ? 1 : 0;
+        }
+    }
+    REQUIRE(symbols == rests);
+    vrv::Toolkit toolkit(false);
+    loaded(toolkit, mei);
+}
+
 TEST_CASE("mei: spelling follows the key signature and marks the key's own accidentals as gestural")
 {
     using detail::spell;

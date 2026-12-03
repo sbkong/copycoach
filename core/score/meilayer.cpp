@@ -123,13 +123,16 @@ void writeStaffBeat(pugi::xml_node parent, const MeasureContext &ctx, const mode
     }
 }
 
-/// tabGrp with its duration symbol; a rest is the symbol alone (score-data-path.md section 4).
-void writeTabBeat(pugi::xml_node parent, const model::Beat &beat)
+/// tabGrp with its duration symbol; a rest is the symbol alone (score-data-path.md section 4). Without rhythm
+/// (MeiOptions::tabRhythm false) the notes carry no symbol; a rest keeps its own so it is not invisible.
+void writeTabBeat(pugi::xml_node parent, const model::Beat &beat, bool rhythm)
 {
     pugi::xml_node group = parent.append_child("tabGrp");
     group.append_attribute("xml:id") = ("b-" + beat.id).c_str();
     setDuration(group, beat);
-    group.append_child("tabDurSym");
+    if (rhythm || beat.rest) {
+        group.append_child("tabDurSym");
+    }
     for (const model::Note &note : beat.notes) {
         pugi::xml_node n = group.append_child("note");
         n.append_attribute("xml:id") = ("n-" + note.id).c_str();
@@ -165,12 +168,13 @@ void writeBeamed(pugi::xml_node parent,
                  bool tab)
 {
     const model::Tick beatTicks = model::baseTicks(model::beatDur(ctx.meter));
+    const bool rhythm = !tab || ctx.options->tabRhythm; // a TAB without stems has nothing to beam
     std::size_t i = 0;
     while (i < beats.size()) {
-        const std::size_t end = beamRunEnd(beats, i, beatTicks);
+        const std::size_t end = rhythm ? beamRunEnd(beats, i, beatTicks) : i;
         const pugi::xml_node target = end > i ? parent.append_child("beam") : parent;
         for (std::size_t k = i; k <= end; ++k) {
-            tab ? writeTabBeat(target, *beats[k]) : writeStaffBeat(target, ctx, *beats[k], track);
+            tab ? writeTabBeat(target, *beats[k], rhythm) : writeStaffBeat(target, ctx, *beats[k], track);
         }
         i = end + 1;
     }

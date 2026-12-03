@@ -82,6 +82,9 @@ void appendStaffDefs(pugi::xml_node group, const model::Score &score, std::size_
     pugi::xml_node tab = group.append_child("staffDef");
     tab.append_attribute("n") = tabStaffOf(track, options);
     tab.append_attribute("notationtype") = "tab.guitar";
+    if (options.tabScalePercent > 0) {
+        tab.append_attribute("scale") = (std::to_string(options.tabScalePercent) + "%").c_str();
+    }
     tab.append_attribute("lines") = t.tuning.stringCount();
     tab.append_attribute("ppq") = ppq;
     pugi::xml_node clef = tab.append_child("clef");

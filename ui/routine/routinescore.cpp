@@ -21,9 +21,13 @@ namespace
 {
 
 constexpr int emptyHeightPx = 60; // before the first score (a module without slots)
+// TAB at 75 % of Verovio's size and without rhythm stems, like Guitar Pro's plain TAB (user 2026-12-03 "타브
+// 글자를 줄이면" · "콩나물 없애자"): the TAB row then stands about as tall as the notation row.
 // The engraving size is the copy view's default (scale 40) and never changes with the window: a size that
 // followed the width (40..57, 2026-12-02 morning) read as the score growing and shrinking on its own (user
 // 2026-12-02 "제멋대로"). 40 is the largest that keeps eight bars on one system at the 1280 px minimum window.
+
+constexpr int tabScalePercent = 75;
 
 } // namespace
 
@@ -94,8 +98,12 @@ void RoutineScoreStrip::rebuild()
         return;
     }
     const bool tab = tabShown();
-    m_view->setMeiOptions(
-        score::MeiOptions{.tabOnly = tab, .notationOnly = !tab, .tempoMark = false, .oneSystem = true});
+    m_view->setMeiOptions(score::MeiOptions{.tabOnly = tab,
+                                            .notationOnly = !tab,
+                                            .tempoMark = false,
+                                            .oneSystem = true,
+                                            .tabScalePercent = tabScalePercent,
+                                            .tabRhythm = false});
     m_view->setScore(score);
     fitHeight();
     showPosition();
