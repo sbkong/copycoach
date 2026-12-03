@@ -12,7 +12,6 @@
 #include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
-#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QToolButton>
@@ -423,25 +422,23 @@ void InspectorPanel::buildKeyGrid()
     titleRow->addWidget(helpButton(tr("연습할 키"), optionHelp("keys"), *m_theme, this));
     titleRow->addStretch();
     layout->addLayout(titleRow);
-    auto *grid = new QGridLayout();
-    grid->setSpacing(m_theme->spacing(theme::Spacing::Unit));
+    // One segment frame over the 4 x 3 grid (user 2026-12-03): the pill slides and drags between keys too.
+    auto *grid = new SegmentFrame(*m_theme, this);
+    grid->setColumns(keysPerRow);
     for (int i = 0; i < 12; ++i) {
         const theory::PitchClass key = circleOfFourths[static_cast<std::size_t>(i)];
-        auto *button = new QToolButton(this);
-        button->setText(fromView(theory::flatName(key)));
-        button->setCheckable(true);
-        button->setAccessibleName(tr("키 %1").arg(button->text()));
+        const QString name = fromView(theory::flatName(key));
+        QToolButton *button = grid->addButton(name, tr("키 %1").arg(name));
         if (std::ranges::find(m_session->todayPlan().keys, key) != m_session->todayPlan().keys.end()) {
-            button->setFont(m_theme->font(theme::TypeStyle::BodyStrong)); // today's two keys stand out
+            grid->setAlwaysStrong(button); // today's two keys stand out, chosen or not
             button->setToolTip(tr("오늘 루틴의 키"));
         }
-        grid->addWidget(button, i / keysPerRow, i % keysPerRow);
         connect(button, &QToolButton::clicked, this, [this, key] {
             m_session->setCurrentKey(key);
         });
         m_keyButtons.push_back(button);
     }
-    layout->addLayout(grid);
+    layout->addWidget(grid);
 }
 
 void InspectorPanel::syncKeys()
