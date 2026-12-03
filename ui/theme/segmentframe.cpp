@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace cc::ui
 {
@@ -24,10 +25,6 @@ namespace
 constexpr int borderPx = 1;
 constexpr qreal halfPixel = 0.5;
 constexpr qint64 velocityWindowMs = 100; // the pointer's path over the last 100 ms gives the release velocity
-// Apple WWDC 2018 "Designing Fluid Interfaces" (from memory, not re-read): a flick travels on to
-// position + velocity * rate / (1 - rate) with the scroll deceleration rate 0.998 per ms, i.e. ~0.5 s of travel.
-constexpr qreal decelerationRate = 0.998;
-constexpr qreal projectionMs = decelerationRate / (1.0 - decelerationRate);
 
 /// Windows "Fast Out, Slow In" decelerate curve, cubic-bezier(0, 0, 0, 1) (guidelines.md 1.7).
 QEasingCurve decelerate()
@@ -37,10 +34,27 @@ QEasingCurve decelerate()
     return curve;
 }
 
+/// A landing after a drag overshoots and settles like a spring (user 2026-12-03): Qt's OutBack with its default
+/// overshoot (1.70158, about a tenth of the distance past the target).
+QEasingCurve spring()
+{
+    return {QEasingCurve::OutBack};
+}
+
 /// The same inset the style gives a tool button's own panel, so the pill and the old fill match to the pixel.
 QRectF pillFor(const QToolButton *button)
 {
     return QRectF(button->geometry()).adjusted(halfPixel, halfPixel, -halfPixel, -halfPixel);
+}
+
+/// Keeps a pill (dragged or overshooting) inside the frame's border.
+QRectF clampInside(QRectF pill, const QRectF &inner)
+{
+    QPointF topLeft = pill.topLeft();
+    topLeft.setX(std::clamp(topLeft.x(), inner.left(), inner.right() - pill.width()));
+    topLeft.setY(std::clamp(topLeft.y(), inner.top(), inner.bottom() - pill.height()));
+    pill.moveTopLeft(topLeft);
+    return pill;
 }
 
 } // namespace
@@ -53,7 +67,6 @@ SegmentFrame::SegmentFrame(const Theme &theme, QWidget *parent)
 {
     m_grid->setContentsMargins(borderPx, borderPx, borderPx, borderPx);
     m_grid->setSpacing(0);
-    m_slide->setEasingCurve(decelerate());
     connect(m_slide, &QVariantAnimation::valueChanged, this, [this] {
         update();
     });
@@ -110,7 +123,7 @@ QRectF SegmentFrame::highlightRect() const
         return *m_dragPill;
     }
     if (m_slide->state() == QAbstractAnimation::Running) {
-        return m_slide->currentValue().toRectF();
+        return clampInside(m_slide->currentValue().toRectF(), innerRect());
     }
     for (const QToolButton *button : m_buttons) {
         if (button->isChecked()) {
@@ -120,13 +133,21 @@ QRectF SegmentFrame::highlightRect() const
     return {};
 }
 
+QRectF SegmentFrame::innerRect() const
+{
+    return QRectF(rect()).adjusted(borderPx, borderPx, -borderPx, -borderPx);
+}
+
 /// The first check and a frame not shown yet (no geometry) snap instead. The OS "animations" flag is not
 /// consulted: a Remote Desktop session reports it off while the user asked for this motion (2026-12-03).
+/// A click decelerates in duration-fast; the landing after a drag springs in duration-normal.
 void SegmentFrame::slideTo(const QToolButton *button)
 {
     m_slide->stop();
-    const int duration = m_theme->motion(theme::Motion::DurationFast);
+    const bool landing = std::exchange(m_landing, false);
+    const int duration = m_theme->motion(landing ? theme::Motion::DurationNormal : theme::Motion::DurationFast);
     if (duration > 0 && isVisible() && m_pill.isValid()) {
+        m_slide->setEasingCurve(landing ? spring() : decelerate());
         m_slide->setDuration(duration);
         m_slide->setStartValue(m_pill);
         m_slide->setEndValue(pillFor(button));
@@ -189,12 +210,8 @@ void SegmentFrame::dragTo(const QMouseEvent *event)
         m_pressed->setDown(false);
     }
     QRectF pill = pillFor(m_pressed);
-    const QRectF inner = QRectF(rect()).adjusted(borderPx, borderPx, -borderPx, -borderPx);
-    QPointF topLeft = pos + m_grabOffset;
-    topLeft.setX(std::clamp(topLeft.x(), inner.left(), inner.right() - pill.width()));
-    topLeft.setY(std::clamp(topLeft.y(), inner.top(), inner.bottom() - pill.height()));
-    pill.moveTopLeft(topLeft);
-    m_dragPill = pill;
+    pill.moveTopLeft(pos + m_grabOffset);
+    m_dragPill = clampInside(pill, innerRect());
     const qint64 now = m_clock.elapsed();
     m_samples.push_back({pos, now});
     while (m_samples.size() > 2 && now - m_samples[1].ms > velocityWindowMs) {
@@ -211,10 +228,11 @@ void SegmentFrame::release()
     if (!m_dragPill.has_value()) {
         return;
     }
-    const QPointF centre = m_dragPill->center() + releaseVelocity() * projectionMs;
+    const QPointF centre = m_dragPill->center() + releaseVelocity() * m_theme->motion(theme::Motion::FlickProjection);
     m_pill = *m_dragPill; // the slide home starts where the pointer let go
     m_dragPill.reset();
     QToolButton *target = nearest(centre);
+    m_landing = true;
     if (target == origin) {
         slideTo(origin); // nothing toggles, so nothing else would start the slide
     } else {

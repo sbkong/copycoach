@@ -634,6 +634,8 @@
   "icon-large": 24
  },
  "motion": {
-  "duration-fast": 167
+  "duration-fast": 167,
+  "duration-normal": 250,
+  "flick-projection": 99
  }
 }

@@ -60,7 +60,7 @@ TEST_CASE("segment frame: a dragged pill lands where its momentum points, a shor
     first->setChecked(true);
     frame.show();
     QTest::qWait(20);
-    const int duration = theme.motion(theme::Motion::DurationFast);
+    const int duration = theme.motion(theme::Motion::DurationNormal); // a drag lands with the spring
     const QPoint start = first->rect().center();
 
     // Slow and short: 12 px over 400 ms, let go before the midpoint and almost still -> back to Arp.
@@ -75,7 +75,7 @@ TEST_CASE("segment frame: a dragged pill lands where its momentum points, a shor
     REQUIRE(first->isChecked());
     REQUIRE(frame.highlightRect() == pillOf(first));
 
-    // A flick: 30 px in 10 ms projects far past the last button, so the pill goes all the way to Free.
+    // A flick: 30 px in 10 ms (3 px/ms x 99 ms = 297 px on) projects past the last button: all the way to Free.
     QTest::mousePress(first, Qt::LeftButton, {}, start);
     QTest::qWait(5);
     QTest::mouseMove(first, start + QPoint(15, 0));
