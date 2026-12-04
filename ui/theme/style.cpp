@@ -9,6 +9,7 @@
 #include <QPainterPath>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QStyleOptionToolButton>
 
 namespace cc::ui
 {
@@ -183,6 +184,16 @@ void CopyCoachStyle::drawControl(ControlElement element,
     if (element == CE_MenuBarEmptyArea) {
         painter->fillRect(option->rect, m_theme->color(Token::BackgroundCanvasColor));
         return;
+    }
+    if (element == CE_ToolButtonLabel && (option->state & State_On) != 0) {
+        // the chosen item is an ink fill (selection-color = accent-background-color-default, 2026-12-04), so its
+        // label takes the colour that reads on it instead of the button text colour
+        if (const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option)) {
+            QStyleOptionToolButton onInk = *button;
+            onInk.palette.setColor(QPalette::ButtonText, m_theme->color(Token::AccentContentColorOnBackground));
+            QProxyStyle::drawControl(element, &onInk, painter, widget);
+            return;
+        }
     }
     QProxyStyle::drawControl(element, option, painter, widget);
 }

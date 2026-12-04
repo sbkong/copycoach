@@ -47,6 +47,11 @@
 #include <QStyleHints>
 #include <QVBoxLayout>
 
+#ifdef Q_OS_WIN
+#include <dwmapi.h>
+#include <windows.h>
+#endif
+
 #include <algorithm>
 
 namespace cc::ui
@@ -432,6 +437,7 @@ void Shell::applyTheme()
     QApplication::setPalette(m_theme->palette(Surface::Canvas));
     QApplication::setFont(m_theme->font(theme::TypeStyle::Body));
     setPalette(m_theme->palette(Surface::Canvas));
+    colourCaption();
     for (auto &[id, dock] : m_docks) {
         if (auto *frame = qobject_cast<PanelFrame *>(dock->widget())) {
             frame->applyTheme();
@@ -441,6 +447,24 @@ void Shell::applyTheme()
     for (QWidget *widget : QApplication::allWidgets()) {
         widget->update();
     }
+}
+
+/// The window caption takes the canvas colour and the secondary text colour (design review 7 B, 2026-12-04), so
+/// the title bar is part of the app surface rather than the OS's white or black strip. Windows 11 only
+/// (DWMWA_CAPTION_COLOR / DWMWA_TEXT_COLOR, Windows 11 build 22000+); older Windows ignores the call.
+void Shell::colourCaption()
+{
+#ifdef Q_OS_WIN
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast, performance-no-int-to-ptr)
+    auto *hwnd = reinterpret_cast<HWND>(winId());
+    const auto toRef = [](const QColor &color) {
+        return RGB(color.red(), color.green(), color.blue());
+    };
+    COLORREF caption = toRef(m_theme->color(theme::Token::BackgroundCanvasColor));
+    COLORREF text = toRef(m_theme->color(theme::Token::ContentColorSecondary));
+    DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &caption, sizeof(caption));
+    DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, &text, sizeof(text));
+#endif
 }
 
 /// Theme and font size follow the settings at runtime (qpalette.md section 5); dot size is the panel's job.

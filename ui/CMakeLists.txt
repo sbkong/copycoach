@@ -170,4 +170,7 @@ qt_add_resources(cc_ui "wood" PREFIX "/wood" BASE "wood" FILES wood/ebony.png wo
 target_include_directories(cc_ui PUBLIC ${CMAKE_SOURCE_DIR})
 target_compile_definitions(cc_ui PUBLIC QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII)
 target_link_libraries(cc_ui PUBLIC cc_core cc_generated Qt6::Widgets Qt6::Svg Qt6::Network Qt6::PrintSupport PRIVATE cc_verovio)
+if(WIN32)
+    target_link_libraries(cc_ui PRIVATE dwmapi) # Shell::applyTheme colours the window caption (Windows 11)
+endif()
 cc_lint_sources(${CC_UI_SOURCES})

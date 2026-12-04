@@ -25,6 +25,7 @@ endforeach()
 
 file(COPY "${CMAKE_SOURCE_DIR}/third_party/lucide/LICENSE" DESTINATION "${CC_LICENSE_DIR}/lucide")
 file(COPY "${CMAKE_SOURCE_DIR}/third_party/polyhaven/README.md" DESTINATION "${CC_LICENSE_DIR}/polyhaven")
+file(COPY "${CMAKE_SOURCE_DIR}/third_party/radix-colors/LICENSE" DESTINATION "${CC_LICENSE_DIR}/radix-colors")
 file(COPY "${CMAKE_SOURCE_DIR}/third_party/basic_pitch/LICENSE" DESTINATION "${CC_LICENSE_DIR}/basic-pitch")
 file(COPY "${CMAKE_SOURCE_DIR}/third_party/licenses/OFL-1.1.txt" DESTINATION "${CC_LICENSE_DIR}/fonts")
 file(COPY

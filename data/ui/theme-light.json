@@ -3,7 +3,8 @@
  "theme": "light",
  "alpha-format": "#RRGGBBAA (CSS order; convert to #AARRGGBB for QColor)",
  "sources": [
-  "JetBrains IntelliJ theme Light with Light Header ← Light (intellij-community, Apache-2.0; see jetbrains/SOURCES.md)",
+  "Radix Colors 3.0.0 sand / amber / tomato / grass (MIT; see radix/SOURCES.md; 2026-12-04)",
+  "Shape (radii, island gaps): JetBrains IntelliJ theme Light with Light Header ← Light (intellij-community, Apache-2.0; see jetbrains/SOURCES.md)",
   "Okabe-Ito (Wilke, Fundamentals of Data Visualization, Table 19.1)",
   "Spectrum token tiers (primitive/semantic/component)",
   "Fluent 2 type ramp and spacing (guidelines.md 1.2–1.4); fonts: Pretendard 1.3.9, JetBrains Mono 2.304 (SIL OFL 1.1); score text = UI stack since 2026-12-03",
@@ -12,96 +13,54 @@
   "Desk materials: desk_materials.json (ivory/ebony keyboard, felt; score paper and ink per theme; palette-report.md section 7, 2026-12-02)"
  ],
  "primitive": {
-  "jb-gray-1": "#000000",
-  "jb-gray-2": "#27282E",
-  "jb-gray-3": "#383A42",
-  "jb-gray-4": "#494B57",
-  "jb-gray-5": "#5A5D6B",
-  "jb-gray-6": "#6C707E",
-  "jb-gray-7": "#818594",
-  "jb-gray-8": "#A8ADBD",
-  "jb-gray-9": "#C9CCD6",
-  "jb-gray-10": "#D3D5DB",
-  "jb-gray-11": "#DFE1E5",
-  "jb-gray-12": "#EBECF0",
-  "jb-gray-13": "#F7F8FA",
-  "jb-gray-14": "#FFFFFF",
-  "jb-windows-popup-border": "#B9BDC9",
-  "jb-blue-1": "#2E55A3",
-  "jb-blue-2": "#315FBD",
-  "jb-blue-3": "#3369D6",
-  "jb-blue-4": "#3574F0",
-  "jb-blue-5": "#4682FA",
-  "jb-blue-6": "#588CF3",
-  "jb-blue-7": "#709CF5",
-  "jb-blue-8": "#88ADF7",
-  "jb-blue-9": "#A0BDF8",
-  "jb-blue-10": "#C2D6FC",
-  "jb-blue-11": "#D4E2FF",
-  "jb-blue-12": "#EDF3FF",
-  "jb-blue-13": "#F5F8FE",
-  "jb-green-1": "#1E6B33",
-  "jb-green-2": "#1F7536",
-  "jb-green-3": "#1F8039",
-  "jb-green-4": "#208A3C",
-  "jb-green-5": "#369650",
-  "jb-green-6": "#55A76A",
-  "jb-green-7": "#89C398",
-  "jb-green-8": "#AFDBB8",
-  "jb-green-9": "#C5E5CC",
-  "jb-green-10": "#E3F7E7",
-  "jb-green-11": "#F2FCF3",
-  "jb-yellow-1": "#A46704",
-  "jb-yellow-2": "#C27D04",
-  "jb-yellow-3": "#DF9303",
-  "jb-yellow-4": "#FFAF0F",
-  "jb-yellow-5": "#FDBD3D",
-  "jb-yellow-6": "#FED277",
-  "jb-yellow-7": "#FEE6B1",
-  "jb-yellow-8": "#FFF1D1",
-  "jb-yellow-9": "#FFF5DB",
-  "jb-yellow-10": "#FFFAEB",
-  "jb-red-1": "#AD2B38",
-  "jb-red-2": "#BC303E",
-  "jb-red-3": "#CC3645",
-  "jb-red-4": "#DB3B4B",
-  "jb-red-5": "#E55765",
-  "jb-red-6": "#E46A76",
-  "jb-red-7": "#ED99A1",
-  "jb-red-8": "#F2B6BB",
-  "jb-red-9": "#FAD4D8",
-  "jb-red-10": "#FFEBEC",
-  "jb-red-11": "#FFF2F3",
-  "jb-red-12": "#FFF7F7",
-  "jb-orange-1": "#A14916",
-  "jb-orange-2": "#B85516",
-  "jb-orange-3": "#CE6117",
-  "jb-orange-4": "#E56D17",
-  "jb-orange-5": "#EC8F4C",
-  "jb-orange-6": "#F2B181",
-  "jb-orange-7": "#F9D2B6",
-  "jb-orange-8": "#FFEFE3",
-  "jb-orange-9": "#FFF4EB",
-  "jb-teal-1": "#096A6E",
-  "jb-teal-2": "#077A7F",
-  "jb-teal-3": "#058B90",
-  "jb-teal-4": "#039BA1",
-  "jb-teal-5": "#3FB3B8",
-  "jb-teal-6": "#7BCCCF",
-  "jb-teal-7": "#B6E4E5",
-  "jb-teal-8": "#DAF4F5",
-  "jb-teal-9": "#F2FCFC",
-  "jb-purple-1": "#55339C",
-  "jb-purple-2": "#643CB8",
-  "jb-purple-3": "#7444D4",
-  "jb-purple-4": "#834DF0",
-  "jb-purple-5": "#A177F4",
-  "jb-purple-6": "#BFA1F8",
-  "jb-purple-7": "#DCCBFB",
-  "jb-purple-8": "#EFE5FF",
-  "jb-purple-9": "#F5EDFF",
-  "jb-purple-10": "#FAF5FF",
-  "jb-pressed-overlay": "#0000001D",
+  "rx-sand-1": "#fdfdfc",
+  "rx-sand-2": "#f9f9f8",
+  "rx-sand-3": "#f1f0ef",
+  "rx-sand-4": "#e9e8e6",
+  "rx-sand-5": "#e2e1de",
+  "rx-sand-6": "#dad9d6",
+  "rx-sand-7": "#cfceca",
+  "rx-sand-8": "#bcbbb5",
+  "rx-sand-9": "#8d8d86",
+  "rx-sand-10": "#82827c",
+  "rx-sand-11": "#63635e",
+  "rx-sand-12": "#21201c",
+  "rx-amber-1": "#fefdfb",
+  "rx-amber-2": "#fefbe9",
+  "rx-amber-3": "#fff7c2",
+  "rx-amber-4": "#ffee9c",
+  "rx-amber-5": "#fbe577",
+  "rx-amber-6": "#f3d673",
+  "rx-amber-7": "#e9c162",
+  "rx-amber-8": "#e2a336",
+  "rx-amber-9": "#ffc53d",
+  "rx-amber-10": "#ffba18",
+  "rx-amber-11": "#ab6400",
+  "rx-amber-12": "#4f3422",
+  "rx-tomato-1": "#fffcfc",
+  "rx-tomato-2": "#fff8f7",
+  "rx-tomato-3": "#feebe7",
+  "rx-tomato-4": "#ffdcd3",
+  "rx-tomato-5": "#ffcdc2",
+  "rx-tomato-6": "#fdbdaf",
+  "rx-tomato-7": "#f5a898",
+  "rx-tomato-8": "#ec8e7b",
+  "rx-tomato-9": "#e54d2e",
+  "rx-tomato-10": "#dd4425",
+  "rx-tomato-11": "#d13415",
+  "rx-tomato-12": "#5c271f",
+  "rx-grass-1": "#fbfefb",
+  "rx-grass-2": "#f5fbf5",
+  "rx-grass-3": "#e9f6e9",
+  "rx-grass-4": "#daf1db",
+  "rx-grass-5": "#c9e8ca",
+  "rx-grass-6": "#b2ddb5",
+  "rx-grass-7": "#94ce9a",
+  "rx-grass-8": "#65ba74",
+  "rx-grass-9": "#46a758",
+  "rx-grass-10": "#3e9b4f",
+  "rx-grass-11": "#2a7e3b",
+  "rx-grass-12": "#203c25",
   "label-ink-dark": "#111111",
   "label-ink-light": "#ffffff",
   "okabe-orange": "#936400",
@@ -114,140 +73,140 @@
  },
  "semantic": {
   "background-canvas-color": {
-   "$alias": "jb-gray-13",
-   "$from": "Light: ui *.background → Gray13 → #F7F8FA"
+   "$alias": "rx-sand-2",
+   "$from": "Radix Colors 3.0.0 sand-2"
   },
   "background-layer-1-color": {
-   "$alias": "jb-gray-13",
-   "$from": "Light: ui ToolWindow.background → Gray13 → #F7F8FA"
+   "$alias": "rx-sand-2",
+   "$from": "Radix Colors 3.0.0 sand-2"
   },
   "background-content-color": {
-   "$alias": "jb-gray-14",
-   "$from": "Light: ui EditorTabs.background → Gray14 → #FFFFFF"
+   "$alias": "rx-sand-1",
+   "$from": "Radix Colors 3.0.0 sand-1"
   },
   "background-inline-color": {
-   "$alias": "jb-gray-14",
-   "$from": "Light: ui TextField.background → Gray14 → #FFFFFF"
+   "$alias": "rx-sand-2",
+   "$from": "Radix Colors 3.0.0 sand-2"
   },
   "background-layer-2-color": {
-   "$alias": "jb-gray-14",
-   "$from": "Light: ui Popup.background → Gray14 → #FFFFFF"
+   "$alias": "rx-sand-2",
+   "$from": "Radix Colors 3.0.0 sand-2"
   },
   "background-layer-3-color": {
-   "$alias": "jb-gray-14",
-   "$from": "Light: ui ComboBox.ArrowButton.nonEditableBackground → Gray14 → #FFFFFF"
+   "$alias": "rx-sand-3",
+   "$from": "Radix Colors 3.0.0 sand-3"
   },
   "background-elevated-color": {
-   "$alias": "jb-gray-14",
-   "$from": "Light: ui Notification.ToolWindow.informativeBackground → Gray14 → #FFFFFF"
+   "$alias": "rx-sand-3",
+   "$from": "Radix Colors 3.0.0 sand-3"
   },
   "background-hover-color": {
-   "$alias": "jb-blue-12",
-   "$from": "Light: ui *.hoverBackground → Blue12 → #EDF3FF"
+   "$alias": "rx-sand-4",
+   "$from": "Radix Colors 3.0.0 sand-4"
   },
   "background-pressed-color": {
-   "$alias": "jb-pressed-overlay",
-   "$from": "Light: ui ActionButton.pressedBackground → #0000001D"
+   "$alias": "rx-sand-5",
+   "$from": "Radix Colors 3.0.0 sand-5"
   },
   "content-color-default": {
-   "$alias": "jb-gray-1",
-   "$from": "Light with Light Header: ui MainMenu.foreground → Gray1 → #000000"
+   "$alias": "rx-sand-12",
+   "$from": "Radix Colors 3.0.0 sand-12"
   },
   "content-color-secondary": {
-   "$alias": "jb-gray-6",
-   "$from": "Light: ui StatusBar.Widget.foreground → Gray6 → #6C707E"
+   "$alias": "rx-sand-11",
+   "$from": "Radix Colors 3.0.0 sand-11"
   },
   "content-color-tertiary": {
-   "$alias": "jb-gray-7",
-   "$from": "Light: ui *.infoForeground → Gray7 → #818594"
+   "$alias": "rx-sand-10",
+   "$from": "Radix Colors 3.0.0 sand-10"
   },
   "content-color-disabled": {
-   "$alias": "jb-gray-8",
-   "$from": "Light: ui *.disabledForeground → Gray8 → #A8ADBD"
+   "$alias": "rx-sand-9",
+   "$from": "Radix Colors 3.0.0 sand-9"
   },
   "content-color-link": {
-   "$alias": "jb-blue-2",
-   "$from": "Light: ui Link.activeForeground → Blue2 → #315FBD"
+   "$alias": "rx-amber-11",
+   "$from": "Radix Colors 3.0.0 amber-11"
   },
   "icon-color-default": {
-   "$alias": "jb-gray-5",
-   "$from": "Light: ui ToolWindow.Button.foreground → Gray5 → #5A5D6B"
+   "$alias": "rx-sand-11",
+   "$from": "Radix Colors 3.0.0 sand-11"
   },
   "border-color-default": {
-   "$alias": "jb-gray-12",
-   "$from": "Light: ui Borders.color → Gray12 → #EBECF0"
+   "$alias": "rx-sand-6",
+   "$from": "Radix Colors 3.0.0 sand-6"
   },
   "border-color-emphasis": {
-   "$alias": "jb-gray-9",
-   "$from": "Light: ui Component.borderColor → Gray9 → #C9CCD6"
+   "$alias": "rx-sand-7",
+   "$from": "Radix Colors 3.0.0 sand-7"
   },
   "separator-color": {
-   "$alias": "jb-gray-12",
-   "$from": "Light: ui *.separatorColor → Gray12 → #EBECF0"
+   "$alias": "rx-sand-6",
+   "$from": "Radix Colors 3.0.0 sand-6"
   },
   "accent-color-default": {
-   "$alias": "jb-blue-4",
-   "$from": "Light: ui Button.default.startBackground → Blue4 → #3574F0"
+   "$alias": "rx-amber-9",
+   "$from": "Radix Colors 3.0.0 amber-9"
   },
   "accent-content-color-on-accent": {
-   "$alias": "jb-gray-14",
-   "$from": "Light: ui Button.default.foreground → Gray14 → #FFFFFF"
+   "$alias": "rx-amber-12",
+   "$from": "Radix Colors 3.0.0 amber-12"
   },
   "accent-background-color-default": {
-   "$alias": "jb-blue-11",
-   "$from": "Light: ui *.selectionBackground → Blue11 → #D4E2FF"
+   "$alias": "rx-sand-12",
+   "$from": "Radix Colors 3.0.0 sand-12"
   },
   "accent-content-color-on-background": {
-   "$alias": "jb-gray-1",
-   "$from": "Light: ui *.selectionForeground → Gray1 → #000000"
+   "$alias": "rx-sand-1",
+   "$from": "Radix Colors 3.0.0 sand-1"
   },
   "accent-background-color-inactive": {
-   "$alias": "jb-gray-11",
-   "$from": "Light: ui *.selectionInactiveBackground → Gray11 → #DFE1E5"
+   "$alias": "rx-sand-5",
+   "$from": "Radix Colors 3.0.0 sand-5"
   },
   "focus-color": {
-   "$alias": "jb-blue-4",
-   "$from": "Light: ui *.focusColor → Blue4 → #3574F0"
+   "$alias": "rx-amber-11",
+   "$from": "Radix Colors 3.0.0 amber-11"
   },
   "negative-color-default": {
-   "$alias": "jb-red-3",
-   "$from": "Light with Light Header: color Red3 → #CC3645"
+   "$alias": "rx-tomato-11",
+   "$from": "Radix Colors 3.0.0 tomato-11"
   },
   "negative-background-color-default": {
-   "$alias": "jb-red-11",
-   "$from": "Light: ui ValidationTooltip.errorBackground → Red11 → #FFF2F3"
+   "$alias": "rx-tomato-3",
+   "$from": "Radix Colors 3.0.0 tomato-3"
   },
   "negative-border-color": {
-   "$alias": "jb-red-7",
-   "$from": "Light: ui ValidationTooltip.errorBorderColor → Red7 → #ED99A1"
+   "$alias": "rx-tomato-7",
+   "$from": "Radix Colors 3.0.0 tomato-7"
   },
   "notice-color-default": {
-   "$alias": "jb-orange-2",
-   "$from": "Light with Light Header: color Orange2 → #B85516"
+   "$alias": "rx-amber-11",
+   "$from": "Radix Colors 3.0.0 amber-11"
   },
   "notice-background-color-default": {
-   "$alias": "jb-yellow-9",
-   "$from": "Light: ui ValidationTooltip.warningBackground → Yellow9 → #FFF5DB"
+   "$alias": "rx-amber-3",
+   "$from": "Radix Colors 3.0.0 amber-3"
   },
   "positive-color-default": {
-   "$alias": "jb-green-3",
-   "$from": "Light with Light Header: color Green3 → #1F8039"
+   "$alias": "rx-grass-11",
+   "$from": "Radix Colors 3.0.0 grass-11"
   },
   "positive-background-color-default": {
-   "$alias": "jb-green-11",
-   "$from": "Light: ui Editor.ToolTip.successBackground → Green11 → #F2FCF3"
+   "$alias": "rx-grass-3",
+   "$from": "Radix Colors 3.0.0 grass-3"
   },
   "tooltip-background-color": {
-   "$alias": "jb-gray-14",
-   "$from": "Light with Light Header: ui ToolTip.background → Gray14 → #FFFFFF"
+   "$alias": "rx-sand-12",
+   "$from": "Radix Colors 3.0.0 sand-12"
   },
   "tooltip-content-color": {
-   "$alias": "jb-gray-1",
-   "$from": "Light with Light Header: ui ToolTip.foreground → Gray1 → #000000"
+   "$alias": "rx-sand-1",
+   "$from": "Radix Colors 3.0.0 sand-1"
   },
   "overlay-scrim-color": {
-   "$alias": "jb-gray-1",
-   "$from": "Light with Light Header: color Gray1 → #000000"
+   "$alias": "rx-sand-12",
+   "$from": "Radix Colors 3.0.0 sand-12"
   },
   "chord-c-color": {
    "$alias": "okabe-yellow"

@@ -123,6 +123,10 @@ licence texts live in `licenses/`; each item below names its file. Versions were
 16. 메트로놈 소리(`sounds/metronome/`), 루틴 정의(`data/routines/`), UI 데이터(`data/ui/`)는 CopyCoach 자체 파일입니다(MIT).
     The metronome sounds, routine definitions and UI data are CopyCoach's own (MIT).
 
+16b. **Radix Colors 3.0.0** 색 스케일 값(`data/ui/theme-*.json`의 `rx-*` 원시 토큰) — UI 크롬 색 / chrome colours
+    Copyright © 2021 Radix — MIT — `licenses/radix-colors/LICENSE` (원본 CSS는 `docs/ui/tokens/radix/`, 2026-12-04;
+    값만 읽어 토큰 JSON으로 만듭니다 / only the colour values are read into the token JSON)
+
 16a. **Poly Haven 나무 텍스처 3장**(Qt 리소스 `ui/wood/*.png`) — 지판 나뭇결 / fingerboard grain
     Flamed Black Veneer · Rosewood Veneer 02 · White Maple Veneer, by Jenelle van Heerden (https://polyhaven.com)
     CC0 1.0 Universal — `licenses/polyhaven/README.md`(출처·변환 방법 / sources and how the maps were made)

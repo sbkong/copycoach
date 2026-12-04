@@ -46,7 +46,7 @@ TEST_CASE("theme: both token files load, every colour token resolves except the 
     REQUIRE(dark.load(themePath("theme-dark.json")));
     REQUIRE(dark.isDark());
     REQUIRE(dark.shape(theme::Shape::ControlRadius) == 8.0);
-    REQUIRE(dark.color(theme::Token::BackgroundHoverColor).alpha() < 255); // #RRGGBBAA parsed as alpha
+    REQUIRE(dark.color(theme::Token::FretboardEbonyGrainColor).alpha() < 255); // #RRGGBBAA parsed as alpha
     Theme light;
     REQUIRE(light.load(themePath("theme-light.json")));
     REQUIRE_FALSE(light.isDark());

@@ -311,6 +311,7 @@ private:
     void addDock(panel::Id id, QStackedWidget *stack);
     void placeDock(panel::Id id, QDockWidget *dock);
     void applyTheme();
+    void colourCaption();
     void applyAppearanceSettings(setting::Key key);
     void reloadThemeFromSettings();
     void goToStart();
