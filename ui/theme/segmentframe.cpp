@@ -24,7 +24,6 @@ namespace
 
 constexpr int borderPx = 1;
 constexpr qreal halfPixel = 0.5;
-constexpr qint64 velocityWindowMs = 100; // the pointer's path over the last 100 ms gives the release velocity
 
 /// Windows "Fast Out, Slow In" decelerate curve, cubic-bezier(0, 0, 0, 1) (guidelines.md 1.7).
 QEasingCurve decelerate()
@@ -70,7 +69,6 @@ SegmentFrame::SegmentFrame(const Theme &theme, QWidget *parent)
     connect(m_slide, &QVariantAnimation::valueChanged, this, [this] {
         update();
     });
-    m_clock.start();
 }
 
 void SegmentFrame::setColumns(int columns)
@@ -180,7 +178,7 @@ bool SegmentFrame::eventFilter(QObject *watched, QEvent *event)
     case QEvent::MouseButtonRelease:
         if (m_pressed == button && mouse->button() == Qt::LeftButton) {
             const bool dragged = m_dragPill.has_value();
-            release(mouse);
+            release();
             return dragged;
         }
         return false;
@@ -194,8 +192,6 @@ void SegmentFrame::pressOn(QToolButton *button, const QMouseEvent *event)
     m_pressed = button;
     m_pressPos = mapFromGlobal(event->globalPosition());
     m_grabOffset = pillFor(button).topLeft() - m_pressPos;
-    m_samples.clear();
-    m_samples.push_back({m_pressPos, m_clock.elapsed()});
 }
 
 /// Past the start-drag distance the pill follows the pointer, kept inside the frame's border.
@@ -212,24 +208,18 @@ void SegmentFrame::dragTo(const QMouseEvent *event)
     QRectF pill = pillFor(m_pressed);
     pill.moveTopLeft(pos + m_grabOffset);
     m_dragPill = clampInside(pill, innerRect());
-    const qint64 now = m_clock.elapsed();
-    m_samples.push_back({pos, now});
-    while (m_samples.size() > 2 && now - m_samples[1].ms > velocityWindowMs) {
-        m_samples.erase(m_samples.begin());
-    }
     update();
 }
 
-/// Where the pill's momentum would carry its centre decides the button; a short slow drag thus falls back.
-void SegmentFrame::release(const QMouseEvent *event)
+/// The button nearest to the pill's centre wins: a drag that stops short of the midpoint falls back.
+void SegmentFrame::release()
 {
     const QToolButton *origin = m_pressed;
     m_pressed = nullptr;
     if (!m_dragPill.has_value()) {
         return;
     }
-    const QPointF velocity = releaseVelocity(mapFromGlobal(event->globalPosition()));
-    const QPointF centre = m_dragPill->center() + velocity * m_theme->motion(theme::Motion::FlickProjection);
+    const QPointF centre = m_dragPill->center();
     m_pill = *m_dragPill; // the slide home starts where the pointer let go
     m_dragPill.reset();
     QToolButton *target = nearest(centre);
@@ -239,21 +229,6 @@ void SegmentFrame::release(const QMouseEvent *event)
     } else {
         target->click(); // checks it (toggled -> slideTo) and tells the owner like a plain click
     }
-}
-
-/// Measured up to the release itself, so a pointer that stopped before letting go has no momentum left
-/// (user 2026-12-03 "멈췄다고 놔도 더 멀리 간다"): only the path inside the window before the release counts.
-QPointF SegmentFrame::releaseVelocity(QPointF at) const
-{
-    const qint64 now = m_clock.elapsed();
-    const auto from = std::ranges::find_if(m_samples, [now](const Sample &sample) {
-        return now - sample.ms <= velocityWindowMs;
-    });
-    if (from == m_samples.end()) {
-        return {};
-    }
-    const qint64 ms = std::max<qint64>(now - from->ms, 1);
-    return (at - from->pos) / static_cast<qreal>(ms);
 }
 
 QToolButton *SegmentFrame::nearest(QPointF point) const

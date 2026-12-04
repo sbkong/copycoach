@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
-#include <QElapsedTimer>
 #include <QPointF>
 #include <QRectF>
 #include <QWidget>
@@ -21,8 +20,8 @@ class QVariantAnimation;
 // One frame = one auto-exclusive group, so two frames never uncheck each other. The frame paints the selection
 // pill itself and slides it to a newly checked button like Apple's segmented control (user 2026-12-03
 // "스르륵"): motion.duration-fast with the Windows decelerate curve. The pill can also be dragged (user
-// 2026-12-03 "드래그 드랍하면 물리적 속도 가속도"): on release it lands on the button nearest to where its
-// momentum would carry it, so a slow short drag falls back and a flick jumps a segment; it lands with a spring.
+// 2026-12-03): on release it springs to the button nearest to where it was let go, so a drag that stops short of
+// the midpoint falls back. No momentum: a flick carried it past the segment the user meant (user 2026-12-04).
 namespace cc::ui
 {
 
@@ -50,17 +49,11 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
-    struct Sample {
-        QPointF pos;
-        qint64 ms = 0;
-    };
-
     [[nodiscard]] QRectF innerRect() const;
     void slideTo(const QToolButton *button);
     void pressOn(QToolButton *button, const QMouseEvent *event);
     void dragTo(const QMouseEvent *event);
-    void release(const QMouseEvent *event);
-    [[nodiscard]] QPointF releaseVelocity(QPointF at) const;
+    void release();
     [[nodiscard]] QToolButton *nearest(QPointF point) const;
 
     const Theme *m_theme;
@@ -70,14 +63,12 @@ private:
     int m_columns = 0;
     std::vector<QToolButton *> m_buttons;
     std::vector<const QToolButton *> m_alwaysStrong;
-    // A press on the checked button may turn into a drag; the samples give the velocity at release.
+    // A press on the checked button may turn into a drag.
     QToolButton *m_pressed = nullptr;
     QPointF m_pressPos;
     QPointF m_grabOffset;
     std::optional<QRectF> m_dragPill;
     bool m_landing = false; // the next slide settles a drag: spring curve, duration-normal
-    QElapsedTimer m_clock;
-    std::vector<Sample> m_samples;
 };
 
 } // namespace cc::ui

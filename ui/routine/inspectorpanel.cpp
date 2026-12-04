@@ -69,8 +69,8 @@ QString optionLabel(const std::string &name, const std::string &value)
         {"root", QStringLiteral("기본")},
         {"1st", QStringLiteral("1")},
         {"2nd", QStringLiteral("2")},
-        {"up", QStringLiteral("↑")},
-        {"down", QStringLiteral("↓")},
+        {"up", QStringLiteral("상행")}, // words, not arrows (user 2026-12-04)
+        {"down", QStringLiteral("하행")},
     };
     static const std::map<std::string, QString> modeNames{
         {"1", QStringLiteral("이오니안")},

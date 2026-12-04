@@ -325,7 +325,7 @@ TEST_CASE("shell: every inspector segment keeps its own checked button")
     QTest::qWait(20);
     REQUIRE(f.session.state().options.at("cycle") == "3-6");
     REQUIRE(button(QStringLiteral("3·6"))->isChecked());
-    REQUIRE(button(QStringLiteral("↑"))->isChecked());
+    REQUIRE(button(QStringLiteral("상행"))->isChecked());
     REQUIRE(button(QStringLiteral("자동"))->isChecked());
     REQUIRE(button(QStringLiteral("123"))->isChecked());
     REQUIRE_FALSE(button(QStringLiteral("2·7"))->isChecked());
