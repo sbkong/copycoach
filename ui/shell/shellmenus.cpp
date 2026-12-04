@@ -292,7 +292,7 @@ void Shell::markCheckable()
     for (const Id id : checkableActions) {
         m_actions->action(id)->setCheckable(true);
     }
-    for (int n = 1; n <= 4; ++n) {
+    for (int n = 1; n <= routine::RoutineTimer::moduleCount; ++n) {
         m_actions->action(Id::RoutineModuleN, n)->setCheckable(true);
     }
     auto *themes = new QActionGroup(this);
@@ -853,7 +853,7 @@ void Shell::wireRoutineNavigation()
             m_session->setSelectedSlot(n - 1);
         });
     }
-    for (int n = 1; n <= 4; ++n) {
+    for (int n = 1; n <= routine::RoutineTimer::moduleCount; ++n) {
         connect(m_actions->action(Id::RoutineModuleN, n), &QAction::triggered, this, [this, n] {
             m_session->setModule(QStringLiteral("0%1").arg(n).toStdString());
         });

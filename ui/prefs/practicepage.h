@@ -50,7 +50,7 @@ private:
     QComboBox *m_metronome;
     QComboBox *m_guitar;
     QComboBox *m_piano;
-    std::array<QSpinBox *, 4> m_timer{};
+    std::array<QSpinBox *, 3> m_timer{};
     QSpinBox *m_tempo;
     QComboBox *m_timeSig;
     QCheckBox *m_autoAssign;

@@ -19,7 +19,7 @@ class Theme;
 
 /// Two or three sentences for a mode option name ("order", "cycle", ...); empty for an unknown name.
 [[nodiscard]] QString optionHelp(const std::string &name);
-/// One line for a module id ("01".."04") or a mode id ("diatonic-loop", ...); empty when unknown.
+/// One line for a module id ("01".."03") or a mode id ("diatonic-loop", ...); empty when unknown.
 [[nodiscard]] QString moduleHelp(const std::string &moduleId);
 [[nodiscard]] QString modeHelp(const std::string &modeId);
 /// The first sentence of a help text (up to the first "다."), for the one line that stays on screen.

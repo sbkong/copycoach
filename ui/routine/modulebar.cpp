@@ -19,8 +19,7 @@ ModuleBar::ModuleBar(const Theme &theme, RoutineSession &session, RoutineTimerCo
 {
     setAccessibleName(tr("루틴 모듈"));
     for (const routine::ModuleDefinition &module : m_session->definition().modules) {
-        QToolButton *button = addButton(QString(), QString::fromStdString(module.name));
-        button->setEnabled(!module.modes.empty()); // 04 waits for its fingerings
+        const QToolButton *button = addButton(QString(), QString::fromStdString(module.name));
         connect(button, &QToolButton::clicked, this, [this, id = module.id] {
             m_session->setModule(id);
         });
@@ -31,15 +30,11 @@ ModuleBar::ModuleBar(const Theme &theme, RoutineSession &session, RoutineTimerCo
     syncChecked();
 }
 
-/// "쉘 + 드랍 2 · 03:20", "✔" once the segment is done (the length is the tooltip); the module on hold says
-/// "운지 미정" instead.
+/// "쉘 + 드랍 2 · 03:20", "✔" once the segment is done (the length is the tooltip).
 QString ModuleBar::textFor(int index) const
 {
     const routine::ModuleDefinition &module = m_session->definition().modules[static_cast<std::size_t>(index)];
     QString text = QString::fromStdString(module.name);
-    if (module.modes.empty()) {
-        return text + tr(" · 운지 미정");
-    }
     const int elapsed = m_timer->timer().elapsedSeconds(index);
     const int length = m_timer->lengthSeconds(index);
     text += QStringLiteral(" · %1:%2")
@@ -56,8 +51,7 @@ void ModuleBar::refreshText()
     for (std::size_t i = 0; i < buttons().size(); ++i) {
         const int index = static_cast<int>(i);
         buttons()[i]->setText(textFor(index));
-        const bool held = m_session->definition().modules[i].modes.empty();
-        buttons()[i]->setToolTip(held ? QString() : tr("%1분").arg(m_timer->lengthSeconds(index) / 60));
+        buttons()[i]->setToolTip(tr("%1분").arg(m_timer->lengthSeconds(index) / 60));
     }
 }
 

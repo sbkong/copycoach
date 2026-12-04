@@ -9,7 +9,7 @@
 class QToolButton;
 
 // The module segment at the toolbar's left (user 2026-11-29, 흐름 2: where the workspace buttons were): one
-// exclusive button per module with its practised time, "운지 미정" for the module on hold. Replaces the tab bar
+// exclusive button per module with its practised time. Replaces the tab bar
 // that sat above the fretboard.
 namespace cc::ui
 {

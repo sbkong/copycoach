@@ -314,9 +314,6 @@ QStringList StatsFullView::suggestionLines() const
     const QDate today = QDate::currentDate();
     QStringList lines;
     for (const routine::ModuleDefinition &module : m_definition->modules) {
-        if (module.modes.empty()) {
-            continue; // on hold (04): nothing to practise yet
-        }
         const auto last = std::ranges::find(m_model->runs(), module.id, &stats::RoutineRun::module);
         const QString name = QString::fromStdString(module.name);
         if (last == m_model->runs().end()) {

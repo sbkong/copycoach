@@ -13,6 +13,16 @@ if(NOT MSVC)
     message(FATAL_ERROR "CopyCoach v1 targets MSVC (VS 2026 Build Tools); other compilers come with the portability stage.")
 endif()
 
+# Ninja matches cl's /showIncludes lines against this prefix byte for byte. The Korean Build Tools ship no English
+# resources (VSLANG=1033 changes nothing), cl prints the Korean prefix in the console code page, and CMake's
+# detection stored it as U+FFFD garbage, so every object carried 0 header deps and header edits left stale
+# objects (2026-11-27 ~ 12-05, docs/dev/coding-standards.md section 13). Builds run under code page 65001
+# (tools/dev-build.bat), so the UTF-8 Korean prefix is the one to match.
+string(ASCII 239 191 189 CC_REPLACEMENT_CHAR)
+if(CMAKE_CL_SHOWINCLUDES_PREFIX MATCHES "${CC_REPLACEMENT_CHAR}")
+    set(CMAKE_CL_SHOWINCLUDES_PREFIX "참고: 포함 파일: ")
+endif()
+
 # One interface target carries the compile contract so every cc_* target gets the same flags.
 add_library(cc_options INTERFACE)
 target_compile_options(cc_options INTERFACE

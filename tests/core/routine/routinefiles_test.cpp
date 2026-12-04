@@ -79,7 +79,10 @@ TEST_CASE("definition: broken files are reported as values, not crashes")
     writeText(dir / "garbage.json", "{ not json");
     REQUIRE(loadRoutineDefinition(dir / "garbage.json").error().code == ErrorCode::FileCorrupt);
 
-    writeText(dir / "custom.json", R"({"schema_version": 1, "modules": [{"id": "02", "modes": []}],
+    writeText(dir / "nomodes.json", R"({"schema_version": 1, "modules": [{"id": "02", "modes": []}]})");
+    REQUIRE(loadRoutineDefinition(dir / "nomodes.json").error().code == ErrorCode::FileCorrupt); // 04 left 2026-12-05
+
+    writeText(dir / "custom.json", R"({"schema_version": 1, "modules": [{"id": "02", "modes": [{"id": "x"}]}],
                                        "weekday_plan": {"tue": {"mode": 5, "keys": ["Eb", "Ab"]}}})");
     const auto custom = loadRoutineDefinition(dir / "custom.json");
     REQUIRE(custom.has_value());

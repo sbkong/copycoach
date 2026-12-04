@@ -59,7 +59,7 @@ public:
     /// lastError() tells why (recording never interrupts practice).
     void record(const StatsEvent &event) override;
 
-    /// Seconds practised per module id ("01".."04") since `since`: each growth of a (session, module) running
+    /// Seconds practised per module id ("01".."03") since `since`: each growth of a (session, module) running
     /// total (ticks and stops carry it) counts when it was reported at or after `since`, the rule of
     /// routineSecondsPerDay, so a module that ran across local midnight shows only its later part as today.
     [[nodiscard]] Result<SecondsPerModule> routineSecondsPerModule(TimePoint since) const override;

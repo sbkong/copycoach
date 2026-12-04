@@ -21,7 +21,7 @@ enum class TimerState : std::uint8_t {
 class RoutineTimer
 {
 public:
-    static constexpr int moduleCount = 4;
+    static constexpr int moduleCount = 3; // 01 scale · 02 shell+drop 2 · 03 triads (04 lines: TODO.md)
 
     /// Enters a module: loads its segment length and goes Idle. Elapsed time of every module is kept.
     void enterModule(int module, int lengthSeconds);

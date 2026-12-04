@@ -24,7 +24,7 @@ namespace
 constexpr int maxCountInBars = 4;
 constexpr int maxTimerMinutes = 120;
 constexpr std::array<const char *, 5> timeSignatures{"4/4", "3/4", "6/8", "2/4", "5/4"};
-constexpr std::array<const char *, 4> timerLabels{"01 스케일", "02 쉘+드랍2", "03 트라이어드", "04 라인"};
+constexpr std::array<const char *, 3> timerLabels{"01 스케일", "02 쉘+드랍2", "03 트라이어드"};
 
 } // namespace
 

@@ -61,8 +61,8 @@ Result<ModeDefinition> parseMode(const json &node, const std::filesystem::path &
 Result<ModuleDefinition> parseModule(const json &node, const std::filesystem::path &path)
 {
     const std::string id = node.value("id", "");
-    if (id.size() != 2 || id < "01" || id > "04") {
-        return corrupt(path, R"(module id must be "01".."04", got ")" + id + "\"");
+    if (id.size() != 2 || id < "01" || id > "03") {
+        return corrupt(path, R"(module id must be "01".."03", got ")" + id + "\"");
     }
     ModuleDefinition module{id, node.value("name", ""), node.value("default_minutes", 10), {}};
     if (module.defaultMinutes <= 0) {
@@ -74,6 +74,9 @@ Result<ModuleDefinition> parseModule(const json &node, const std::filesystem::pa
             return std::unexpected(mode.error());
         }
         module.modes.push_back(std::move(*mode));
+    }
+    if (module.modes.empty()) {
+        return corrupt(path, "module " + id + " has no modes"); // 04 라인 left the app 2026-12-05 (TODO.md)
     }
     return module;
 }
@@ -154,28 +157,25 @@ RoutineDefinition builtInRoutineDefinition()
                          {ModeDefinition{"diagonal",
                                          "대각선",
                                          {{"root_on", {"5A", "6E"}}, {"mode", {"1", "2", "3", "4", "5", "6", "7"}}}}}},
-        ModuleDefinition{"02",
-                         "쉘 + 드랍 2",
-                         10,
-                         {ModeDefinition{"diatonic-loop",
-                                         "다이어토닉 루프",
-                                         {{"order", {"circle5", "scale"}}, {"upper", {"off", "on"}}}},
-                          ModeDefinition{"secondary-dominant",
-                                         "세컨더리 도미넌트",
-                                         {{"upper", {"off", "diatonic", "chromatic"}}}}}},
         ModuleDefinition{
-            "03",
-            "트라이어드",
+            "02",
+            "쉘 + 드랍 2",
             10,
-            {ModeDefinition{"closed",
-                            "클로즈드",
-                            {{"strings", {"123", "234", "345", "456"}},
-                             {"inversion", {"auto", "root", "1st", "2nd"}},
-                             {"cycle", {"2-7", "3-6", "4-5"}},
-                             {"direction", {"up", "down"}}}},
-             ModeDefinition{"open", "오픈", {{"cycle", {"2-7", "3-6"}}, {"direction", {"up", "down"}}}}}},
-        ModuleDefinition{"04", "라인", 30, {}}, // "(보류)" dropped from the label (user 2026-11-28)
-    };
+            {ModeDefinition{"diatonic-loop",
+                            "다이어토닉 루프",
+                            {{"order", {"circle5", "scale"}}, {"upper", {"off", "on"}}}},
+             ModeDefinition{"secondary-dominant", "세컨더리 도미넌트", {{"upper", {"off", "diatonic", "chromatic"}}}}}},
+        ModuleDefinition{"03",
+                         "트라이어드",
+                         10,
+                         {ModeDefinition{"closed",
+                                         "클로즈드",
+                                         {{"strings", {"123", "234", "345", "456"}},
+                                          {"inversion", {"auto", "root", "1st", "2nd"}},
+                                          {"cycle", {"2-7", "3-6", "4-5"}},
+                                          {"direction", {"up", "down"}}}},
+                          ModeDefinition{"open", "오픈", {{"cycle", {"2-7", "3-6"}}, {"direction", {"up", "down"}}}}}},
+    }; // 04 라인 (Wes lines) left the app 2026-12-05: user, until the fingerings are confirmed (TODO.md)
     for (std::size_t day = 0; day < definition.weekdayPlan.size(); ++day) {
         definition.weekdayPlan[day] = theory::defaultWeekdayPlan(static_cast<theory::Weekday>(day));
     }

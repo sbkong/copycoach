@@ -140,7 +140,7 @@ TEST_CASE("stats dock: at the default dock width the module bars stay visible, t
     REQUIRE(accentPixelsInRow(image, module01, accent) == 0); // nothing practised in 01: an empty track
 }
 
-TEST_CASE("stats dock: a module id outside 01..04 is shown nowhere, not credited to module 01")
+TEST_CASE("stats dock: a module id outside 01..03 is shown nowhere, not credited to module 01")
 {
     const Fixture f;
     stats::SqliteStatsStore store;

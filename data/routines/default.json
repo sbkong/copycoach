@@ -63,12 +63,6 @@
           }
         }
       ]
-    },
-    {
-      "id": "04",
-      "name": "라인",
-      "default_minutes": 30,
-      "modes": []
     }
   ],
   "weekday_plan": {

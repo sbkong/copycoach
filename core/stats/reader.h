@@ -19,7 +19,7 @@ namespace cc::stats
 using TimePoint = std::chrono::system_clock::time_point;
 /// A local calendar date (midnight-to-midnight in the zone the store was given), never an instant.
 using LocalDay = std::chrono::local_days;
-/// Module id ("01".."04") -> seconds.
+/// Module id ("01".."03") -> seconds.
 using SecondsPerModule = std::map<std::string, int>;
 using SecondsPerDay = std::map<LocalDay, int>;
 /// Module id -> note name ("C", "Db", ...) -> how many module starts listed that key.
@@ -42,7 +42,7 @@ using SecondsPerStage = std::map<int, int>;
 /// last tick when the session ended without one. What the full stats view lists (2026-11-29).
 struct RoutineRun {
     TimePoint startedAt;
-    std::string module; // "01".."04"
+    std::string module; // "01".."03"
     std::string mode;
     std::vector<std::string> keys; // note names as the start event listed them
     int seconds = 0; // growth of the module's running total while the run lasted

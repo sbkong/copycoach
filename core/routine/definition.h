@@ -23,7 +23,7 @@ struct ModeDefinition { // NOLINT(bugprone-exception-escape) plain aggregate; st
 };
 
 struct ModuleDefinition { // NOLINT(bugprone-exception-escape) plain aggregate; string members may allocate
-    std::string id; // "01".."04", same as the stats event module field
+    std::string id; // "01".."03", same as the stats event module field
     std::string name;
     int defaultMinutes = 10;
     std::vector<ModeDefinition> modes; // empty while a module is on hold
@@ -37,7 +37,8 @@ struct RoutineDefinition {
 
 constexpr int routineSchemaVersion = 1;
 
-/// Parses and validates the file: ids "01".."04", non-empty option lists, modes 1..7, key names. Keys "auto"
+/// Parses and validates the file: ids "01".."03", at least one mode each, non-empty option lists, modes 1..7,
+/// key names. Keys "auto"
 /// resolve to theory::defaultWeekdayPlan.
 Result<RoutineDefinition> loadRoutineDefinition(const std::filesystem::path &path);
 

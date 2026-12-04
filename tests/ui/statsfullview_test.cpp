@@ -128,7 +128,6 @@ TEST_CASE("stats full view: a seeded store fills the tiles, the calendar, the ch
     const QString again = view.listText(QStringLiteral("다시 하면 좋을 연습"));
     REQUIRE(again.contains(QStringLiteral("트라이어드 · 아직 한 번도 안 함")));
     REQUIRE(again.contains(QStringLiteral("키 Db · D · Eb · E · Gb · Ab · A · Bb · B · 최근 28일 동안 없음")));
-    REQUIRE_FALSE(again.contains(QStringLiteral("라인"))); // on hold: nothing to suggest
     const QString perMode = view.listText(QStringLiteral("연습별 기록"));
     REQUIRE(perMode.startsWith(QStringLiteral("스케일 · 대각선 · 2분 · 1회 · 마디 ")) == false);
     REQUIRE(perMode.startsWith(QStringLiteral("스케일 · 대각선 · 2분 · 1회 · 마지막 "))); // newest first

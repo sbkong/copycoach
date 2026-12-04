@@ -223,7 +223,7 @@ TEST_CASE("sqlite stats store: key coverage counts the keys of module starts in 
     clock.now += 1h;
     store.record(start("02", {"C"}));
     store.record(start("03", {"Db"}));
-    store.record({std::string(event::routineModuleStart), {{"module", "04"}}}); // no keys: ignored
+    store.record({std::string(event::routineModuleStart), {{"module", "01"}}}); // no keys: ignored
 
     const auto coverage = store.routineKeyCoverage(sys_days{2026y / 11 / 1});
     REQUIRE(coverage);

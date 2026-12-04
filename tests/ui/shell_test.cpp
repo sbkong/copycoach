@@ -362,9 +362,6 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     }
     REQUIRE(modeHelpButton != nullptr);
     REQUIRE(modeHelpButton->property("helpText").toString() == modeHelp("diatonic-loop"));
-    f.session.setModule("04");
-    QTest::qWait(20);
-    REQUIRE(modules->buttons()[3]->text() == QStringLiteral("라인 · 운지 미정")); // no "04", no "(보류)"
     // Left / Right walk the chords too (user 2026-11-28), next to the PgUp / PgDown they had.
     REQUIRE(f.actions.action(action::Id::RoutineChordNext)->shortcuts().contains(QKeySequence(Qt::Key_Right)));
     REQUIRE(f.actions.action(action::Id::RoutineChordPrev)->shortcuts().contains(QKeySequence(Qt::Key_Left)));
@@ -380,8 +377,7 @@ TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
     QTest::qWait(50);
     auto *modules = shell.findChild<ModuleBar *>();
     REQUIRE(modules != nullptr);
-    REQUIRE(modules->buttons().size() == 4);
-    REQUIRE_FALSE(modules->buttons()[3]->isEnabled()); // 라인: no fingerings yet
+    REQUIRE(modules->buttons().size() == 3); // 04 라인 left the app 2026-12-05
     const auto modeButton = [&](const QString &name) -> QToolButton * {
         for (QToolButton *b : shell.findChildren<QToolButton *>()) {
             if (b->accessibleName() == name) {

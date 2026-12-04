@@ -617,7 +617,7 @@
       "id": "routine.module.{n}",
       "range": [
         1,
-        4
+        3
       ],
       "ctx": "routine",
       "label": "모듈 0{n} 이동",
@@ -2034,8 +2034,7 @@
         "default": [
           10,
           10,
-          10,
-          30
+          10
         ]
       },
       {

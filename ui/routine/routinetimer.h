@@ -30,7 +30,7 @@ public:
     [[nodiscard]] QString remainingText() const;
     [[nodiscard]] QString moduleLabel(int module) const;
     [[nodiscard]] int lengthSeconds(int module) const;
-    /// "01".."04" -> 0..3; anything else -> 0.
+    /// "01".."03" -> 0..2; anything else -> 0.
     [[nodiscard]] static int moduleIndexOf(const std::string &moduleId);
 
     void toggle();
