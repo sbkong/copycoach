@@ -59,8 +59,8 @@ private:
     void slideTo(const QToolButton *button);
     void pressOn(QToolButton *button, const QMouseEvent *event);
     void dragTo(const QMouseEvent *event);
-    void release();
-    [[nodiscard]] QPointF releaseVelocity() const;
+    void release(const QMouseEvent *event);
+    [[nodiscard]] QPointF releaseVelocity(QPointF at) const;
     [[nodiscard]] QToolButton *nearest(QPointF point) const;
 
     const Theme *m_theme;

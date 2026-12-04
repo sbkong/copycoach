@@ -180,7 +180,7 @@ bool SegmentFrame::eventFilter(QObject *watched, QEvent *event)
     case QEvent::MouseButtonRelease:
         if (m_pressed == button && mouse->button() == Qt::LeftButton) {
             const bool dragged = m_dragPill.has_value();
-            release();
+            release(mouse);
             return dragged;
         }
         return false;
@@ -221,14 +221,15 @@ void SegmentFrame::dragTo(const QMouseEvent *event)
 }
 
 /// Where the pill's momentum would carry its centre decides the button; a short slow drag thus falls back.
-void SegmentFrame::release()
+void SegmentFrame::release(const QMouseEvent *event)
 {
     const QToolButton *origin = m_pressed;
     m_pressed = nullptr;
     if (!m_dragPill.has_value()) {
         return;
     }
-    const QPointF centre = m_dragPill->center() + releaseVelocity() * m_theme->motion(theme::Motion::FlickProjection);
+    const QPointF velocity = releaseVelocity(mapFromGlobal(event->globalPosition()));
+    const QPointF centre = m_dragPill->center() + velocity * m_theme->motion(theme::Motion::FlickProjection);
     m_pill = *m_dragPill; // the slide home starts where the pointer let go
     m_dragPill.reset();
     QToolButton *target = nearest(centre);
@@ -240,15 +241,19 @@ void SegmentFrame::release()
     }
 }
 
-QPointF SegmentFrame::releaseVelocity() const
+/// Measured up to the release itself, so a pointer that stopped before letting go has no momentum left
+/// (user 2026-12-03 "멈췄다고 놔도 더 멀리 간다"): only the path inside the window before the release counts.
+QPointF SegmentFrame::releaseVelocity(QPointF at) const
 {
-    if (m_samples.size() < 2) {
+    const qint64 now = m_clock.elapsed();
+    const auto from = std::ranges::find_if(m_samples, [now](const Sample &sample) {
+        return now - sample.ms <= velocityWindowMs;
+    });
+    if (from == m_samples.end()) {
         return {};
     }
-    const Sample &from = m_samples.front();
-    const Sample &to = m_samples.back();
-    const qint64 ms = std::max<qint64>(to.ms - from.ms, 1);
-    return (to.pos - from.pos) / static_cast<qreal>(ms);
+    const qint64 ms = std::max<qint64>(now - from->ms, 1);
+    return (at - from->pos) / static_cast<qreal>(ms);
 }
 
 QToolButton *SegmentFrame::nearest(QPointF point) const

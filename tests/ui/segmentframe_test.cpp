@@ -75,6 +75,17 @@ TEST_CASE("segment frame: a dragged pill lands where its momentum points, a shor
     REQUIRE(first->isChecked());
     REQUIRE(frame.highlightRect() == pillOf(first));
 
+    // Fast, then held still before letting go: the momentum is spent, so 30 px (short of the midpoint) falls back.
+    QTest::mousePress(first, Qt::LeftButton, {}, start);
+    QTest::qWait(5);
+    QTest::mouseMove(first, start + QPoint(15, 0));
+    QTest::qWait(5);
+    QTest::mouseMove(first, start + QPoint(30, 0));
+    QTest::qWait(200);
+    QTest::mouseRelease(first, Qt::LeftButton, {}, start + QPoint(30, 0));
+    QTest::qWait(duration + 100);
+    REQUIRE(first->isChecked());
+
     // A flick: 30 px in 10 ms (3 px/ms x 99 ms = 297 px on) projects past the last button: all the way to Free.
     QTest::mousePress(first, Qt::LeftButton, {}, start);
     QTest::qWait(5);
