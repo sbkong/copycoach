@@ -71,6 +71,8 @@ public:
     [[nodiscard]] std::string elementAt(QPoint viewportPoint, const QString &className);
     /// The beat whose TAB group lies under the point, if any.
     [[nodiscard]] std::optional<BeatLocation> beatAt(QPoint viewportPoint);
+    /// The beat of the measure whose engraving is horizontally nearest to the point (strip clicks beside a note).
+    [[nodiscard]] std::optional<BeatLocation> nearestBeatIn(std::size_t measure, QPoint viewportPoint);
     /// The measure whose box holds the point (a click between the notes of a bar still means that bar).
     [[nodiscard]] std::optional<std::size_t> measureAt(QPoint viewportPoint);
 

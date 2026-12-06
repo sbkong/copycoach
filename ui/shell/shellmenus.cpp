@@ -730,6 +730,9 @@ void Shell::wireRoutineActions()
 /// The engine's position onto the playhead of whichever score is on screen: the routine strip or the copy view.
 void Shell::followPosition(std::int64_t ticks)
 {
+    if (m_audio->state() == audio::EngineState::CountIn) {
+        return; // the clock runs before the start point: the line waits where play was pressed (user 2026-12-06)
+    }
     const std::int64_t length = m_audio->lengthTicks();
     const bool routine = m_active == workspace::Id::Routine;
     // the routine line also stands where play stopped, since play resumes there (user 2026-12-06: it jumped

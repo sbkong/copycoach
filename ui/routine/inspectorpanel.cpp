@@ -176,6 +176,7 @@ void InspectorPanel::refresh()
     } else {
         syncOptions();
     }
+    m_playHost->setVisible(m_session->state().moduleId != scaleModuleId); // the scale is Arp only (user 2026-12-06)
     syncKeys();
 }
 
@@ -279,11 +280,11 @@ void InspectorPanel::buildStepGroup()
     syncOptions();
 }
 
-/// 루트 표시 / 숨김 / 루트만 (view.fretboard-root): the first step, so it leads the group.
+/// 루트 켬 / 끔 / 루트만 (view.fretboard-root): the first step, so it leads the group.
 void InspectorPanel::buildRootSegment(QVBoxLayout *into)
 {
-    static const std::map<std::string, QString> labels{{"show", tr("표시")},
-                                                       {"hide", tr("숨김")},
+    static const std::map<std::string, QString> labels{{"show", tr("켬")}, // one word pair for every switch
+                                                       {"hide", tr("끔")}, // (user 2026-12-06 "켬 끔으로 통일")
                                                        {"only", tr("루트만")}};
     const auto allowed =
         nlohmann::json::parse(setting::info(setting::Key::ViewFretboardRoot).valuesJson, nullptr, false);
@@ -456,7 +457,7 @@ void InspectorPanel::syncKeys()
 
 /// 보기 (design review 10): everything about how the desk draws, which the board's head row and the score head
 /// carried until 2026-12-06 — 지판 현재/전체 진행 · 라벨 도수/음이름/사용자 (+ 루트 · 3·5·7 · 어퍼) · 색 · 건반 ·
-/// 악보 음표/타브/숨기기.
+/// 악보 음표/타브/끔.
 void InspectorPanel::buildViewGroup()
 {
     const QWidget *host = groupHost(m_layout, *m_theme, this);
@@ -519,14 +520,14 @@ void InspectorPanel::addLabelRows(QVBoxLayout *into)
     into->addWidget(m_labelRows);
 }
 
-/// 악보 음표 / 타브 / 숨기기 (user 2026-12-05, request 2): one choice over two settings, view.routine-staff and
-/// view.score-strip, so hiding the strip is a third position rather than a second switch.
+/// 악보 음표 / 타브 / 끔 (user 2026-12-05, request 2; 끔 since 2026-12-06): one choice over two settings,
+/// view.routine-staff and view.score-strip, so hiding the strip is a third position rather than a second switch.
 void InspectorPanel::addScoreRow(QVBoxLayout *into)
 {
     auto *host = new SegmentFrame(*m_theme, this);
     m_scoreNotation = host->addButton(tr("음표"), tr("악보 음표"));
     m_scoreTab = host->addButton(tr("타브"), tr("악보 타브"));
-    m_scoreHidden = host->addButton(tr("숨기기"), tr("악보 숨기기"));
+    m_scoreHidden = host->addButton(tr("끔"), tr("악보 끔"));
     const auto choose = [this](const char *staff) {
         if (staff != nullptr) {
             m_settings->setValue(setting::Key::ViewRoutineStaff, QString(QLatin1String(staff)));

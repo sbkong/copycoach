@@ -515,7 +515,7 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     QToolButton *notation = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
         tab = b->accessibleName() == QStringLiteral("악보 타브") ? b : tab;
-        hidden = b->accessibleName() == QStringLiteral("악보 숨기기") ? b : hidden;
+        hidden = b->accessibleName() == QStringLiteral("악보 끔") ? b : hidden;
         notation = b->accessibleName() == QStringLiteral("악보 음표") ? b : notation;
     }
     REQUIRE(tab != nullptr);

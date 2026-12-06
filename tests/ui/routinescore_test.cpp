@@ -300,4 +300,10 @@ TEST_CASE("routine score strip: a click on a note seeks to that note's tick")
     REQUIRE(seeks.count() == 1);
     REQUIRE(seeks.first().first().toLongLong() == score.measureStartTick(1) + beat.tick);
     REQUIRE(f.session.selectedSlot() == f.session.slotOfMeasure(1));
+    // beside the note, in the staff lines: the nearest note, not the bar's first (user 2026-12-06)
+    const QPoint beside(static_cast<int>(box->right()) + 3,
+                        static_cast<int>(view.rectFor("m-" + bar.id)->center().y()));
+    QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier, beside);
+    REQUIRE(seeks.count() == 2);
+    REQUIRE(seeks.last().first().toLongLong() == score.measureStartTick(1) + beat.tick);
 }

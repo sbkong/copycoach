@@ -299,6 +299,27 @@ std::optional<BeatLocation> ScoreView::beatAt(QPoint viewportPoint)
     return std::nullopt;
 }
 
+std::optional<BeatLocation> ScoreView::nearestBeatIn(std::size_t measure, QPoint viewportPoint)
+{
+    std::optional<BeatLocation> nearest;
+    double best = 0.0;
+    for (const auto &[id, where] : m_beatsById) {
+        if (where.measure != measure) {
+            continue;
+        }
+        const auto box = rectFor(id);
+        if (!box) {
+            continue;
+        }
+        const double distance = std::abs(box->center().x() - viewportPoint.x());
+        if (!nearest || distance < best) {
+            nearest = where;
+            best = distance;
+        }
+    }
+    return nearest;
+}
+
 void ScoreView::relayout()
 {
     double height = m_gap;
@@ -332,9 +353,14 @@ void ScoreView::mousePressEvent(QMouseEvent *event)
 {
     const auto beat = beatAt(event->pos());
     if (m_strip) {
-        if (beat) {
-            emit beatClicked(beat->measure, m_score.measureStartTick(beat->measure) + beat->tick);
-        } else if (const auto measure = measureAt(event->pos())) {
+        const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos());
+        std::optional<BeatLocation> target = beat;
+        if (!target && measure) {
+            target = nearestBeatIn(*measure, event->pos());
+        }
+        if (target) { // the clicked note, or the nearest one of the bar (user 2026-12-06)
+            emit beatClicked(target->measure, m_score.measureStartTick(target->measure) + target->tick);
+        } else if (measure) {
             emit measureClicked(*measure);
         }
         return;
