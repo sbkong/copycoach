@@ -63,18 +63,22 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     TodayPanel panel(f.theme, f.sources);
     panel.show();
     QTest::qWait(20);
-    // the current module carries ▶, its elapsed time and the module's one sentence (request 7)
-    REQUIRE(panel.nameButton(1)->text() == QStringLiteral("▶ 02 쉘 + 드랍 2"));
-    REQUIRE(panel.nameButton(0)->text() == QStringLiteral("01 스케일"));
+    // the current module carries ▶ and its elapsed time; names carry no number and each has its "?" with the
+    // module's whole text (user 2026-12-06)
+    REQUIRE(panel.nameButton(1)->text() == QStringLiteral("▶ 쉘 + 드랍 2"));
+    REQUIRE(panel.nameButton(0)->text() == QStringLiteral("스케일"));
     REQUIRE(panel.timeText(1) == QStringLiteral("00:00 /"));
     REQUIRE(panel.timeText(0).isEmpty());
-    REQUIRE(panel.tipText() == firstSentence(moduleHelp("02")));
+    REQUIRE(panel.helpButton(1)->property("helpText").toString() == moduleHelp("02"));
+    REQUIRE(panel.helpButton(0)->property("helpText").toString() == moduleHelp("01"));
     // a click on a name enters that module
     panel.nameButton(2)->click();
     QTest::qWait(20);
     REQUIRE(f.session.state().moduleId == "03");
     REQUIRE(panel.nameButton(2)->text().startsWith(QStringLiteral("▶ ")));
-    REQUIRE(panel.tipText() == firstSentence(moduleHelp("03")));
+    // the weekday line under the journal
+    REQUIRE(
+        panel.dayText().endsWith(f.session.todayPlan().review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));
     // minutes: the same value as 환경설정 › 연습 (practice.timer-minutes), both ways
     REQUIRE(panel.minutesBox(2)->value() == 10);
     panel.minutesBox(2)->setValue(15);

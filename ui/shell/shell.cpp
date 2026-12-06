@@ -98,17 +98,17 @@ QScrollArea *scrollable(QWidget *panel, QWidget *parent)
 }
 
 /// Where a panel docks by default. The routine is the chalkboard's three columns (design review 10, N 칠판):
-/// settings on the left, the board in the middle, 오늘 할 것 on the right; the copy workspace keeps its inspector
-/// on the right.
+/// 오늘 할 것 on the left (user 2026-12-06, swapped from the mockup), the board in the middle, the inspector on
+/// the right; the stats tab sits under 오늘 할 것 in the routine and under the inspector in the copy workspace.
 Qt::DockWidgetArea areaFor(panel::Id id, workspace::Id workspace)
 {
     switch (id) {
     case panel::Id::DockNavigator:
-        return Qt::LeftDockWidgetArea;
-    case panel::Id::DockInspector:
-        return workspace == workspace::Id::Routine ? Qt::LeftDockWidgetArea : Qt::RightDockWidgetArea;
     case panel::Id::DockToday:
+        return Qt::LeftDockWidgetArea;
     case panel::Id::DockStats:
+        return workspace == workspace::Id::Routine ? Qt::LeftDockWidgetArea : Qt::RightDockWidgetArea;
+    case panel::Id::DockInspector:
     case panel::Id::DockVideo:
     case panel::Id::DockStemMixer:
         return Qt::RightDockWidgetArea;

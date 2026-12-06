@@ -306,12 +306,13 @@ private:
     [[nodiscard]] QStackedWidget *stackFor(panel::Id id);
     void setDockVisible(panel::Id id, bool visible);
     void addDock(panel::Id id, QStackedWidget *stack);
-    /// The workspace's default arrangement (routine: inspector left, 오늘 할 것 right with the stats tab under it;
-    /// copy: inspector right with the stats tab); used when no layout is saved for it and on reset.
+    /// The workspace's default arrangement (routine: 오늘 할 것 left with the stats tab under it, inspector
+    /// right; copy: inspector right with the stats tab); used when no layout is saved for it and on reset.
     void placeDocks(workspace::Id id);
     /// Bump when the default dock arrangement changes: Qt refuses a saved state with another version, so a
-    /// layout.json from before the change falls back to placeDocks instead of pinning the old edges (2 = N 칠판).
-    static constexpr int dockLayoutVersion = 2;
+    /// layout.json from before the change falls back to placeDocks instead of pinning the old edges
+    /// (2 = N 칠판, 3 = 오늘 할 것 left / inspector right, user 2026-12-06).
+    static constexpr int dockLayoutVersion = 3;
     void showWorkspaceDocks(const Workspace &ws); // the docks it owns, in its saved or default arrangement
     void applyTheme();
     void colourCaption();

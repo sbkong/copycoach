@@ -12,10 +12,8 @@
 #include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
-#include <QDate>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLocale>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -215,30 +213,18 @@ QString InspectorPanel::titleText() const
     return m_title->text();
 }
 
-/// The chalkboard's title block (routine-chalk.html): "목요일 루틴", the day's two keys in Title Large with the
-/// current one underlined, "오늘 키 · 지금 G♭", and the plan-back button while the session strays from the plan
-/// (user 2026-11-28: "다시 배정" meant nothing while nothing differed).
+/// The title line "스케일 · C 도리안" (user 2026-12-06: the module, the key being played, its mode; the weekday
+/// and the day's two keys are in 오늘 할 것 and the key grid) and the plan-back button while the session strays
+/// from the plan (user 2026-11-28: "다시 배정" meant nothing while nothing differed).
 void InspectorPanel::buildHeadGroup()
 {
     auto *layout = qobject_cast<QVBoxLayout *>(m_headHost->layout());
     m_title = new QLabel(this);
-    m_title->setFont(m_theme->font(theme::TypeStyle::Title));
-    m_title->setAccessibleName(tr("오늘 루틴"));
+    m_title->setFont(
+        m_theme->font(theme::TypeStyle::BodyLargeStrong)); // "쉘 + 드랍 2 · C 다이어토닉 루프" on one line at 300
+    m_title->setWordWrap(true);
+    m_title->setAccessibleName(tr("지금 연습"));
     layout->addWidget(m_title);
-    auto *keys = new QHBoxLayout();
-    keys->setSpacing(m_theme->spacing(theme::Spacing::Control));
-    for (int i = 0; i < 2; ++i) {
-        auto *key = new QLabel(this);
-        key->setFont(m_theme->font(theme::TypeStyle::TitleLarge));
-        key->setAccessibleName(tr("오늘 키 %1").arg(i + 1));
-        keys->addWidget(key);
-        m_todayKeys.push_back(key);
-    }
-    m_keyCaption = rowLabel(QString(), *m_theme, this);
-    keys->addSpacing(m_theme->spacing(theme::Spacing::Unit));
-    keys->addWidget(m_keyCaption, 0, Qt::AlignBottom);
-    keys->addStretch();
-    layout->addLayout(keys);
     m_reassign = new QToolButton(this);
     m_reassign->setText(tr("오늘 루틴대로"));
     m_reassign->setToolTip(tr("키와 선법을 오늘 루틴대로 되돌립니다"));
@@ -251,20 +237,22 @@ void InspectorPanel::buildHeadGroup()
     syncHead();
 }
 
+/// Module 01 names its scale mode ("C 도리안"), the others their mode ("F 다이어토닉 루프").
 void InspectorPanel::syncHead()
 {
-    const theory::WeekdayPlan &plan = m_session->todayPlan();
-    const QString day = QLocale(QLocale::Korean).dayName(QDate::currentDate().dayOfWeek(), QLocale::LongFormat);
-    m_title->setText(plan.review ? tr("%1 · 복습").arg(day) : tr("%1 루틴").arg(day));
-    const theory::PitchClass current = m_session->state().currentKey;
-    for (std::size_t i = 0; i < m_todayKeys.size(); ++i) {
-        const theory::PitchClass key = plan.keys[i];
-        m_todayKeys[i]->setText(keyName(key));
-        QFont font = m_theme->font(theme::TypeStyle::TitleLarge);
-        font.setUnderline(key == current); // the chalk underline under the key being played
-        m_todayKeys[i]->setFont(font);
+    const routine::ModuleDefinition *module = m_session->module();
+    const routine::ModeDefinition *mode = m_session->mode();
+    QString what;
+    if (module != nullptr && module->id == "01") {
+        const auto scaleMode = m_session->state().options.find("mode");
+        what = scaleMode == m_session->state().options.end() ? QString() : optionLabel("mode", scaleMode->second);
+    } else if (mode != nullptr) {
+        what = QString::fromStdString(mode->name);
     }
-    m_keyCaption->setText(tr("오늘 키 · 지금 %1").arg(keyName(current)));
+    const QString key = keyName(m_session->state().currentKey);
+    m_title->setText(module == nullptr
+                         ? QString()
+                         : QStringLiteral("%1 · %2 %3").arg(QString::fromStdString(module->name), key, what));
     m_reassign->setVisible(!followsPlan());
 }
 

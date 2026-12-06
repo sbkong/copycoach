@@ -9,9 +9,10 @@
 class QToolButton;
 class QWidget;
 
-// Short help for the routine (user 2026-11-27: "?" next to each option, one line under the module tree). The
-// wording condenses routine-spec.md sections 2 to 4 and the lecture excerpts in routine-tips.md; nothing here
-// is a rule of its own.
+// Short help for the routine (user 2026-11-27: "?" next to each option; since 2026-12-06 the module text is
+// behind the "?" next to its name in 오늘 할 것). The wording condenses routine-spec.md sections 2 to 4 and the
+// lecture excerpts in routine-tips.md; nothing here is a rule of its own. Tone: docs/ui/writing.md (7차
+// 2026-12-06: the user's own sentences as the reference, short and factual).
 namespace cc::ui
 {
 

@@ -19,6 +19,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QPlainTextEdit>
 #include <QSpinBox>
 #include <QToolButton>
@@ -59,14 +60,6 @@ QLabel *secondary(const QString &text, const Theme &theme, QWidget *parent)
 {
     QLabel *label = inkLabel(theme, theme::TypeStyle::Body, theme::Token::ContentColorSecondary, false, parent);
     label->setText(text);
-    return label;
-}
-
-QLabel *caption(const QString &text, const Theme &theme, QWidget *parent)
-{
-    QLabel *label = inkLabel(theme, theme::TypeStyle::Caption, theme::Token::ContentColorSecondary, false, parent);
-    label->setText(text);
-    label->setWordWrap(true);
     return label;
 }
 
@@ -124,11 +117,15 @@ TodayPanel::TodayPanel(const Theme &theme, const TodaySources &sources, QWidget 
     QVBoxLayout *journal = group(layout, theme, this, false);
     buildJournal(journal, sources.statsFull);
     buildWeekRow(journal);
+    m_day = secondary(QString(), theme, this); // "목요일 루틴": under the journal (user 2026-12-06)
+    m_day->setAccessibleName(tr("오늘 루틴"));
+    journal->addWidget(m_day);
     layout->addStretch();
     connectSources();
     loadJournal();
     syncRows();
     syncWeek();
+    syncDay();
 }
 
 void TodayPanel::connectSources()
@@ -161,7 +158,7 @@ void TodayPanel::buildWeekRow(QVBoxLayout *into)
     into->addLayout(week);
 }
 
-/// 오늘 할 것: the three module rows and the hint under them.
+/// 오늘 할 것: the three module rows.
 void TodayPanel::buildList(QVBoxLayout *into)
 {
     QVBoxLayout *list = group(into, *m_theme, this, true);
@@ -169,12 +166,10 @@ void TodayPanel::buildList(QVBoxLayout *into)
     for (int module = 0; module < moduleCount; ++module) {
         m_rows[static_cast<std::size_t>(module)] = buildRow(list, module);
     }
-    list->addWidget(caption(tr("체크 = 오늘 포함 · 분 = 환경설정 › 연습과 같은 값"), *m_theme, this));
 }
 
-/// [✓] 02 쉘 + 드랍 2 ............ 03:20 / [10분]
+/// [✓] ▶ 쉘 + 드랍 2 ? ............ 03:20 / [10분]
 ///       다이어토닉 루프
-///     ? 3도와 7도만 잡으면 ...
 TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
 {
     const auto &modules = m_session->definition().modules;
@@ -186,7 +181,7 @@ TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
     line->setSpacing(m_theme->spacing(theme::Spacing::Control));
     row.include = new QCheckBox(this);
     row.include->setAccessibleName(tr("오늘 포함 %1").arg(id));
-    row.include->setToolTip(tr("오늘 할 것에 넣습니다"));
+    row.include->setToolTip(tr("오늘 연습에 포함"));
     connect(row.include, &QCheckBox::toggled, this, [this](bool) {
         writeEnabled();
     });
@@ -199,23 +194,28 @@ TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
     buildMinutesBox(row, id);
     line->addWidget(row.minutes, 0, Qt::AlignTop);
     into->addLayout(line);
-    buildTipRow(row, into, id);
     return row;
 }
 
-/// The name (a click enters the module) with the current mode under it.
+/// The name (a click enters the module) with its "?" at the right and the current mode under it.
 void TodayPanel::buildNameColumn(Row &row, QHBoxLayout *line, const QString &id, const QString &name)
 {
     auto *column = new QVBoxLayout();
     column->setSpacing(0);
+    auto *title = new QHBoxLayout();
+    title->setSpacing(m_theme->spacing(theme::Spacing::Unit));
     row.name = new QToolButton(this);
-    row.name->setText(QStringLiteral("%1 %2").arg(id, name));
+    row.name->setText(name);
     row.name->setAccessibleName(tr("모듈 %1 %2").arg(id, name));
     row.name->setAutoRaise(true);
     connect(row.name, &QToolButton::clicked, this, [this, moduleId = id.toStdString()] {
         m_session->setModule(moduleId);
     });
-    column->addWidget(row.name, 0, Qt::AlignLeft);
+    title->addWidget(row.name);
+    row.help = cc::ui::helpButton(name, moduleHelp(id.toStdString()), *m_theme, this);
+    title->addWidget(row.help);
+    title->addStretch();
+    column->addLayout(title);
     row.mode = inkLabel(*m_theme, theme::TypeStyle::Caption, theme::Token::ContentColorSecondary, false, this);
     row.mode->setContentsMargins(m_theme->spacing(theme::Spacing::Control), 0, 0, 0);
     column->addWidget(row.mode);
@@ -232,26 +232,10 @@ void TodayPanel::buildMinutesBox(Row &row, const QString &id)
     row.minutes->setFixedWidth(QFontMetrics(row.minutes->font()).horizontalAdvance(QStringLiteral("120분"))
                                + (2 * m_theme->spacing(theme::Spacing::Control)));
     row.minutes->setAccessibleName(tr("분 %1").arg(id));
-    row.minutes->setToolTip(tr("이 모듈의 타이머 길이"));
+    row.minutes->setToolTip(tr("타이머 길이(분)"));
     connect(row.minutes, &QSpinBox::valueChanged, this, [this](int) {
         writeMinutes();
     });
-}
-
-/// The module's one sentence with its "?" (the whole text), shown under the current module only.
-void TodayPanel::buildTipRow(Row &row, QVBoxLayout *into, const QString &id)
-{
-    row.tip = new QWidget(this);
-    auto *tip = new QHBoxLayout(row.tip);
-    tip->setContentsMargins(m_theme->spacing(theme::Spacing::SurfaceEdge), 0, 0, 0);
-    tip->setSpacing(m_theme->spacing(theme::Spacing::Unit));
-    row.tipMore = helpButton(tr("모듈 설명"), moduleHelp(id.toStdString()), *m_theme, this);
-    tip->addWidget(row.tipMore, 0, Qt::AlignTop);
-    row.tipText = secondary(QString(), *m_theme, this);
-    row.tipText->setWordWrap(true);
-    row.tipText->setAccessibleName(tr("모듈 설명"));
-    tip->addWidget(row.tipText, 1);
-    into->addWidget(row.tip);
 }
 
 /// 연습 일지: the memo while practising and the review afterwards (the forms cited in design-review section 3i:
@@ -273,22 +257,21 @@ void TodayPanel::buildJournal(QVBoxLayout *into, QAction *statsFull)
     buildReview(into);
 }
 
-/// 메모 · 연습 중: the problem and what was done about it, with the tempo (the forms' "practice log").
+/// 메모: the problem and what was done about it, with the tempo (the forms' "practice log").
 void TodayPanel::buildMemo(QVBoxLayout *into)
 {
     auto *memoTitle = new QHBoxLayout();
     memoTitle->setSpacing(m_theme->spacing(theme::Spacing::Unit));
-    memoTitle->addWidget(secondary(tr("메모 · 연습 중"), *m_theme, this));
-    memoTitle->addWidget(helpButton(tr("메모"),
-                                    tr("연습하면서 막힌 자리와 해 본 조치를 적습니다. 어느 코드에서 어느 "
-                                       "손가락이 늦었는지, 템포를 몇에서 몇으로 올렸는지처럼 구체적으로 "
-                                       "적으면 내일 이어서 할 수 있습니다."),
-                                    *m_theme,
-                                    this));
+    memoTitle->addWidget(secondary(tr("메모"), *m_theme, this));
+    memoTitle->addWidget(cc::ui::helpButton(tr("메모"),
+                                            tr("연습 중에 막힌 자리와 조치를 적습니다. "
+                                               "예: Fmaj7 3도 손가락 늦음, ♩ 60 → 66."),
+                                            *m_theme,
+                                            this));
     memoTitle->addStretch();
     into->addLayout(memoTitle);
     m_memo = new QPlainTextEdit(this);
-    m_memo->setPlaceholderText(tr("막힌 자리 · 해 본 조치 · ♩ 60 → 66"));
+    m_memo->setPlaceholderText(tr("막힌 자리, 조치, 템포"));
     m_memo->setAccessibleName(tr("연습 메모"));
     m_memo->setFixedHeight((QFontMetrics(m_memo->font()).lineSpacing() * memoLines)
                            + (2 * m_theme->spacing(theme::Spacing::Control)));
@@ -296,10 +279,10 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
     into->addWidget(m_memo);
 }
 
-/// 총평 · 끝나고: what went well, what did not, what to do next time (the forms' three reflection questions).
+/// 총평: what went well, what did not, what to do next time (the forms' three reflection questions).
 void TodayPanel::buildReview(QVBoxLayout *into)
 {
-    into->addWidget(secondary(tr("총평 · 끝나고"), *m_theme, this));
+    into->addWidget(secondary(tr("총평"), *m_theme, this));
     const auto line = [this, into](const QString &placeholder, const QString &name) {
         auto *edit = new QLineEdit(this);
         edit->setPlaceholderText(placeholder);
@@ -328,24 +311,24 @@ QToolButton *TodayPanel::nameButton(int module) const
     return m_rows[static_cast<std::size_t>(module)].name;
 }
 
+QToolButton *TodayPanel::helpButton(int module) const
+{
+    return m_rows[static_cast<std::size_t>(module)].help;
+}
+
 QString TodayPanel::timeText(int module) const
 {
     return m_rows[static_cast<std::size_t>(module)].elapsed->text();
 }
 
-QString TodayPanel::tipText() const
-{
-    for (const Row &row : m_rows) {
-        if (!row.tip->isHidden()) {
-            return row.tipText->text();
-        }
-    }
-    return {};
-}
-
 QString TodayPanel::weekText() const
 {
     return m_week->text();
+}
+
+QString TodayPanel::dayText() const
+{
+    return m_day->text();
 }
 
 const std::filesystem::path &TodayPanel::journalPath() const
@@ -383,8 +366,7 @@ void TodayPanel::syncRow(int module)
     const bool current = RoutineTimerController::moduleIndexOf(m_session->state().moduleId) == module;
     const auto &modules = m_session->definition().modules;
     const QString name = at < modules.size() ? QString::fromStdString(modules[at].name) : QString();
-    const QString id = at < modules.size() ? QString::fromStdString(modules[at].id) : QString();
-    row.name->setText((current ? QStringLiteral("▶ ") : QString()) + id + QLatin1Char(' ') + name);
+    row.name->setText((current ? QStringLiteral("▶ ") : QString()) + name);
     row.name->setFont(m_theme->font(current ? theme::TypeStyle::BodyStrong : theme::TypeStyle::Body));
     QPalette palette = row.name->palette();
     palette.setColor(
@@ -401,12 +383,11 @@ void TodayPanel::syncRow(int module)
         }
         row.mode->setText(text);
     }
-    syncRowTime(row, module, current, id);
+    syncRowTime(row, module, current);
 }
 
-/// "03:20 /" on the current module, "10:00 ✓" once its segment is done, and the help sentence under the current
-/// one.
-void TodayPanel::syncRowTime(const Row &row, int module, bool current, const QString &id)
+/// "03:20 /" on the current module, "10:00 ✓" once its segment is done.
+void TodayPanel::syncRowTime(const Row &row, int module, bool current)
 {
     const int elapsed = m_timer->timer().elapsedSeconds(module);
     const int length = m_timer->lengthSeconds(module);
@@ -419,10 +400,13 @@ void TodayPanel::syncRowTime(const Row &row, int module, bool current, const QSt
         row.elapsed->clear();
     }
     row.elapsed->setVisible(done || current);
-    row.tip->setVisible(current);
-    if (current) {
-        row.tipText->setText(firstSentence(moduleHelp(id.toStdString())));
-    }
+}
+
+/// "목요일 루틴" / "일요일 · 복습" (routine-spec.md section 6; Sunday reviews).
+void TodayPanel::syncDay()
+{
+    const QString day = QLocale(QLocale::Korean).dayName(QDate::currentDate().dayOfWeek(), QLocale::LongFormat);
+    m_day->setText(m_session->todayPlan().review ? tr("%1 · 복습").arg(day) : tr("%1 루틴").arg(day));
 }
 
 /// "월 ✓ 화 ✓ 수 — 목 ◐": each day of this week up to today, ✓ from stats.min-day-minutes, ◐ for less, — for

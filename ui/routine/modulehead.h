@@ -32,8 +32,7 @@ private:
     const Theme *m_theme;
     RoutineSession *m_session;
     RoutineTimerController *m_timer;
-    QLabel *m_module; // "02 쉘 + 드랍 2", Subtitle
-    QLabel *m_place; // "2 / 3", Caption
+    QLabel *m_module; // "쉘 + 드랍 2", Subtitle (no number, no "2 / 3": user 2026-12-06)
     QLabel *m_time; // "03:20 / 10분", tabular Body
 };
 

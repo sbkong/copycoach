@@ -8,6 +8,7 @@
 #include "core/separation/roformer.h"
 #include "core/separation/spleetermodel.h"
 #include "core/stats/event.h"
+#include "core/theory/pitch.h"
 #include "generated/actionids.h"
 #include "generated/panelids.h"
 #include "ui/audio/audioservice.h"
@@ -178,7 +179,7 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     REQUIRE(today->text() == QStringLiteral("오늘 0분"));
 }
 
-TEST_CASE("shell: a layout saved by an older dock arrangement is ignored, so the inspector lands left")
+TEST_CASE("shell: a layout saved by an older dock arrangement is ignored, so the inspector lands right")
 {
     Fixture f;
     AudioService audio(f.paths, f.settings);
@@ -191,33 +192,33 @@ TEST_CASE("shell: a layout saved by an older dock arrangement is ignored, so the
         return Qt::NoDockWidgetArea;
     };
     {
-        // the layout.json a user kept from before N 칠판 (2026-12-06): inspector right, saved without a version
+        // a layout.json from an older arrangement (inspector left, 2026-12-06 morning), saved without a version
         Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
         shell.show();
         QTest::qWait(20);
         for (QDockWidget *dock : shell.findChildren<QDockWidget *>()) {
             if (dock->objectName() == fromView(panel::idOf(panel::Id::DockInspector))) {
-                shell.addDockWidget(Qt::RightDockWidgetArea, dock);
+                shell.addDockWidget(Qt::LeftDockWidgetArea, dock);
             }
         }
-        REQUIRE(inspectorArea(shell) == Qt::RightDockWidgetArea);
+        REQUIRE(inspectorArea(shell) == Qt::LeftDockWidgetArea);
         f.settings.setLayoutState(workspace::Id::Routine, shell.saveState());
     }
     Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
     shell.show();
     QTest::qWait(20);
-    REQUIRE(inspectorArea(shell) == Qt::LeftDockWidgetArea);
+    REQUIRE(inspectorArea(shell) == Qt::RightDockWidgetArea);
     // a layout this version saved is restored as it was
     for (QDockWidget *dock : shell.findChildren<QDockWidget *>()) {
         if (dock->objectName() == fromView(panel::idOf(panel::Id::DockInspector))) {
-            shell.addDockWidget(Qt::RightDockWidgetArea, dock);
+            shell.addDockWidget(Qt::LeftDockWidgetArea, dock);
         }
     }
     shell.close();
     Shell again(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
     again.show();
     QTest::qWait(20);
-    REQUIRE(inspectorArea(again) == Qt::RightDockWidgetArea);
+    REQUIRE(inspectorArea(again) == Qt::LeftDockWidgetArea);
 }
 
 TEST_CASE("shell: closing while the timer runs pauses it first, so the stop event carries the seconds")
@@ -386,14 +387,12 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     // the head row over the board names the current module alone (user 2026-12-06 "현재 진행중인 항목만")
     auto *head = shell.findChild<ModuleHead *>();
     REQUIRE(head != nullptr);
-    REQUIRE(head->moduleText() == QStringLiteral("02 쉘 + 드랍 2"));
+    REQUIRE(head->moduleText() == QStringLiteral("쉘 + 드랍 2")); // no number (user 2026-12-06)
     REQUIRE(head->timeText() == QStringLiteral("00:00 / 10분"));
-    // one sentence stays on screen, under the module's item in 오늘 할 것 (request 7); the whole text is behind
-    // the "?" (user 2026-11-29: no wall of text)
+    // the module's text is behind the "?" right of its name in 오늘 할 것; no sentence on screen (user 2026-12-06)
     auto *today = shell.findChild<TodayPanel *>();
     REQUIRE(today != nullptr);
-    REQUIRE(today->tipText() == firstSentence(moduleHelp("02")));
-    REQUIRE(today->tipText().endsWith(QStringLiteral("다.")));
+    REQUIRE(today->helpButton(1)->property("helpText").toString() == moduleHelp("02"));
     QToolButton *modeHelpButton = nullptr; // the mode's line moved to the inspector's 모드 title (흐름 2)
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
         modeHelpButton = b->accessibleName() == QStringLiteral("모드 도움말") ? b : modeHelpButton;
@@ -484,7 +483,12 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     REQUIRE(f.session.state().keys.size() == 2);
     auto *inspector = shell.findChild<InspectorPanel *>();
     REQUIRE(inspector != nullptr);
-    REQUIRE(inspector->titleText().endsWith(plan.review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));
+    REQUIRE(inspector->titleText()
+            == QStringLiteral("쉘 + 드랍 2 · %1 다이어토닉 루프")
+                   .arg(fromView(theory::flatName(f.session.state().currentKey))));
+    auto *today = shell.findChild<TodayPanel *>(); // the weekday line lives under the journal (user 2026-12-06)
+    REQUIRE(today != nullptr);
+    REQUIRE(today->dayText().endsWith(plan.review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));
     // the timer chip on the tray (routine-chalk.html): the remaining time, a click starts / pauses
     QToolButton *timerButton = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {

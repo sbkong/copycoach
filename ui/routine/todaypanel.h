@@ -21,12 +21,13 @@ class QSpinBox;
 class QToolButton;
 class QVBoxLayout;
 
-// The right column of the chalkboard (design review 10, user 2026-12-05 N 칠판, dock.today): 오늘 할 것, one row
-// per module — a check for "today includes it" (practice.module-enabled), its name (a click enters it), the
-// minutes (practice.timer-minutes, the same value as 환경설정 › 연습), "✓" once its segment is done, "▶" and the
-// elapsed time on the current one, and under the current one the module's one-sentence help with its "?"
-// (request 7). Then 연습 일지 (request 3): a memo while practising, the review afterwards, this week's days.
-// The journal is one JSON file per day (core/routine/journal); edits are saved 0.6 s after the last keystroke.
+// The left column of the chalkboard (design review 10, user 2026-12-05 N 칠판, dock.today; left since
+// 2026-12-06): 오늘 할 것, one row per module — a check for "today includes it" (practice.module-enabled), its
+// name without the 01/02/03 number (a click enters it), a "?" with the module's text (user 2026-12-06: the mark
+// only, no sentence on screen), the minutes (practice.timer-minutes, the same value as 환경설정 › 연습), "✓"
+// once its segment is done, "▶" and the elapsed time on the current one. Then 연습 일지 (request 3): a memo
+// while practising, the review afterwards, this week's days, and the weekday line ("목요일 루틴"). The journal
+// is one JSON file per day (core/routine/journal); edits are saved 0.6 s after the last keystroke.
 namespace cc::ui
 {
 
@@ -57,9 +58,10 @@ public:
     [[nodiscard]] QCheckBox *includeBox(int module) const;
     [[nodiscard]] QSpinBox *minutesBox(int module) const;
     [[nodiscard]] QToolButton *nameButton(int module) const;
+    [[nodiscard]] QToolButton *helpButton(int module) const; // its "helpText" property is the module's text
     [[nodiscard]] QString timeText(int module) const;
-    [[nodiscard]] QString tipText() const; // the current module's sentence
     [[nodiscard]] QString weekText() const;
+    [[nodiscard]] QString dayText() const; // "목요일 루틴" / "일요일 · 복습"
     [[nodiscard]] const std::filesystem::path &journalPath() const;
     [[nodiscard]] routine::PracticeJournal journal() const; // what the fields hold now
     void saveNow(); // flushes a pending save (closing, tests)
@@ -74,16 +76,13 @@ private:
         QLabel *mode = nullptr; // the current module's mode under its name
         QLabel *elapsed = nullptr; // "03:20 /" on the current module, "10:00 ✓" when done
         QSpinBox *minutes = nullptr;
-        QWidget *tip = nullptr; // the help sentence + "?", current module only
-        QLabel *tipText = nullptr;
-        QToolButton *tipMore = nullptr;
+        QToolButton *help = nullptr; // "?" right of the name: the module's whole text in a balloon
     };
 
     void buildList(QVBoxLayout *into);
     Row buildRow(QVBoxLayout *into, int module);
     void buildNameColumn(Row &row, QHBoxLayout *line, const QString &id, const QString &name);
     void buildMinutesBox(Row &row, const QString &id);
-    void buildTipRow(Row &row, QVBoxLayout *into, const QString &id);
     void buildJournal(QVBoxLayout *into, QAction *statsFull);
     void buildMemo(QVBoxLayout *into);
     void buildReview(QVBoxLayout *into);
@@ -91,8 +90,9 @@ private:
     void connectSources();
     void syncRows();
     void syncRow(int module);
-    void syncRowTime(const Row &row, int module, bool current, const QString &id);
+    void syncRowTime(const Row &row, int module, bool current);
     void syncWeek();
+    void syncDay();
     void writeEnabled();
     void writeMinutes();
     void loadJournal();
@@ -110,6 +110,7 @@ private:
     QLineEdit *m_bad = nullptr;
     QLineEdit *m_next = nullptr;
     QLabel *m_week = nullptr;
+    QLabel *m_day = nullptr;
     QTimer m_save;
     bool m_loading = false; // filling the fields from the file must not write it back
 };
