@@ -325,7 +325,7 @@ CommandPalette::CommandPalette(const Theme &theme, const ActionRegistry &actions
     m_list->setFocusPolicy(Qt::NoFocus);
     m_list->setAccessibleName(tr("커맨드 팔레트 결과"));
     layout->addWidget(m_list, 1);
-    auto *footer = new QLabel(tr("↑↓ 이동 · Enter 실행 · Esc 닫기 · 최근 실행이 위에"), this);
+    auto *footer = new QLabel(tr("↑↓ 이동 · Enter 실행 · Esc 닫기"), this);
     footer->setFont(theme.font(theme::TypeStyle::Caption));
     layout->addWidget(footer);
     m_scope->setFont(theme.font(theme::TypeStyle::Caption));

@@ -148,7 +148,7 @@ std::optional<std::vector<std::filesystem::path>> Shell::cachedStems(const model
 void Shell::runStemSeparation()
 {
     if (!m_project->activeSourcePath()) {
-        showStatus(tr("스템 분리는 음원이 있어야 합니다 (파일 › 불러오기…)"));
+        showStatus(tr("음원을 먼저 불러옵니다"));
         return;
     }
     if (m_separating) {
@@ -161,8 +161,8 @@ void Shell::runStemSeparation()
         startStemSeparation(*model);
         return;
     }
-    offerModelDownload({tr("스템 분리 모델이 아직 없습니다 (Spleeter, %1 MB). 공식 가중치에서 변환한 파일을 "
-                           "GitHub 릴리스에서 내려받을까요? 앱에는 동봉되지 않습니다")
+    offerModelDownload({tr("스템 분리 모델(Spleeter, %1 MB)이 없습니다. "
+                           "GitHub 릴리스에서 내려받을까요?")
                             .arg(separation::spleeterModel.size / mebibyte),
                         QUrl(QString::fromUtf8(separation::spleeterReleaseUrl.data(),
                                                static_cast<qsizetype>(separation::spleeterReleaseUrl.size()))),

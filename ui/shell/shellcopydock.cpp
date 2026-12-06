@@ -151,7 +151,7 @@ void Shell::addSyncPointAt(double seconds)
     const auto sourceId = m_project->activeSourceId();
     const auto cursor = m_editor->cursor();
     if (!sourceId || !cursor) {
-        showStatus(tr("싱크 포인트는 음원과 악보 커서가 있어야 찍을 수 있습니다"));
+        showStatus(tr("음원과 악보 커서가 있어야 싱크 포인트를 찍습니다"));
         return;
     }
     const model::Tick tick = m_editor->score().measureStartTick(cursor->measure);
@@ -162,9 +162,8 @@ void Shell::addSyncPointAt(double seconds)
     points.push_back(model::SyncPoint{tick, seconds});
     std::ranges::sort(points, {}, &model::SyncPoint::tick);
     if (!m_editor->runCommand(edit::setSyncPoints(m_project->project(), *sourceId, points))) {
-        showStatus(tr("싱크 포인트가 앞뒤 순서와 맞지 않습니다 (마디 %1, %2 s)")
-                       .arg(cursor->measure + 1)
-                       .arg(seconds, 0, 'f', 2));
+        showStatus(
+            tr("싱크 포인트 순서가 맞지 않습니다: 마디 %1, %2 s").arg(cursor->measure + 1).arg(seconds, 0, 'f', 2));
         return;
     }
     pushCopyScore();

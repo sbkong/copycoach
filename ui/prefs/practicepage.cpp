@@ -39,7 +39,7 @@ PracticePage::PracticePage(const Theme &theme, Settings &settings, AudioService 
     , m_piano(new QComboBox(this))
     , m_tempo(new QSpinBox(this))
     , m_timeSig(new QComboBox(this))
-    , m_autoAssign(new QCheckBox(tr("요일 루틴 자동 배정"), this))
+    , m_autoAssign(new QCheckBox(tr("요일 루틴"), this))
     , m_autosave(new QCheckBox(tr("연습 세션 자동 저장"), this))
 {
     auto *layout = new QVBoxLayout(this);
@@ -129,7 +129,7 @@ void PracticePage::buildTimerRow(QFormLayout *form)
         });
     }
     layout->addStretch();
-    form->addRow(tr("타이머 기본 (분)"), row);
+    form->addRow(tr("타이머 분"), row);
 }
 
 void PracticePage::saveTimerMinutes()

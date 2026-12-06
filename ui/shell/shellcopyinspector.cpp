@@ -87,7 +87,7 @@ void Shell::addRangeFromSelection()
 {
     const auto selected = m_scoreView->selectedMeasures();
     if (!selected || !m_project->hasProject()) {
-        showStatus(tr("구간으로 저장할 마디를 먼저 선택하세요"));
+        showStatus(tr("마디를 먼저 선택합니다"));
         return;
     }
     const project::Project &project = m_project->project();
@@ -98,7 +98,7 @@ void Shell::addRangeFromSelection()
     range.barTo = selected->second;
     range.speedPct = static_cast<int>(std::lround(m_audio->speed() * percent));
     if (!m_editor->runCommand(edit::setRange(project, range))) {
-        showStatus(tr("구간을 저장할 수 없습니다 (마디 %1~%2)").arg(selected->first + 1).arg(selected->second + 1));
+        showStatus(tr("구간 저장 실패: 마디 %1~%2").arg(selected->first + 1).arg(selected->second + 1));
         return;
     }
     m_copyInspector->selectRange(range.id);
@@ -109,7 +109,7 @@ void Shell::removeChosenRange()
 {
     const auto id = m_copyInspector->selectedRange();
     if (!id) {
-        showStatus(tr("삭제할 구간을 목록에서 고르세요"));
+        showStatus(tr("삭제할 구간을 목록에서 먼저 선택합니다"));
         return;
     }
     m_copyInspector->commitNow();

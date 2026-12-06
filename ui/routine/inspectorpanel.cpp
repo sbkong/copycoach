@@ -78,7 +78,7 @@ void clearChildren(const QWidget *host)
 
 /// A group: its rows inside the dock's gutter, and under it a rule from edge to edge (선 2, 2026-12-03) unless
 /// it is the last. The group widget wraps both, so hiding it hides its rule; the host is what callers fill.
-QWidget *groupHost(QVBoxLayout *into, const Theme &theme, QWidget *parent, bool ruled)
+QWidget *groupHost(QVBoxLayout *into, const Theme &theme, QWidget *parent)
 {
     auto *group = new QWidget(parent);
     auto *column = new QVBoxLayout(group);
@@ -90,21 +90,27 @@ QWidget *groupHost(QVBoxLayout *into, const Theme &theme, QWidget *parent, bool 
     layout->setContentsMargins(edge, edge, edge, theme.spacing(theme::Spacing::SurfaceEdge));
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     column->addWidget(host);
-    if (ruled) {
-        column->addWidget(makeDivider(theme, group));
-    }
     into->addWidget(group);
     return host;
+}
+
+/// A section title as the chalkboard draws it (routine-chalk.html .sec .sh): the name, its "?" at the right
+/// end, and a 2 px rule under both.
+void addGroupTitle(QVBoxLayout *into, const QString &title, QToolButton *help, const Theme &theme, QWidget *parent)
+{
+    auto *row = new QHBoxLayout();
+    row->addWidget(groupLabel(title, theme, parent));
+    row->addStretch();
+    if (help != nullptr) {
+        row->addWidget(help);
+    }
+    into->addLayout(row);
+    into->addWidget(makeTitleRule(theme, parent));
 }
 
 QWidget *groupOf(const QWidget *host)
 {
     return host->parentWidget();
-}
-
-QString keyName(theory::PitchClass key)
-{
-    return fromView(theory::flatName(key));
 }
 
 /// A label + segment row inside a group ("지판  (현재) 전체 진행"); `indent` nests it under the row above.
@@ -127,14 +133,12 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     , m_settings(&settings)
     , m_session(&session)
     , m_layout(new QVBoxLayout(this))
-    , m_headHost(groupHost(m_layout, theme, this, true))
-    , m_modeHost(groupHost(m_layout, theme, this, true))
-    , m_stepsHost(groupHost(m_layout, theme, this, true))
-    , m_playHost(groupHost(m_layout, theme, this, true))
+    , m_modeHost(groupHost(m_layout, theme, this))
+    , m_stepsHost(groupHost(m_layout, theme, this))
+    , m_playHost(groupHost(m_layout, theme, this))
 {
     m_layout->setContentsMargins(0, 0, 0, 0); // the groups carry the gutter; their rules run edge to edge
     m_layout->setSpacing(0);
-    buildHeadGroup();
     buildKeyGrid();
     buildViewGroup();
     m_layout->addStretch();
@@ -151,44 +155,6 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     connect(m_session, &RoutineSession::playbackStyleChanged, this, [this](routine::PlaybackStyle) {
         syncPlay();
     });
-}
-
-QString InspectorPanel::titleText() const
-{
-    return m_title->text();
-}
-
-/// The title line "스케일 · C 도리안" (user 2026-12-06: the module, the key being played, its mode; the weekday
-/// and the day's two keys are in 오늘 할 것 and the key grid). The plan-back button went with 오늘 조정, which
-/// has its own (user 2026-12-06 "버튼 빼").
-void InspectorPanel::buildHeadGroup()
-{
-    auto *layout = qobject_cast<QVBoxLayout *>(m_headHost->layout());
-    m_title = new QLabel(this);
-    m_title->setFont(
-        m_theme->font(theme::TypeStyle::BodyLargeStrong)); // "쉘 + 드랍 2 · C 다이어토닉 루프" on one line at 300
-    m_title->setWordWrap(true);
-    m_title->setAccessibleName(tr("지금 연습"));
-    layout->addWidget(m_title);
-    syncHead();
-}
-
-/// Module 01 names its scale mode ("C 도리안"), the others their mode ("F 다이어토닉 루프").
-void InspectorPanel::syncHead()
-{
-    const routine::ModuleDefinition *module = m_session->module();
-    const routine::ModeDefinition *mode = m_session->mode();
-    QString what;
-    if (module != nullptr && module->id == "01") {
-        const auto scaleMode = m_session->state().options.find("mode");
-        what = scaleMode == m_session->state().options.end() ? QString() : optionLabel("mode", scaleMode->second);
-    } else if (mode != nullptr) {
-        what = QString::fromStdString(mode->name);
-    }
-    const QString key = keyName(m_session->state().currentKey);
-    m_title->setText(module == nullptr
-                         ? QString()
-                         : QStringLiteral("%1 · %2 %3").arg(QString::fromStdString(module->name), key, what));
 }
 
 /// A click on a segment must not rebuild that segment, or its pill snaps instead of sliding (user 2026-12-03).
@@ -209,7 +175,6 @@ void InspectorPanel::refresh()
         syncOptions();
     }
     syncKeys();
-    syncHead();
 }
 
 /// Title (with its "?" when there is help) on one line, the buttons on the next: a row never runs past the
@@ -256,14 +221,11 @@ void InspectorPanel::buildModeGroup()
     }
     auto *host = qobject_cast<QVBoxLayout *>(m_modeHost->layout());
     const routine::ModeDefinition *mode = m_session->mode();
-    auto *titleRow = new QHBoxLayout();
-    titleRow->addWidget(groupLabel(tr("모드"), *m_theme, this));
+    m_modeHelp = nullptr;
     if (mode != nullptr) { // the line that sat under the mode buttons above the board until 2026-11-29
         m_modeHelp = helpButton(tr("모드"), modeHelp(mode->id), *m_theme, this);
-        titleRow->addWidget(m_modeHelp);
     }
-    titleRow->addStretch();
-    host->addLayout(titleRow);
+    addGroupTitle(host, tr("모드"), m_modeHelp, *m_theme, this);
     std::vector<std::string> values;
     std::vector<QString> labels;
     for (const routine::ModeDefinition &each : module->modes) {
@@ -298,7 +260,7 @@ void InspectorPanel::buildStepGroup()
     const routine::ModeDefinition *mode = m_session->mode();
     auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
     const bool staged = mode != nullptr && mode->options.contains("upper");
-    host->addWidget(groupLabel(staged ? tr("단계") : tr("옵션"), *m_theme, this));
+    addGroupTitle(host, staged ? tr("단계") : tr("옵션"), nullptr, *m_theme, this);
     buildRootSegment(host);
     if (mode == nullptr) {
         return;
@@ -397,7 +359,7 @@ void InspectorPanel::syncDrop2()
 void InspectorPanel::buildPlayGroup()
 {
     auto *layout = qobject_cast<QVBoxLayout *>(m_playHost->layout());
-    layout->addWidget(groupLabel(tr("재생"), *m_theme, this));
+    addGroupTitle(layout, tr("재생"), nullptr, *m_theme, this);
     auto *host = new SegmentFrame(*m_theme, this);
     m_arp = host->addButton(tr("Arp"), tr("재생 방식 Arp"));
     m_chord = host->addButton(tr("Chord"), tr("재생 방식 Chord"));
@@ -448,13 +410,13 @@ void InspectorPanel::syncOptions()
 
 void InspectorPanel::buildKeyGrid()
 {
-    const QWidget *host = groupHost(m_layout, *m_theme, this, true);
+    const QWidget *host = groupHost(m_layout, *m_theme, this);
     auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
-    auto *titleRow = new QHBoxLayout();
-    titleRow->addWidget(groupLabel(tr("연습할 키"), *m_theme, this));
-    titleRow->addWidget(helpButton(tr("연습할 키"), optionHelp("keys"), *m_theme, this));
-    titleRow->addStretch();
-    layout->addLayout(titleRow);
+    addGroupTitle(layout,
+                  tr("연습할 키"),
+                  helpButton(tr("연습할 키"), optionHelp("keys"), *m_theme, this),
+                  *m_theme,
+                  this);
     // One segment frame over the 4 x 3 grid (user 2026-12-03): the pill slides and drags between keys too.
     auto *grid = new SegmentFrame(*m_theme, this);
     grid->setColumns(keysPerRow);
@@ -489,9 +451,9 @@ void InspectorPanel::syncKeys()
 /// 악보 음표/타브/숨기기.
 void InspectorPanel::buildViewGroup()
 {
-    const QWidget *host = groupHost(m_layout, *m_theme, this, false); // the last group: no rule under it
+    const QWidget *host = groupHost(m_layout, *m_theme, this);
     auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
-    layout->addWidget(groupLabel(tr("보기"), *m_theme, this));
+    addGroupTitle(layout, tr("보기"), nullptr, *m_theme, this);
     const auto settingRow = [this, layout](const QString &label, const SettingSegment::Spec &spec) {
         segmentRow(layout, label, new SettingSegment(*m_settings, *m_theme, spec, this), *m_theme, this);
     };

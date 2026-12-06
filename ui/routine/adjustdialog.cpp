@@ -137,7 +137,7 @@ void AdjustDialog::buildHead(QVBoxLayout *into)
                            *m_theme,
                            false,
                            this));
-    into->addWidget(styled(tr("오늘만 적용됩니다. 내일은 다시 요일 루틴입니다. 분은 환경설정 › 연습과 같은 값입니다."),
+    into->addWidget(styled(tr("오늘만 적용됩니다. 내일은 요일 루틴으로 돌아갑니다."),
                            theme::TypeStyle::Caption,
                            *m_theme,
                            true,
@@ -268,7 +268,7 @@ SegmentFrame *AdjustDialog::addOptionRow(Block &block, const std::string &name, 
     }
     addRow(layout, optionTitle(name), frame, *m_theme, block.optionsHost);
     if (scale) {
-        auto *note = styled(tr("두 개까지. 첫째 키에 첫째 선법, 둘째 키에 둘째 선법이 짝이 됩니다."),
+        auto *note = styled(tr("두 개까지. 첫째 키는 첫째 선법, 둘째 키는 둘째 선법으로 연습합니다."),
                             theme::TypeStyle::Caption,
                             *m_theme,
                             true,

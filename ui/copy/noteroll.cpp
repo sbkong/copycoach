@@ -89,7 +89,7 @@ void NoteRollView::paintEvent(QPaintEvent * /*event*/)
     if (m_notes.empty()) {
         painter.setPen(m_theme->color(theme::Token::ContentColorSecondary));
         painter.setFont(m_theme->font(theme::TypeStyle::Body));
-        painter.drawText(rect(), Qt::AlignCenter, tr("예측한 음이 없습니다 (카피 › 음 예측 실행…)"));
+        painter.drawText(rect(), Qt::AlignCenter, tr("예측한 음이 없습니다"));
         return;
     }
     const int rowHeight = std::max(1, yAt(m_lowMidi) - yAt(m_lowMidi + 1));

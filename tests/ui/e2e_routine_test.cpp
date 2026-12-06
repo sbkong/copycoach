@@ -215,7 +215,7 @@ void step1Module02(Fixture &f, Shell &shell)
     REQUIRE(panel->isEmptyStateShown());
     const QLabel *empty = labelNamed(panel, QStringLiteral("기록 빈 상태"));
     REQUIRE(empty != nullptr);
-    REQUIRE(empty->text() == QStringLiteral("아직 기록이 없습니다. 루틴 타이머를 시작하면 자동으로 쌓입니다."));
+    REQUIRE(empty->text() == QStringLiteral("기록이 없습니다. 타이머를 시작하면 쌓입니다."));
     const QLabel *today = labelNamed(&shell, QStringLiteral("오늘 연습 시간"));
     REQUIRE(today != nullptr);
     REQUIRE(today->text() == QStringLiteral("오늘 0분"));

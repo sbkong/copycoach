@@ -72,8 +72,9 @@ QString clock(int seconds)
         .arg(seconds % secondsPerMinute, 2, 10, QLatin1Char('0'));
 }
 
-/// A group: its rows inside the dock's gutter, a rule under it unless it is the last.
-QVBoxLayout *group(QVBoxLayout *into, const Theme &theme, QWidget *parent, bool ruled)
+/// A group: its rows inside the dock's gutter. Sections are told apart by the rule under their title
+/// (routine-chalk.html), not by lines between them.
+QVBoxLayout *group(QVBoxLayout *into, const Theme &theme, QWidget *parent)
 {
     auto *host = new QWidget(parent);
     auto *layout = new QVBoxLayout(host);
@@ -81,10 +82,17 @@ QVBoxLayout *group(QVBoxLayout *into, const Theme &theme, QWidget *parent, bool 
     layout->setContentsMargins(edge, edge, edge, theme.spacing(theme::Spacing::SurfaceEdge));
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     into->addWidget(host);
-    if (ruled) {
-        into->addWidget(makeDivider(theme, parent));
-    }
     return layout;
+}
+
+/// A field written straight on the board: no frame, no fill, a dashed line under it (routine-chalk.html .jl .v).
+void bareField(QWidget *field, QVBoxLayout *into, const Theme &theme, QWidget *parent)
+{
+    QPalette palette = field->palette();
+    palette.setColor(QPalette::Base, Qt::transparent);
+    field->setPalette(palette);
+    into->addWidget(field);
+    into->addWidget(makeDashedRule(theme, parent));
 }
 
 stats::LocalDay localDayOf(const QDate &date)
@@ -110,7 +118,7 @@ MinutesButton::MinutesButton(const Theme &theme, QWidget *parent)
     setAutoRaise(true);
     setPopupMode(QToolButton::InstantPopup);
     setFont(theme.font(theme::TypeStyle::Body, true));
-    setToolTip(tr("타이머 길이(분)"));
+    setToolTip(tr("연습 시간"));
     auto *menu = new QMenu(this);
     for (const int choice : minuteChoices) {
         menu->addAction(tr("%1분").arg(choice))->setData(choice);
@@ -158,7 +166,7 @@ TodayPanel::TodayPanel(const Theme &theme, const TodaySources &sources, QWidget 
     layout->setContentsMargins(0, 0, 0, 0); // the groups carry the gutter; the rule runs edge to edge
     layout->setSpacing(0);
     buildList(layout, sources.adjust);
-    QVBoxLayout *journal = group(layout, theme, this, false);
+    QVBoxLayout *journal = group(layout, theme, this);
     buildJournal(journal, sources.statsFull);
     buildWeekRow(journal);
     m_day = secondary(QString(), theme, this); // "목요일 루틴": under the journal (user 2026-12-06)
@@ -205,7 +213,7 @@ void TodayPanel::buildWeekRow(QVBoxLayout *into)
 /// 오늘 할 것 ... [조정]: the three module rows under the title with its dialog button (user 2026-12-06).
 void TodayPanel::buildList(QVBoxLayout *into, QAction *adjust)
 {
-    QVBoxLayout *list = group(into, *m_theme, this, true);
+    QVBoxLayout *list = group(into, *m_theme, this);
     auto *title = new QHBoxLayout();
     title->addWidget(groupLabel(tr("오늘 할 것"), *m_theme, this));
     title->addStretch();
@@ -218,8 +226,10 @@ void TodayPanel::buildList(QVBoxLayout *into, QAction *adjust)
         title->addWidget(button);
     }
     list->addLayout(title);
+    list->addWidget(makeTitleRule(*m_theme, this));
     for (int module = 0; module < moduleCount; ++module) {
         m_rows[static_cast<std::size_t>(module)] = buildRow(list, module);
+        list->addWidget(makeDashedRule(*m_theme, this)); // each item on its own dashed line (routine-chalk.html)
     }
 }
 
@@ -302,6 +312,7 @@ void TodayPanel::buildJournal(QVBoxLayout *into, QAction *statsFull)
         title->addWidget(more);
     }
     into->addLayout(title);
+    into->addWidget(makeTitleRule(*m_theme, this));
     buildMemo(into);
     buildReview(into);
 }
@@ -313,19 +324,21 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
     memoTitle->setSpacing(m_theme->spacing(theme::Spacing::Unit));
     memoTitle->addWidget(secondary(tr("메모"), *m_theme, this));
     memoTitle->addWidget(cc::ui::helpButton(tr("메모"),
-                                            tr("연습 중에 막힌 자리와 조치를 적습니다. "
+                                            tr("연습하면서 막히는 구간과 어떻게 연습했는지 적습니다. "
                                                "예: Fmaj7 3도 손가락 늦음, ♩ 60 → 66."),
                                             *m_theme,
                                             this));
     memoTitle->addStretch();
     into->addLayout(memoTitle);
     m_memo = new QPlainTextEdit(this);
-    m_memo->setPlaceholderText(tr("막힌 자리, 조치, 템포"));
+    m_memo->setPlaceholderText(tr("막히는 구간, 연습 방법, 템포"));
     m_memo->setAccessibleName(tr("연습 메모"));
     m_memo->setFixedHeight((QFontMetrics(m_memo->font()).lineSpacing() * memoLines)
                            + (2 * m_theme->spacing(theme::Spacing::Control)));
+    m_memo->setFrameShape(QFrame::NoFrame);
+    m_memo->viewport()->setAutoFillBackground(false);
     connect(m_memo, &QPlainTextEdit::textChanged, this, &TodayPanel::scheduleSave);
-    into->addWidget(m_memo);
+    bareField(m_memo, into, *m_theme, this);
 }
 
 /// 총평: what went well, what did not, what to do next time (the forms' three reflection questions).
@@ -336,8 +349,9 @@ void TodayPanel::buildReview(QVBoxLayout *into)
         auto *edit = new QLineEdit(this);
         edit->setPlaceholderText(placeholder);
         edit->setAccessibleName(name);
+        edit->setFrame(false);
         connect(edit, &QLineEdit::textChanged, this, &TodayPanel::scheduleSave);
-        into->addWidget(edit);
+        bareField(edit, into, *m_theme, this);
         return edit;
     };
     m_good = line(tr("잘된 것"), tr("총평 잘된 것"));

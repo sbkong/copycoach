@@ -3,6 +3,8 @@
 #include "ui/routine/modulehead.h"
 
 #include "core/routine/definition.h"
+#include "core/theory/pitch.h"
+#include "ui/routine/optionnames.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/theme/theme.h"
@@ -74,7 +76,19 @@ void ModuleHead::sync()
         m_time->clear();
         return;
     }
-    m_module->setText(QString::fromStdString(modules[at].name));
+    const routine::ModeDefinition *mode = m_session->mode();
+    QString what;
+    if (modules[at].id == "01") { // its one mode is the diagonal form: the scale mode is what differs
+        const auto scaleMode = m_session->state().options.find("mode");
+        what = scaleMode == m_session->state().options.end() ? QString() : optionLabel("mode", scaleMode->second);
+    } else if (mode != nullptr) {
+        what = QString::fromStdString(mode->name);
+    }
+    const std::string_view key = theory::flatName(m_session->state().currentKey);
+    m_module->setText(QStringLiteral("%1 · %2 %3")
+                          .arg(QString::fromStdString(modules[at].name),
+                               QString::fromUtf8(key.data(), static_cast<qsizetype>(key.size())),
+                               what));
     const int elapsed = m_timer->timer().elapsedSeconds(index);
     m_time->setText(tr("%1:%2 / %3분")
                         .arg(elapsed / secondsPerMinute, 2, 10, QLatin1Char('0'))

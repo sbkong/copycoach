@@ -62,7 +62,7 @@ TEST_CASE("palette: every action is listed, the query narrows, recent ones come 
     REQUIRE(model->rowCount() > 0);
     REQUIRE(model->rowCount() < static_cast<int>(f.actions.all().size()));
     REQUIRE(model->data(model->index(0, 0), Qt::DisplayRole).toString().contains(QStringLiteral("코드")));
-    palette.input()->setText(QStringLiteral("선택 구간 루프"));
+    palette.input()->setText(QStringLiteral("선택 마디 루프"));
     REQUIRE(model->rowCount() >= 1);
     REQUIRE_FALSE(model->data(model->index(0, 0), PaletteModel::enabledRole).toBool()); // copy context in routine
     REQUIRE(model->data(model->index(0, 0), PaletteModel::reasonRole).toString()
@@ -81,7 +81,7 @@ TEST_CASE("palette: Enter runs the selected enabled action and records it as rec
     CommandPalette palette(f.theme, f.actions, f.settings, &f.host);
     const QSignalSpy triggered(f.actions.action(action::Id::TransportLoop), &QAction::triggered);
     palette.open();
-    palette.input()->setText(QStringLiteral("루프 켬"));
+    palette.input()->setText(QStringLiteral("루프"));
     QTest::keyClick(palette.input(), Qt::Key_Return);
     REQUIRE(triggered.count() == 1);
     REQUIRE_FALSE(palette.isVisible());
@@ -95,7 +95,7 @@ TEST_CASE("palette: Enter runs the selected enabled action and records it as rec
     REQUIRE_FALSE(palette.isVisible());
 
     palette.open();
-    palette.input()->setText(QStringLiteral("선택 구간 루프")); // disabled: Enter does nothing, stays open
+    palette.input()->setText(QStringLiteral("선택 마디 루프")); // disabled: Enter does nothing, stays open
     QTest::keyClick(palette.input(), Qt::Key_Return);
     REQUIRE(palette.isVisible());
 }

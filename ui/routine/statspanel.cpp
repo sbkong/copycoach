@@ -150,7 +150,7 @@ CoverageHeatmapView::CoverageHeatmapView(const Theme &theme, const StatsModel &m
     , m_theme(&theme)
     , m_model(&model)
 {
-    setAccessibleName(tr("키 × 모듈 커버리지 (최근 28일)"));
+    setAccessibleName(tr("키 × 모듈 · 28일"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
@@ -264,7 +264,7 @@ StatsPanel::StatsPanel(const Theme &theme,
     : QWidget(parent)
     , m_theme(&theme)
     , m_model(&model)
-    , m_empty(new QLabel(tr("아직 기록이 없습니다. 루틴 타이머를 시작하면 자동으로 쌓입니다."), this))
+    , m_empty(new QLabel(tr("기록이 없습니다. 타이머를 시작하면 쌓입니다."), this))
     , m_content(new QWidget(this))
     , m_streak(new QLabel(m_content))
     , m_heatmap(new CoverageHeatmapView(theme, model, m_content))
@@ -284,7 +284,7 @@ StatsPanel::StatsPanel(const Theme &theme,
     m_streak->setFont(theme.font(theme::TypeStyle::BodyStrong, true));
     m_streak->setAccessibleName(tr("연속 일수"));
     content->addWidget(m_streak);
-    content->addWidget(groupLabel(tr("키 × 모듈 (최근 28일)"), theme, m_content));
+    content->addWidget(groupLabel(tr("키 × 모듈 · 28일"), theme, m_content));
     content->addWidget(m_heatmap);
     layout->addWidget(m_content);
     layout->addStretch();

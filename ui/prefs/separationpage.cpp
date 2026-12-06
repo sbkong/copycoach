@@ -72,10 +72,9 @@ SeparationPage::SeparationPage(const Theme &theme,
     m_accelerator->addItem(tr("CPU"), QStringLiteral("cpu"));
     m_accelerator->setAccessibleName(tr("가속 경로"));
     form->addRow(tr("가속 경로"), m_accelerator);
-    auto *acceleratorNote =
-        new QLabel(tr("자동 = WebGPU 장치가 답하면 그걸로, 아니면 CPU. 박·코드·음 예측과 스템 분리 "
-                      "모두 적용되며 다음 작업부터 반영됩니다. CUDA 팩은 아직 없어 자동과 같습니다."),
-                   this);
+    auto *acceleratorNote = new QLabel(tr("자동 = WebGPU가 되면 WebGPU, 아니면 CPU. 예측과 스템 분리 "
+                                          "모두 다음 작업부터 적용됩니다. CUDA 팩은 아직 없습니다."),
+                                       this);
     acceleratorNote->setWordWrap(true);
     form->addRow(QString(), acceleratorNote);
     m_modelDir->setAccessibleName(tr("모델 폴더"));
@@ -107,8 +106,8 @@ void SeparationPage::buildModelRows(QFormLayout *form)
     m_stemStatus->setAccessibleName(tr("스템 분리 모델 상태"));
     m_stemDownload->setAccessibleName(tr("스템 분리 모델 내려받기"));
     m_stemDownload->setToolTip(
-        tr("Deezer Spleeter 4stems를 변환한 파일을 GitHub 릴리스에서 받습니다. 앱에는 동봉되지 "
-           "않습니다. 연구용 모델은 직접 변환해 둡니다: models/bs_roformer/ (BS-RoFormer-SW, 6스템, 우선) · "
+        tr("Spleeter 4stems를 GitHub 릴리스에서 받습니다. "
+           "연구용 모델은 직접 넣습니다: models/bs_roformer/ (BS-RoFormer-SW, 6스템, 우선) · "
            "models/htdemucs/ (htdemucs_6s면 기타·건반 스템)"));
     stemLayout->addWidget(m_stemStatus, 1);
     stemLayout->addWidget(m_stemDownload);
@@ -120,12 +119,12 @@ void SeparationPage::buildModelRows(QFormLayout *form)
     m_beatStatus->setWordWrap(true);
     m_beatStatus->setAccessibleName(tr("박 예측 모델 상태"));
     m_download->setAccessibleName(tr("박 예측 모델 내려받기"));
-    m_download->setToolTip(tr("공식 가중치에서 변환한 파일을 GitHub 릴리스에서 받습니다. 앱에는 동봉되지 않습니다."));
+    m_download->setToolTip(tr("GitHub 릴리스에서 받습니다."));
     beatLayout->addWidget(m_beatStatus, 1);
     beatLayout->addWidget(m_download);
     form->addRow(tr("박 예측 모델"), beatRow);
-    m_beatModel->addItem(tr("final (83 MB, 기본)"), QStringLiteral("final"));
-    m_beatModel->addItem(tr("small (10 MB, 저사양)"), QStringLiteral("small"));
+    m_beatModel->addItem(tr("final · 83 MB"), QStringLiteral("final"));
+    m_beatModel->addItem(tr("small · 10 MB"), QStringLiteral("small"));
     m_beatModel->setAccessibleName(tr("박 예측 모델 선택"));
     form->addRow(tr("박 예측에 쓸 모델"), m_beatModel);
     connect(m_download, &QPushButton::clicked, this, &SeparationPage::downloadBeatModels);
@@ -180,12 +179,12 @@ void SeparationPage::refreshModelStatus()
 {
     refreshStemStatus();
     if (m_downloading) {
-        m_beatStatus->setText(tr("내려받는 중… (상태바에서 진행률·취소)"));
+        m_beatStatus->setText(tr("내려받는 중…"));
         m_download->setEnabled(false);
         return;
     }
     if (m_paths == nullptr) {
-        m_beatStatus->setText(tr("없음 (앱 데이터 폴더를 알 수 없음)"));
+        m_beatStatus->setText(tr("없음"));
         m_download->setEnabled(false);
         return;
     }
@@ -208,12 +207,12 @@ void SeparationPage::refreshModelStatus()
 void SeparationPage::refreshStemStatus()
 {
     if (m_downloading) {
-        m_stemStatus->setText(tr("내려받는 중… (상태바에서 진행률·취소)"));
+        m_stemStatus->setText(tr("내려받는 중…"));
         m_stemDownload->setEnabled(false);
         return;
     }
     if (m_paths == nullptr) {
-        m_stemStatus->setText(tr("없음 (앱 데이터 폴더를 알 수 없음)"));
+        m_stemStatus->setText(tr("없음"));
         m_stemDownload->setEnabled(false);
         return;
     }
@@ -222,11 +221,10 @@ void SeparationPage::refreshStemStatus()
     const bool htdemucs = std::filesystem::exists(htdemucsDir(*m_paths) / separation::htdemucsFileName);
     QStringList parts;
     if (roformer) {
-        parts << tr("연구용 BS-RoFormer 6스템 있음 (앱이 배포하지 않는 파일, 우선 사용)");
+        parts << tr("BS-RoFormer 6스템 · 연구용 · 우선 사용");
     }
     if (htdemucs) {
-        parts << (roformer ? tr("연구용 htdemucs 있음")
-                           : tr("연구용 htdemucs 있음 (앱이 배포하지 않는 파일, 우선 사용)"));
+        parts << (roformer ? tr("htdemucs · 연구용") : tr("htdemucs · 연구용 · 우선 사용"));
     }
     parts << (spleeter ? tr("있음 · Spleeter") : tr("없음 · Spleeter"));
     parts << QString::fromStdWString(spleeterDir(*m_paths).wstring());

@@ -72,7 +72,7 @@ T *childNamed(const QWidget *root, const QString &accessibleName)
 
 QString emptyText()
 {
-    return QStringLiteral("아직 기록이 없습니다. 루틴 타이머를 시작하면 자동으로 쌓입니다.");
+    return QStringLiteral("기록이 없습니다. 타이머를 시작하면 쌓입니다.");
 }
 
 } // namespace
@@ -88,7 +88,7 @@ TEST_CASE("stats full view: without records every tile is zero, the lists show t
     REQUIRE(childNamed<QLabel>(&view, QStringLiteral("최근 7일"))->text() == QStringLiteral("0분"));
     REQUIRE(childNamed<QLabel>(&view, QStringLiteral("연속 연습"))->text() == QStringLiteral("0일"));
     REQUIRE(childNamed<QLabel>(&view, QStringLiteral("전체"))->text() == QStringLiteral("0회 · 0분"));
-    for (const char *title : {"연습 종류별", "다시 하면 좋을 연습", "연습별 기록", "최근 연습"}) {
+    for (const char *title : {"연습 종류별", "오래 안 한 연습", "모드별 기록", "최근 연습"}) {
         REQUIRE(view.listText(QString::fromUtf8(title)) == emptyText());
     }
     REQUIRE_FALSE(childNamed<QPushButton>(&view, QStringLiteral("기록 모두 지우기"))->isEnabled());
@@ -125,10 +125,10 @@ TEST_CASE("stats full view: a seeded store fills the tiles, the calendar, the ch
     const QString perModule = view.listText(QStringLiteral("연습 종류별"));
     REQUIRE(perModule.contains(QStringLiteral("스케일 · 2분 · 1회 · 20 %")));
     REQUIRE(perModule.contains(QStringLiteral("쉘 + 드랍 2 · 8분 · 1회 · 80 %")));
-    const QString again = view.listText(QStringLiteral("다시 하면 좋을 연습"));
+    const QString again = view.listText(QStringLiteral("오래 안 한 연습"));
     REQUIRE(again.contains(QStringLiteral("트라이어드 · 아직 한 번도 안 함")));
-    REQUIRE(again.contains(QStringLiteral("키 Db · D · Eb · E · Gb · Ab · A · Bb · B · 최근 28일 동안 없음")));
-    const QString perMode = view.listText(QStringLiteral("연습별 기록"));
+    REQUIRE(again.contains(QStringLiteral("키 Db · D · Eb · E · Gb · Ab · A · Bb · B · 28일 동안 안 함")));
+    const QString perMode = view.listText(QStringLiteral("모드별 기록"));
     REQUIRE(perMode.startsWith(QStringLiteral("스케일 · 대각선 · 2분 · 1회 · 마디 ")) == false);
     REQUIRE(perMode.startsWith(QStringLiteral("스케일 · 대각선 · 2분 · 1회 · 마지막 "))); // newest first
     REQUIRE(perMode.contains(QStringLiteral("쉘 + 드랍 2 · 다이어토닉 루프 · 8분 · 1회 · 마지막 ")));

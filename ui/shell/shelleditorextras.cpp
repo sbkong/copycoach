@@ -94,7 +94,7 @@ void Shell::wireEditorExtras()
         });
         QAction *move = m_actions->action(Id::EditorVoiceMoveN, voice); // no command moves a beat between voices yet
         move->setEnabled(false);
-        move->setToolTip(tr("다음 조각에서 구현됩니다"));
+        move->setToolTip(tr("아직 없습니다"));
     }
     connect(m_actions->action(Id::EditorBarInsert), &QAction::triggered, m_editor, &ScoreEditor::insertBar);
     connect(m_actions->action(Id::EditorBarDelete), &QAction::triggered, m_editor, &ScoreEditor::deleteBar);

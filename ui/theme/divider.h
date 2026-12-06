@@ -13,5 +13,9 @@ namespace cc::ui
 class Theme;
 
 [[nodiscard]] QWidget *makeDivider(const Theme &theme, QWidget *parent);
+/// The 2 px rule under a section title (routine-chalk.html .sec .sh, user 2026-12-06 "제목 아래 실선").
+[[nodiscard]] QWidget *makeTitleRule(const Theme &theme, QWidget *parent);
+/// The 1.5 px dashed line between list items and under a journal field (routine-chalk.html .todo .it, .jl .v).
+[[nodiscard]] QWidget *makeDashedRule(const Theme &theme, QWidget *parent);
 
 } // namespace cc::ui

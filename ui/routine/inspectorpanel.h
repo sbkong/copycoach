@@ -33,10 +33,6 @@ class InspectorPanel final : public QWidget
 public:
     InspectorPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent = nullptr);
 
-    /// "스케일 · C 도리안", "쉘 + 드랍 2 · F 다이어토닉 루프": the module, the key being played and its mode
-    /// (user 2026-12-06; the weekday line moved to 오늘 할 것).
-    [[nodiscard]] QString titleText() const;
-
 private:
     struct Segment {
         std::vector<QToolButton *> buttons;
@@ -44,8 +40,6 @@ private:
     };
 
     void refresh();
-    void buildHeadGroup();
-    void syncHead();
     void buildModeGroup();
     void buildStepGroup();
     void buildRootSegment(QVBoxLayout *into);
@@ -74,11 +68,9 @@ private:
     Settings *m_settings;
     RoutineSession *m_session;
     QVBoxLayout *m_layout;
-    QWidget *m_headHost; // the title line
     QWidget *m_modeHost; // rebuilt with the module: its modes (hidden with fewer than two)
     QWidget *m_stepsHost; // rebuilt with the mode: root display + the mode's options + drop 2
     QWidget *m_playHost; // Arp / Chord
-    QLabel *m_title = nullptr;
     QToolButton *m_modeHelp = nullptr; // the 모드 group's "?": its text follows the mode
     std::string m_builtModule; // what the groups were built for: until these change a sync is enough
     std::string m_builtMode;

@@ -92,7 +92,7 @@ TEST_CASE("copystats: empty without a project, then one row per range once loops
     REQUIRE(f.project.create(f.userDir / "song"));
     REQUIRE(model.hasProject());
     REQUIRE_FALSE(model.hasRecords());
-    REQUIRE(empty->text().contains(QStringLiteral("원곡을 재생")));
+    REQUIRE(empty->text().contains(QStringLiteral("재생하면")));
 
     model::IdGenerator ids = model::IdGenerator::seeded(3);
     model::ScoreSpec spec;

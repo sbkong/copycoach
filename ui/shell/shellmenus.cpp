@@ -9,6 +9,7 @@
 #include "ui/audio/audioservice.h"
 #include "ui/copy/copyrecorder.h"
 #include "ui/copy/projectsession.h"
+#include "ui/copy/stages.h"
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/instrumentpanel.h"
@@ -291,8 +292,16 @@ void Shell::markCheckable()
     for (const Id id : checkableActions) {
         m_actions->action(id)->setCheckable(true);
     }
-    for (int n = 1; n <= routine::RoutineTimer::moduleCount; ++n) {
+    const auto &modules = m_session->definition().modules;
+    for (int n = 1; n <= routine::RoutineTimer::moduleCount; ++n) { // 스케일 · 쉘 + 드랍 2 · 트라이어드, not "모듈 1"
         m_actions->action(Id::RoutineModuleN, n)->setCheckable(true);
+        if (static_cast<std::size_t>(n) <= modules.size()) {
+            m_actions->action(Id::RoutineModuleN, n)
+                ->setText(QString::fromStdString(modules[static_cast<std::size_t>(n) - 1].name));
+        }
+    }
+    for (int n = project::stageMin; n <= project::stageMax; ++n) { // 재료 · 멜로디 ..., not "단계 1"
+        m_actions->action(Id::CopyStageN, n)->setText(stageName(n));
     }
     auto *themes = new QActionGroup(this);
     for (const Id id : {Id::ViewThemeDark, Id::ViewThemeLight, Id::ViewThemeSystem}) {
@@ -436,8 +445,8 @@ void Shell::buildStatusBar()
 {
     m_deviceChip = new QToolButton(this);
     m_deviceChip->setText(m_audio->deviceDescription());
-    m_deviceChip->setToolTip(tr("클릭 → 환경설정 › 오디오 장치"));
-    m_deviceChip->setAccessibleName(tr("오디오 장치 (환경설정 열기)"));
+    m_deviceChip->setToolTip(tr("환경설정 › 오디오 장치"));
+    m_deviceChip->setAccessibleName(tr("오디오 장치"));
     m_deviceChip->setFont(m_theme->font(theme::TypeStyle::Caption));
     m_deviceChip->setAutoRaise(true);
     connect(m_deviceChip, &QToolButton::clicked, this, [this] {
@@ -492,7 +501,7 @@ void Shell::markUnimplemented()
     for (const Id id : notYetImplemented) {
         QAction *action = m_actions->action(id);
         action->setEnabled(false);
-        action->setToolTip(tr("다음 조각에서 구현됩니다"));
+        action->setToolTip(tr("아직 없습니다"));
     }
 }
 

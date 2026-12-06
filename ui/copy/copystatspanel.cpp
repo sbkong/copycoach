@@ -100,9 +100,8 @@ QTreeWidget *CopyStatsPanel::table() const
 void CopyStatsPanel::refresh()
 {
     const bool show = m_model->hasProject() && m_model->hasRecords();
-    m_empty->setText(m_model->hasProject()
-                         ? tr("아직 이 곡의 기록이 없습니다. 열어 두거나 원곡을 재생하면 자동으로 쌓입니다.")
-                         : tr("프로젝트를 열면 이 곡의 기록이 보입니다."));
+    m_empty->setText(m_model->hasProject() ? tr("이 곡의 기록이 없습니다. 재생하면 쌓입니다.")
+                                           : tr("프로젝트를 열면 이 곡의 기록이 보입니다."));
     m_empty->setVisible(!show);
     m_content->setVisible(show);
     if (!show) {

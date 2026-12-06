@@ -67,7 +67,7 @@ predict::BeatThisVariant Shell::beatModelVariant() const
 void Shell::runBeatPrediction()
 {
     if (!m_project->activeSourcePath()) {
-        showStatus(tr("박 예측은 음원이 있어야 합니다 (파일 › 불러오기…)"));
+        showStatus(tr("음원을 먼저 불러옵니다"));
         return;
     }
     if (m_predicting) {
@@ -85,8 +85,8 @@ void Shell::runBeatPrediction()
         bytes += file.size;
     }
     constexpr std::uint64_t mebibyte = 1024ULL * 1024ULL;
-    offerModelDownload({tr("박 예측 모델이 아직 없습니다 (Beat This!, %1 MB). 공식 가중치에서 변환한 파일을 "
-                           "GitHub 릴리스에서 내려받을까요? 앱에는 동봉되지 않습니다")
+    offerModelDownload({tr("박 예측 모델(Beat This!, %1 MB)이 없습니다. "
+                           "GitHub 릴리스에서 내려받을까요?")
                             .arg(bytes / mebibyte),
                         QUrl(QString::fromUtf8(predict::beatThisReleaseUrl.data(),
                                                static_cast<qsizetype>(predict::beatThisReleaseUrl.size()))),
@@ -187,7 +187,7 @@ void Shell::showBeatPrediction(const predict::BeatPrediction &prediction, const 
     if (m_copyRecorder != nullptr) {
         m_copyRecorder->recordPredictShow("beats");
     }
-    showStatus(tr("박 예측: 마디 %1 · 박 %2 · %3 — 카피 › 예측 받아들이기로 싱크 포인트를 만듭니다")
+    showStatus(tr("박 예측 완료: 마디 %1 · 박 %2 · %3. 예측 받아들이기로 싱크 포인트를 만듭니다")
                    .arg(prediction.downbeats.size())
                    .arg(prediction.beats.size())
                    .arg(providerLabel()));
@@ -199,7 +199,7 @@ void Shell::acceptBeatPrediction()
 {
     const auto sourceId = m_project->activeSourceId();
     if (!m_beatPrediction || !sourceId || *sourceId != m_beatPredictionSource) {
-        showStatus(tr("받아들일 예측이 없습니다 (카피 › 박 예측 실행…)"));
+        showStatus(tr("받아들일 예측이 없습니다"));
         return;
     }
     const std::vector<double> downbeats = m_beatPrediction->downbeats;
@@ -214,7 +214,7 @@ void Shell::acceptBeatPrediction()
     }
     const std::vector<model::SyncPoint> points = syncPointsFromDownbeats(m_editor->score(), downbeats);
     if (!m_editor->runCommand(edit::setSyncPoints(m_project->project(), *sourceId, points))) {
-        showStatus(tr("예측한 다운비트가 순서대로가 아니라 싱크 포인트로 만들 수 없습니다"));
+        showStatus(tr("다운비트 순서가 맞지 않아 싱크 포인트를 만들 수 없습니다"));
         return;
     }
     const QString tempoNote = adoptBarTempo(points);

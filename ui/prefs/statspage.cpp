@@ -42,7 +42,7 @@ StatsPage::StatsPage(const Theme &theme, Settings &settings, std::filesystem::pa
     auto *form = new QFormLayout();
     m_enabled->setAccessibleName(tr("기록 수집"));
     form->addRow(QString(), m_enabled);
-    form->addRow(QString(), new QLabel(tr("수집 켬/끔과 DB 위치는 다음 실행부터 적용됩니다."), this));
+    form->addRow(QString(), new QLabel(tr("기록 수집과 DB 위치는 다음 실행부터 적용됩니다."), this));
     m_minDayMinutes->setRange(1, maxMinDayMinutes);
     m_minDayMinutes->setSuffix(tr(" 분"));
     m_minDayMinutes->setAccessibleName(tr("하루 인정 최소 분"));

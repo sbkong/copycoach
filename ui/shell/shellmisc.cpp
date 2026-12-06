@@ -100,7 +100,7 @@ void Shell::goToMeasure(int measure)
     }
     const auto index = static_cast<std::size_t>(measure - 1);
     if (index >= m_scoreView->score().measures.size()) {
-        showStatus(tr("마디 %1이(가) 없습니다 (마디 %2개)").arg(measure).arg(m_scoreView->score().measures.size()));
+        showStatus(tr("마디 %1이 없습니다. 전체 %2마디").arg(measure).arg(m_scoreView->score().measures.size()));
         return;
     }
     m_editor->setCursor(BeatLocation{index, 0, 1, 0});
@@ -156,7 +156,7 @@ void Shell::exportStatsTo(const std::filesystem::path &path)
 void Shell::exportScore()
 {
     if (m_active != workspace::Id::Copy || !m_scoreView->hasScore()) {
-        showStatus(tr("내보낼 악보가 없습니다 (카피 작업공간에서 악보를 열거나 만드세요)"));
+        showStatus(tr("내보낼 악보가 없습니다"));
         return;
     }
     const QString file = QFileDialog::getSaveFileName(this,
@@ -242,8 +242,8 @@ void Shell::reassignToday()
     const theory::WeekdayPlan &plan = m_session->todayPlan();
     const QString keys =
         fromView(theory::flatName(plan.keys[0])) + QStringLiteral(" · ") + fromView(theory::flatName(plan.keys[1]));
-    showStatus(plan.review ? tr("오늘은 복습: 키 %1 (선법은 그대로)").arg(keys)
-                           : tr("오늘 루틴 다시 배정: 선법 %1 · 키 %2").arg(plan.mode).arg(keys));
+    showStatus(plan.review ? tr("복습일: 키 %1").arg(keys)
+                           : tr("요일 루틴으로: 선법 %1 · 키 %2").arg(plan.mode).arg(keys));
 }
 
 } // namespace cc::ui

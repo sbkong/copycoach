@@ -76,7 +76,7 @@ void Shell::runNotePrediction()
     const auto path = m_project->activeSourcePath();
     const auto sourceId = m_project->activeSourceId();
     if (!path || !sourceId) {
-        showStatus(tr("음 예측은 음원이 있어야 합니다 (파일 › 불러오기…)"));
+        showStatus(tr("음원을 먼저 불러옵니다"));
         return;
     }
     const auto result = std::make_shared<std::vector<predict::NoteEvent>>();
@@ -129,9 +129,7 @@ void Shell::showNotePrediction(const std::vector<predict::NoteEvent> &notes, con
     if (m_copyRecorder != nullptr) {
         m_copyRecorder->recordPredictShow(predictKind);
     }
-    showStatus(tr("음 예측: %1개 · %2 — 마디를 선택하고 카피 › 예측 받아들이기 (선택 없으면 전체)")
-                   .arg(notes.size())
-                   .arg(providerLabel()));
+    showStatus(tr("음 예측 완료: %1개 · %2. 마디를 선택하고 예측 받아들이기").arg(notes.size()).arg(providerLabel()));
 }
 
 /// Ticks come from the active version's sync points (no sync point: the score's tempo from zero), positions
@@ -174,8 +172,7 @@ void Shell::cycleFingeringPattern(int step)
     m_fingeringOverride = static_cast<theory::FingeringPattern>(next);
     m_scoreView->setPredictedNotes(notePredictionItems().items);
     const std::array<QString, patterns> names{tr("수직"), tr("수평"), tr("대각선")};
-    showStatus(
-        tr("운지 패턴: %1 (이 곡에서만; 기본값은 환경설정 › 악보·탭)").arg(names[static_cast<std::size_t>(next)]));
+    showStatus(tr("운지 패턴: %1 · 이 곡만").arg(names[static_cast<std::size_t>(next)]));
 }
 
 /// The grey bars inside the accepted measures would sit on the real notes now: only the others stay.
@@ -196,7 +193,7 @@ void Shell::acceptNotePrediction()
 {
     const auto sourceId = m_project->activeSourceId();
     if (!m_noteEvents || !sourceId || *sourceId != m_notePredictionSource || m_editor->score().measures.empty()) {
-        showStatus(tr("받아들일 음 예측이 없습니다 (카피 › 음 예측 실행…)"));
+        showStatus(tr("받아들일 음 예측이 없습니다"));
         return;
     }
     const model::Score &score = m_editor->score();

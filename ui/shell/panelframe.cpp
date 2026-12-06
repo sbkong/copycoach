@@ -37,7 +37,7 @@ PanelHeader::PanelHeader(const QString &title, const Theme &theme, QWidget *pare
     layout->addWidget(m_label);
     layout->addStretch();
     m_collapse->setAutoRaise(true);
-    m_collapse->setToolTip(tr("접기 · 보기 메뉴에서 다시 엽니다"));
+    m_collapse->setToolTip(tr("접기"));
     m_collapse->setAccessibleName(tr("%1 접기").arg(title));
     m_collapse->hide(); // until the shell gives it an icon
     layout->addWidget(m_collapse);

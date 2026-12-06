@@ -170,7 +170,7 @@ void CopyInspector::setSelectedMeasures(std::optional<std::pair<std::size_t, std
         m_selectionLabel->setText(
             tr("선택 마디 %1~%2 · 구간 추가로 저장").arg(range->first + 1).arg(range->second + 1));
     } else {
-        m_selectionLabel->setText(tr("악보에서 마디를 선택하면 구간으로 저장할 수 있습니다"));
+        m_selectionLabel->setText(tr("악보에서 마디를 선택하면 구간으로 저장합니다"));
     }
 }
 

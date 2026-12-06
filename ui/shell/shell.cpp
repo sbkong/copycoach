@@ -66,7 +66,7 @@ constexpr int designWidth = 1280; // ia.md section 1: design 1280x720, hard mini
 constexpr int designHeight = 720;
 constexpr int hardMinimumHeight = 660;
 constexpr int navigatorWidth = 220;
-constexpr int inspectorWidth = 300; // 300 since 2026-12-06: two mode names side by side with their ovals
+constexpr int inspectorWidth = 320; // 320 since 2026-12-06 evening: the mode row plus the "?" at its right end
 constexpr int todayWidth = 280; // 오늘 할 것: a module row (check · name · elapsed · minutes) side by side
 constexpr double largeFontScale = 1.15; // qpalette.md section 4: font-size large = whole ramp x1.15
 

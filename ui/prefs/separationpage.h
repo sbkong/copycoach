@@ -43,7 +43,7 @@ public:
     void restoreDefaults() override;
     /// "있음 · final · small" / "없음" / "내려받는 중": what the status label shows.
     [[nodiscard]] QString beatModelStatus() const;
-    /// "있음 · Spleeter" / "연구용 htdemucs 있음 · Spleeter 없음" / "없음": the stem model row.
+    /// "있음 · Spleeter" / "htdemucs · 연구용 · Spleeter 없음" / "없음": the stem model row.
     [[nodiscard]] QString stemModelStatus() const;
 
 private:

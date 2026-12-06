@@ -169,7 +169,7 @@ bool Shell::saveProjectAs()
 void Shell::offerRecovery(const QString &savedAt)
 {
     m_copyMessage->show(MessageKind::Notice,
-                        tr("저장하지 않은 변경(%1 자동 저장)이 있습니다").arg(savedAt),
+                        tr("저장하지 않은 변경이 있습니다. %1 자동 저장").arg(savedAt),
                         {MessageAction{tr("복구"),
                                        [this] {
                                            const Result<void> r = m_project->recover();

@@ -46,7 +46,7 @@ void Shell::copyMeasures(bool cut)
 {
     const auto span = clipboardSpan();
     if (!span) {
-        showStatus(tr("복사할 마디를 선택하세요"));
+        showStatus(tr("복사할 마디를 먼저 선택합니다"));
         return;
     }
     const model::Score &score = m_editor->score();
@@ -62,8 +62,7 @@ void Shell::pasteMeasures()
 {
     const auto span = clipboardSpan();
     if (!span || m_measureClipboard.empty()) {
-        showStatus(m_measureClipboard.empty() ? tr("붙여넣을 마디가 없습니다 (먼저 복사)")
-                                              : tr("붙여넣을 자리를 선택하세요"));
+        showStatus(m_measureClipboard.empty() ? tr("복사한 마디가 없습니다") : tr("붙여넣을 마디를 먼저 선택합니다"));
         return;
     }
     if (!m_editor->runCommand(edit::pasteMeasures(m_project->project(), span->from, m_measureClipboard, m_rangeIds))) {

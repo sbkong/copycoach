@@ -162,7 +162,7 @@ DaysChartView::DaysChartView(const Theme &theme, const StatsModel &model, QWidge
     , m_theme(&theme)
     , m_model(&model)
 {
-    setAccessibleName(tr("최근 14일 연습 시간"));
+    setAccessibleName(tr("최근 14일"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(m_model, &StatsModel::changed, this, qOverload<>(&QWidget::update));
 }

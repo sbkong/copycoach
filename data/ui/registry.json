@@ -52,7 +52,7 @@
     {
       "id": "file.import",
       "ctx": "global",
-      "label": "불러오기… (음원·영상·악보)",
+      "label": "불러오기…",
       "keys": [],
       "source": "자체 (기본 키 없음)",
       "v1": true
@@ -60,7 +60,7 @@
     {
       "id": "file.export-score",
       "ctx": "global",
-      "label": "악보 내보내기… (형식 선택)",
+      "label": "악보 내보내기…",
       "keys": [],
       "source": "자체 (기본 키 없음)",
       "v1": false
@@ -76,7 +76,7 @@
     {
       "id": "file.print",
       "ctx": "global",
-      "label": "인쇄… (프린터로; 파일은 악보 내보내기)",
+      "label": "인쇄…",
       "keys": [
         "Ctrl+P"
       ],
@@ -156,7 +156,7 @@
     {
       "id": "app.keymap-editor",
       "ctx": "global",
-      "label": "단축키 설정…",
+      "label": "단축키…",
       "keys": [],
       "source": "자체 (설정 메뉴; 환경설정 › 단축키 페이지로)",
       "v1": true
@@ -164,7 +164,7 @@
     {
       "id": "view.reset-layout",
       "ctx": "global",
-      "label": "툴바/도크 배치 초기화",
+      "label": "배치 초기화",
       "keys": [],
       "source": "자체 (설정 메뉴)",
       "v1": true
@@ -172,7 +172,7 @@
     {
       "id": "view.theme.dark",
       "ctx": "global",
-      "label": "테마: 다크",
+      "label": "다크 테마",
       "keys": [],
       "source": "자체 (보기 › 테마, 설정 appearance.theme)",
       "v1": true
@@ -180,7 +180,7 @@
     {
       "id": "view.theme.light",
       "ctx": "global",
-      "label": "테마: 라이트",
+      "label": "라이트 테마",
       "keys": [],
       "source": "자체",
       "v1": true
@@ -188,7 +188,7 @@
     {
       "id": "view.theme.system",
       "ctx": "global",
-      "label": "테마: 시스템 따름",
+      "label": "시스템 테마",
       "keys": [],
       "source": "자체",
       "v1": true
@@ -212,7 +212,7 @@
     {
       "id": "help.about",
       "ctx": "global",
-      "label": "정보 (라이선스 · third-party)",
+      "label": "정보",
       "keys": [],
       "source": "자체",
       "v1": true
@@ -230,7 +230,7 @@
     {
       "id": "view.restore",
       "ctx": "global",
-      "label": "복원 (전체 화면 나가기)",
+      "label": "창으로",
       "keys": [
         "Esc"
       ],
@@ -260,7 +260,7 @@
     {
       "id": "transport.stop",
       "ctx": "global",
-      "label": "정지 (처음으로)",
+      "label": "정지",
       "keys": [],
       "source": "자체 (기본 키 없음)",
       "v1": true
@@ -288,7 +288,7 @@
     {
       "id": "transport.loop",
       "ctx": "global",
-      "label": "루프 켬/끔",
+      "label": "루프",
       "keys": [
         "Ctrl+Alt+L"
       ],
@@ -298,7 +298,7 @@
     {
       "id": "transport.speed-focus",
       "ctx": "global",
-      "label": "상대 속도(감속) 컨트롤로",
+      "label": "속도 조절",
       "keys": [
         "Ctrl+F9"
       ],
@@ -318,7 +318,7 @@
     {
       "id": "workspace.routine",
       "ctx": "global",
-      "label": "작업공간: 루틴",
+      "label": "루틴",
       "keys": [
         "Ctrl+Shift+1"
       ],
@@ -328,7 +328,7 @@
     {
       "id": "workspace.copy",
       "ctx": "global",
-      "label": "작업공간: 카피",
+      "label": "카피",
       "keys": [
         "Ctrl+Shift+2"
       ],
@@ -338,7 +338,7 @@
     {
       "id": "instrument.keyboard-strip",
       "ctx": "global",
-      "label": "건반 보조 스트립 켬/끔",
+      "label": "건반",
       "keys": [
         "Ctrl+K"
       ],
@@ -348,7 +348,7 @@
     {
       "id": "instrument.score-strip",
       "ctx": "global",
-      "label": "악보 줄 켬/끔",
+      "label": "악보 줄",
       "keys": [
         "Ctrl+J"
       ],
@@ -358,7 +358,7 @@
     {
       "id": "instrument.mode",
       "ctx": "global",
-      "label": "인스트루먼트 패널 입력/연주 모드",
+      "label": "입력/연주 모드",
       "keys": [
         "Ctrl+Alt+I"
       ],
@@ -368,7 +368,7 @@
     {
       "id": "fretboard.label",
       "ctx": "global",
-      "label": "지판 라벨 도수 ↔ 음이름",
+      "label": "지판 라벨",
       "keys": [
         "Ctrl+Shift+L"
       ],
@@ -378,7 +378,7 @@
     {
       "id": "fretboard.color",
       "ctx": "global",
-      "label": "지판 색 코드 ↔ 도수",
+      "label": "지판 색",
       "keys": [
         "Ctrl+Shift+K"
       ],
@@ -388,7 +388,7 @@
     {
       "id": "transport.metronome",
       "ctx": "global",
-      "label": "메트로놈 켬/끔",
+      "label": "메트로놈",
       "keys": [
         "Ctrl+Shift+T"
       ],
@@ -398,7 +398,7 @@
     {
       "id": "transport.count-in",
       "ctx": "global",
-      "label": "카운트인 켬/끔",
+      "label": "카운트인",
       "keys": [
         "Ctrl+Shift+I"
       ],
@@ -408,7 +408,7 @@
     {
       "id": "transport.record",
       "ctx": "global",
-      "label": "녹음 시작/정지",
+      "label": "녹음",
       "keys": [
         "Ctrl+Shift+R"
       ],
@@ -428,7 +428,7 @@
     {
       "id": "view.dock.navigator",
       "ctx": "global",
-      "label": "탐색 도크 표시",
+      "label": "탐색 도크",
       "keys": [
         "Ctrl+Alt+N"
       ],
@@ -438,7 +438,7 @@
     {
       "id": "view.dock.inspector",
       "ctx": "global",
-      "label": "인스펙터 도크 표시",
+      "label": "인스펙터",
       "keys": [
         "Ctrl+Alt+P"
       ],
@@ -448,7 +448,7 @@
     {
       "id": "view.dock.bottom",
       "ctx": "global",
-      "label": "하단 도크 표시",
+      "label": "하단 도크",
       "keys": [
         "Ctrl+Alt+B"
       ],
@@ -458,7 +458,7 @@
     {
       "id": "view.dock.instrument",
       "ctx": "global",
-      "label": "인스트루먼트 패널 표시",
+      "label": "인스트루먼트 패널",
       "keys": [
         "Ctrl+F6"
       ],
@@ -488,7 +488,7 @@
     {
       "id": "edit.go-to",
       "ctx": "global",
-      "label": "이동(마디 번호로)",
+      "label": "마디로 이동…",
       "keys": [
         "Ctrl+G"
       ],
@@ -498,7 +498,7 @@
     {
       "id": "view.dock.stats",
       "ctx": "global",
-      "label": "기록 도크 표시",
+      "label": "기록 도크",
       "keys": [
         "Ctrl+Shift+H"
       ],
@@ -508,7 +508,7 @@
     {
       "id": "view.dock.video",
       "ctx": "global",
-      "label": "영상 도크 표시",
+      "label": "영상 도크",
       "keys": [],
       "source": "자체 (영상 버전에서만 활성, 기본 키 없음)",
       "v1": true
@@ -516,7 +516,7 @@
     {
       "id": "view.dock.stem-mixer",
       "ctx": "global",
-      "label": "스템 믹서 도크 표시",
+      "label": "스템 믹서",
       "keys": [],
       "source": "자체 (기본 키 없음; copy-spec.md §4 스템)",
       "v1": true
@@ -524,7 +524,7 @@
     {
       "id": "view.stats-full",
       "ctx": "global",
-      "label": "연습 기록 (팝업 창, Esc 닫기)",
+      "label": "연습 기록",
       "keys": [
         "Ctrl+Alt+H"
       ],
@@ -560,7 +560,7 @@
         8
       ],
       "ctx": "routine",
-      "label": "코드 {n} 바로 가기",
+      "label": "코드 {n}",
       "keys": [
         "{n}"
       ],
@@ -570,7 +570,7 @@
     {
       "id": "routine.playback-style",
       "ctx": "routine",
-      "label": "재생 방식 Arp ↔ Chord",
+      "label": "Arp / Chord",
       "keys": [
         "Ctrl+Shift+A"
       ],
@@ -580,7 +580,7 @@
     {
       "id": "routine.score.staff",
       "ctx": "routine",
-      "label": "타임라인 악보 음표 ↔ 타브",
+      "label": "음표 / 타브",
       "keys": [],
       "source": "자체",
       "v1": true
@@ -588,7 +588,7 @@
     {
       "id": "routine.board.whole",
       "ctx": "routine",
-      "label": "지판 전체 진행 ↔ 현재",
+      "label": "지판 전체 / 현재",
       "keys": [],
       "source": "자체",
       "v1": true
@@ -620,7 +620,7 @@
         3
       ],
       "ctx": "routine",
-      "label": "모듈 0{n} 이동",
+      "label": "모듈 {n}",
       "keys": [
         "Ctrl+Alt+{n}"
       ],
@@ -698,7 +698,7 @@
     {
       "id": "routine.today.reassign",
       "ctx": "routine",
-      "label": "오늘 루틴 다시 배정",
+      "label": "요일 루틴으로",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·팔레트)",
       "v1": true
@@ -710,7 +710,7 @@
         7
       ],
       "ctx": "copy",
-      "label": "단계 {n} 이동",
+      "label": "단계 {n}",
       "keys": [
         "Ctrl+Alt+{n}"
       ],
@@ -720,7 +720,7 @@
     {
       "id": "copy.section.loop-selection",
       "ctx": "copy",
-      "label": "선택 마디 → 구간 루프",
+      "label": "선택 마디 루프",
       "keys": [
         "Ctrl+L"
       ],
@@ -750,7 +750,7 @@
     {
       "id": "copy.speed.reset",
       "ctx": "copy",
-      "label": "원 속도(100 %)",
+      "label": "원래 속도",
       "keys": [
         "Ctrl+Alt+0"
       ],
@@ -798,7 +798,7 @@
     {
       "id": "copy.form.prev",
       "ctx": "copy",
-      "label": "이전 섹션(폼맵)",
+      "label": "이전 섹션",
       "keys": [
         "Ctrl+Alt+Left"
       ],
@@ -808,7 +808,7 @@
     {
       "id": "copy.form.next",
       "ctx": "copy",
-      "label": "다음 섹션(폼맵)",
+      "label": "다음 섹션",
       "keys": [
         "Ctrl+Alt+Right"
       ],
@@ -818,7 +818,7 @@
     {
       "id": "copy.stem.separate",
       "ctx": "copy",
-      "label": "스템 분리 실행…",
+      "label": "스템 분리…",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·믹서 버튼·팔레트)",
       "v1": true
@@ -842,7 +842,7 @@
     {
       "id": "copy.predict.beats",
       "ctx": "copy",
-      "label": "박 예측 실행… (Beat This!)",
+      "label": "박 예측…",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·팔레트)",
       "v1": true
@@ -850,7 +850,7 @@
     {
       "id": "copy.predict.toggle",
       "ctx": "copy",
-      "label": "예측 격자 보기",
+      "label": "예측 격자",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·팔레트)",
       "v1": true
@@ -858,7 +858,7 @@
     {
       "id": "copy.predict.accept",
       "ctx": "copy",
-      "label": "예측 받아들이기 (다운비트 → 싱크 포인트)",
+      "label": "예측 받아들이기",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·팔레트)",
       "v1": true
@@ -866,7 +866,7 @@
     {
       "id": "copy.predict.key",
       "ctx": "copy",
-      "label": "키·센트 예측 실행…",
+      "label": "키 예측…",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·팔레트; copy-spec.md §4 키·센트)",
       "v1": true
@@ -874,7 +874,7 @@
     {
       "id": "copy.predict.notes",
       "ctx": "copy",
-      "label": "음 예측 실행… (Basic Pitch)",
+      "label": "음 예측…",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·팔레트; copy-spec.md §4 음)",
       "v1": true
@@ -882,7 +882,7 @@
     {
       "id": "copy.predict.chords",
       "ctx": "copy",
-      "label": "코드 예측 실행… (ChordMini)",
+      "label": "코드 예측…",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·팔레트; copy-spec.md §4 코드)",
       "v1": true
@@ -910,7 +910,7 @@
     {
       "id": "video.mirror",
       "ctx": "copy",
-      "label": "영상 좌우 반전",
+      "label": "좌우 반전",
       "keys": [
         "Ctrl+Shift+V"
       ],
@@ -920,7 +920,7 @@
     {
       "id": "fingering.candidate.next",
       "ctx": "copy",
-      "label": "운지 패턴 다음 (수직 → 수평 → 대각선)",
+      "label": "다음 운지 패턴",
       "keys": [
         "Ctrl+Alt+F"
       ],
@@ -930,7 +930,7 @@
     {
       "id": "fingering.candidate.prev",
       "ctx": "copy",
-      "label": "운지 패턴 이전",
+      "label": "이전 운지 패턴",
       "keys": [
         "Ctrl+Alt+Shift+F"
       ],
@@ -940,7 +940,7 @@
     {
       "id": "fingering.pin",
       "ctx": "copy",
-      "label": "운지 핀 토글(선택 음)",
+      "label": "운지 고정",
       "keys": [
         "Ctrl+Alt+Shift+P"
       ],
@@ -1050,7 +1050,7 @@
     {
       "id": "editor.step.back",
       "ctx": "editor",
-      "label": "한 박 뒤로(듣기)",
+      "label": "한 박 뒤로",
       "keys": [
         "Alt+Left"
       ],
@@ -1060,7 +1060,7 @@
     {
       "id": "editor.step.forward",
       "ctx": "editor",
-      "label": "한 박 앞으로(듣기)",
+      "label": "한 박 앞으로",
       "keys": [
         "Alt+Right"
       ],
@@ -1094,7 +1094,7 @@
         9
       ],
       "ctx": "editor",
-      "label": "프렛/줄 입력 {n}",
+      "label": "숫자 {n}",
       "keys": [
         "{n}"
       ],
@@ -1104,7 +1104,7 @@
     {
       "id": "editor.input.confirm",
       "ctx": "editor",
-      "label": "음 입력 확정",
+      "label": "입력 확정",
       "keys": [
         "Return"
       ],
@@ -1124,7 +1124,7 @@
     {
       "id": "editor.chord-dialog",
       "ctx": "editor",
-      "label": "코드(화음 입력 창)",
+      "label": "코드 입력…",
       "keys": [
         "A"
       ],
@@ -1174,7 +1174,7 @@
     {
       "id": "editor.tuplet",
       "ctx": "editor",
-      "label": "잇단음표(3연음)",
+      "label": "잇단음표",
       "keys": [
         "/"
       ],
@@ -1194,7 +1194,7 @@
     {
       "id": "editor.tie.note",
       "ctx": "editor",
-      "label": "타이(음)",
+      "label": "타이",
       "keys": [
         "L"
       ],
@@ -1204,7 +1204,7 @@
     {
       "id": "editor.tie.beat",
       "ctx": "editor",
-      "label": "타이(박)",
+      "label": "박 타이",
       "keys": [
         "Shift+L"
       ],
@@ -1218,7 +1218,7 @@
         4
       ],
       "ctx": "editor",
-      "label": "보이스 {n} 편집",
+      "label": "보이스 {n}",
       "keys": [
         "Ctrl+{n}"
       ],
@@ -1232,7 +1232,7 @@
         4
       ],
       "ctx": "editor",
-      "label": "보이스 {n}로 옮기기",
+      "label": "보이스 {n}로",
       "keys": [
         "Alt+{n}"
       ],
@@ -1352,7 +1352,7 @@
     {
       "id": "editor.delete.selection",
       "ctx": "editor",
-      "label": "삭제(선택)",
+      "label": "선택 삭제",
       "keys": [
         "Ctrl+Shift+Del"
       ],
@@ -1442,7 +1442,7 @@
     {
       "id": "editor.section.edit",
       "ctx": "editor",
-      "label": "섹션(마커) 편집",
+      "label": "섹션 편집",
       "keys": [
         "Shift+Ins"
       ],
@@ -1492,7 +1492,7 @@
     {
       "id": "editor.art.vibrato",
       "ctx": "editor",
-      "label": "비브라토(왼손, 약하게)",
+      "label": "비브라토",
       "keys": [
         "V"
       ],
@@ -1502,7 +1502,7 @@
     {
       "id": "editor.art.palm-mute-note",
       "ctx": "editor",
-      "label": "팜뮤트(음)",
+      "label": "팜뮤트",
       "keys": [
         "P"
       ],
@@ -1512,7 +1512,7 @@
     {
       "id": "editor.art.palm-mute-beat",
       "ctx": "editor",
-      "label": "팜뮤트(박)",
+      "label": "박 팜뮤트",
       "keys": [
         "Shift+P"
       ],
@@ -1602,7 +1602,7 @@
     {
       "id": "editor.art.grace-before",
       "ctx": "editor",
-      "label": "그레이스 노트(박 앞)",
+      "label": "앞 그레이스 노트",
       "keys": [
         "G"
       ],
@@ -1612,7 +1612,7 @@
     {
       "id": "editor.art.grace-on",
       "ctx": "editor",
-      "label": "그레이스 노트(박 위)",
+      "label": "박 위 그레이스 노트",
       "keys": [
         "Ctrl+Alt+G"
       ],
@@ -1802,7 +1802,7 @@
     {
       "id": "editor.art.bar-vibrato",
       "ctx": "editor",
-      "label": "바 비브라토(약)",
+      "label": "바 비브라토",
       "keys": [
         "W"
       ],
@@ -1812,7 +1812,7 @@
     {
       "id": "editor.art.bar-vibrato-wide",
       "ctx": "editor",
-      "label": "바 비브라토(강)",
+      "label": "바 비브라토 강",
       "keys": [
         "Ctrl+Alt+W"
       ],

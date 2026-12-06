@@ -389,7 +389,10 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     // the head row over the board names the current module alone (user 2026-12-06 "현재 진행중인 항목만")
     auto *head = shell.findChild<ModuleHead *>();
     REQUIRE(head != nullptr);
-    REQUIRE(head->moduleText() == QStringLiteral("쉘 + 드랍 2")); // no number (user 2026-12-06)
+    // the one line that says module · key mode (user 2026-12-06 evening: out of the inspector, no number)
+    REQUIRE(head->moduleText()
+            == QStringLiteral("쉘 + 드랍 2 · %1 다이어토닉 루프")
+                   .arg(fromView(theory::flatName(f.session.state().currentKey))));
     REQUIRE(head->timeText() == QStringLiteral("00:00 / 10분"));
     // the module's text is behind the "?" right of its name in 오늘 할 것; no sentence on screen (user 2026-12-06)
     auto *today = shell.findChild<TodayPanel *>();
@@ -486,11 +489,6 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     }
     REQUIRE(adjust != nullptr);
     REQUIRE(adjust->defaultAction() == f.actions.action(action::Id::RoutineTodayAdjust));
-    auto *inspector = shell.findChild<InspectorPanel *>();
-    REQUIRE(inspector != nullptr);
-    REQUIRE(inspector->titleText()
-            == QStringLiteral("쉘 + 드랍 2 · %1 다이어토닉 루프")
-                   .arg(fromView(theory::flatName(f.session.state().currentKey))));
     auto *today = shell.findChild<TodayPanel *>(); // the weekday line lives under the journal (user 2026-12-06)
     REQUIRE(today != nullptr);
     REQUIRE(today->dayText().endsWith(plan.review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));
@@ -1139,7 +1137,7 @@ TEST_CASE("shell: full screen, select all, go to measure, about and the stats ex
 
     f.actions.action(action::Id::WorkspaceRoutine)->trigger(); // the plan action lives in the routine context
     f.actions.action(action::Id::RoutineTodayReassign)->trigger(); // a status line, whatever today is
-    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("오늘")));
+    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("키 ")));
     REQUIRE(f.actions.action(action::Id::FileExportStats)->isEnabled());
 }
 

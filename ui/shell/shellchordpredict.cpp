@@ -51,7 +51,7 @@ void Shell::wireChordPredictActions()
 void Shell::runChordPrediction()
 {
     if (!m_project->activeSourcePath()) {
-        showStatus(tr("코드 예측은 음원이 있어야 합니다 (파일 › 불러오기…)"));
+        showStatus(tr("음원을 먼저 불러옵니다"));
         return;
     }
     if (m_predicting) {
@@ -64,8 +64,8 @@ void Shell::runChordPrediction()
         startChordPrediction();
         return;
     }
-    offerModelDownload({tr("코드 예측 모델이 아직 없습니다 (ChordMini, %1 MB). 공식 가중치에서 변환한 파일을 "
-                           "GitHub 릴리스에서 내려받을까요? 앱에는 동봉되지 않습니다")
+    offerModelDownload({tr("코드 예측 모델(ChordMini, %1 MB)이 없습니다. "
+                           "GitHub 릴리스에서 내려받을까요?")
                             .arg(predict::chordMiniModel.size / mebibyte),
                         QUrl(QString::fromUtf8(predict::chordMiniReleaseUrl.data(),
                                                static_cast<qsizetype>(predict::chordMiniReleaseUrl.size()))),
@@ -154,7 +154,7 @@ void Shell::showChordPrediction(const std::vector<predict::ChordSegment> &segmen
     if (m_copyRecorder != nullptr) {
         m_copyRecorder->recordPredictShow(predictKind);
     }
-    showStatus(tr("코드 예측: %1개 · %2 — 마디를 선택하고 카피 › 예측 받아들이기 (선택 없으면 전체)")
+    showStatus(tr("코드 예측 완료: %1개 · %2. 마디를 선택하고 예측 받아들이기")
                    .arg(prediction.items.size())
                    .arg(providerLabel()));
 }
@@ -163,7 +163,7 @@ void Shell::acceptChordPrediction()
 {
     const auto sourceId = m_project->activeSourceId();
     if (!m_chordSegments || !sourceId || *sourceId != m_chordPredictionSource || m_editor->score().measures.empty()) {
-        showStatus(tr("받아들일 코드 예측이 없습니다 (카피 › 코드 예측 실행…)"));
+        showStatus(tr("받아들일 코드 예측이 없습니다"));
         return;
     }
     const model::Prediction prediction = chordPredictionItems();

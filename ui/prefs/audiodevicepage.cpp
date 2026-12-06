@@ -87,9 +87,7 @@ AudioDevicePage::AudioDevicePage(const Theme &theme, Settings &settings, AudioSe
     buildLatencyRow(form);
     layout->addLayout(form);
     layout->addWidget(m_message);
-    layout->addWidget(new QLabel(
-        tr("이 페이지만 [적용]으로 반영됩니다 (스트림 재시작). 채널 용도 표와 루프백 측정, 프로필은 다음 조각."),
-        this));
+    layout->addWidget(new QLabel(tr("이 페이지는 [적용]을 눌러야 반영됩니다."), this));
     layout->addStretch();
     refreshDevices();
     loadFromSettings();
@@ -213,7 +211,7 @@ void AudioDevicePage::syncRows()
 void AudioDevicePage::showDeviceState()
 {
     if (const auto info = m_audio->streamInfo()) {
-        m_latency->setText(tr("입력 %1 ms · 출력 %2 ms · 왕복 %3 ms (보고값)")
+        m_latency->setText(tr("입력 %1 ms · 출력 %2 ms · 왕복 %3 ms")
                                .arg(info->inputLatencySeconds * 1000.0, 0, 'f', 1)
                                .arg(info->outputLatencySeconds * 1000.0, 0, 'f', 1)
                                .arg((info->inputLatencySeconds + info->outputLatencySeconds) * 1000.0, 0, 'f', 1));
@@ -229,7 +227,7 @@ void AudioDevicePage::showDeviceState()
 void AudioDevicePage::showError(const Error &error)
 {
     const QString text =
-        errorText(error) + QStringLiteral(" ") + tr("장치를 다시 연결하거나 WASAPI 공유로 전환하세요.");
+        errorText(error) + QStringLiteral(" ") + tr("장치를 다시 연결하거나 WASAPI 공유로 전환합니다.");
     m_message->show(MessageKind::Negative,
                     text,
                     {MessageAction{tr("WASAPI 공유로 전환"),

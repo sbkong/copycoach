@@ -37,7 +37,7 @@ void Shell::wirePrintActions()
 void Shell::printScore()
 {
     if (m_active != workspace::Id::Copy || !m_scoreView->hasScore()) {
-        showStatus(tr("인쇄할 악보가 없습니다 (카피 작업공간에서 악보를 열거나 만드세요)"));
+        showStatus(tr("인쇄할 악보가 없습니다"));
         return;
     }
     QPrinter printer(QPrinter::HighResolution);

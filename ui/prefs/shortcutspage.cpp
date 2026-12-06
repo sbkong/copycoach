@@ -133,7 +133,7 @@ QVariant KeymapModel::sourceText(const QString &actionId) const
     if (m_keymap->isDefault(actionId)) {
         return source.isEmpty() ? tr("자체") : source;
     }
-    return tr("사용자 (기본 %1)").arg(keysText(Keymap::defaultKeys(actionId)));
+    return tr("사용자 · 기본 %1").arg(keysText(Keymap::defaultKeys(actionId)));
 }
 
 QVariant KeymapModel::data(const QModelIndex &index, int role) const
@@ -288,7 +288,7 @@ void ShortcutsPage::refilter()
 void ShortcutsPage::updatePresetLabel()
 {
     const int changed = m_keymap->overrideCount();
-    m_preset->setText(changed == 0 ? tr("Guitar Pro 8 (기본)") : tr("Guitar Pro 8 (기본) · 변경 %1").arg(changed));
+    m_preset->setText(changed == 0 ? tr("Guitar Pro 8") : tr("Guitar Pro 8 · 변경 %1").arg(changed));
 }
 
 KeymapModel *ShortcutsPage::model() const
@@ -315,7 +315,7 @@ void ShortcutsPage::selectAction(const QString &actionId)
 
 void ShortcutsPage::showConflict(const KeyConflict &conflict, const QString &actionId, const QKeySequence &previous)
 {
-    const QString text = tr("%1은(는) '%2'와 충돌합니다. 다른 키를 고르거나 그 항목을 바꾸세요.")
+    const QString text = tr("%1은 '%2'와 충돌합니다. 다른 키를 고릅니다.")
                              .arg(conflict.key.toString(QKeySequence::NativeText), conflict.label);
     m_model->setConflictRow(actionId);
     m_message->show(MessageKind::Negative,

@@ -35,7 +35,7 @@ constexpr int secondsPerMinute = 60;
 constexpr int recentDays = 7; // the second tile
 constexpr int staleDays = 7; // a module not run for this long is worth doing again
 constexpr int recentRuns = 10; // rows of the "최근 연습" list
-constexpr std::string_view emptyText = "아직 기록이 없습니다. 루틴 타이머를 시작하면 자동으로 쌓입니다.";
+constexpr std::string_view emptyText = "기록이 없습니다. 타이머를 시작하면 쌓입니다.";
 
 QString minutesText(int seconds)
 {
@@ -155,7 +155,7 @@ void StatsFullView::buildCalendar()
     m_calendar = new CalendarView(*m_theme, *m_model, m_content);
     layout->addLayout(buildMonthHeader());
     layout->addWidget(m_calendar);
-    layout->addWidget(sectionTitle(tr("최근 14일 연습 시간"), *m_theme, m_content));
+    layout->addWidget(sectionTitle(tr("최근 14일"), *m_theme, m_content));
     layout->addWidget(makeDivider(*m_theme, m_content));
     m_chart = new DaysChartView(*m_theme, *m_model, m_content);
     layout->addWidget(m_chart);
@@ -203,7 +203,7 @@ QLayout *StatsFullView::buildMonthHeader()
 
 void StatsFullView::buildLists()
 {
-    for (const QString &title : {tr("연습 종류별"), tr("다시 하면 좋을 연습"), tr("연습별 기록"), tr("최근 연습")}) {
+    for (const QString &title : {tr("연습 종류별"), tr("오래 안 한 연습"), tr("모드별 기록"), tr("최근 연습")}) {
         m_lists.push_back(ListSection{title, addList(title)});
     }
     QVBoxLayout *layout = m_layout;
@@ -263,8 +263,8 @@ void StatsFullView::syncLists()
         return;
     }
     setList(tr("연습 종류별"), perModuleLines());
-    setList(tr("다시 하면 좋을 연습"), suggestionLines());
-    setList(tr("연습별 기록"), perModeLines());
+    setList(tr("오래 안 한 연습"), suggestionLines());
+    setList(tr("모드별 기록"), perModeLines());
     setList(tr("최근 연습"), recentLines());
 }
 
@@ -322,7 +322,7 @@ QStringList StatsFullView::suggestionLines() const
         }
         const qint64 ago = localTime(last->startedAt).date().daysTo(today);
         if (ago >= staleDays) {
-            lines.push_back(tr("%1 · %2일 전이 마지막").arg(name).arg(ago));
+            lines.push_back(tr("%1 · %2일 전").arg(name).arg(ago));
         }
     }
     QStringList missing;
@@ -336,7 +336,7 @@ QStringList StatsFullView::suggestionLines() const
         }
     }
     if (!missing.isEmpty()) {
-        lines.push_back(tr("키 %1 · 최근 28일 동안 없음").arg(missing.join(QStringLiteral(" · "))));
+        lines.push_back(tr("키 %1 · 28일 동안 안 함").arg(missing.join(QStringLiteral(" · "))));
     }
     return lines;
 }
