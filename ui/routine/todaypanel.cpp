@@ -74,6 +74,7 @@ QString clock(int seconds)
 QVBoxLayout *group(QVBoxLayout *into, const Theme &theme, QWidget *parent)
 {
     auto *host = new QWidget(parent);
+    host->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed); // never stretched: the gaps stay 8 px
     auto *layout = new QVBoxLayout(host);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     layout->setContentsMargins(edge, edge, edge, theme.spacing(theme::Spacing::SurfaceEdge));

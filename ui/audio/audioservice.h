@@ -76,7 +76,9 @@ public:
     void setInstrument(int channel);
     void setTimeSignature(int count, int unit);
     /// A fretboard / keyboard click: note on now, note off after the click length.
+    /// A fretboard click sounds the guitar, a keyboard click the piano (user 2026-12-06), whatever plays back.
     void clickNote(int midi);
+    void clickPianoNote(int midi);
     void panic();
 
     // ---- copy workspace: file playback (audio-engine.md section 15). Added beside the routine API above.

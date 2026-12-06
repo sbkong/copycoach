@@ -54,13 +54,13 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     m_view->setAccessibleName(tr("루틴 악보")); // the copy workspace's view keeps "악보"
     m_view->document().setOneSystem(true);
     connect(m_view, &ScoreView::laidOut, this, &RoutineScoreStrip::fitHeight);
-    connect(m_view, &ScoreView::measureClicked, this, [this](std::size_t measure) {
-        const int slot = m_session->slotOfMeasure(static_cast<int>(measure));
-        m_session->setSelectedSlot(slot);
-        emit seekRequested(slot); // playing or not, the line goes there (user 2026-12-06)
+    connect(m_view, &ScoreView::beatClicked, this, [this](std::size_t measure, model::Tick tick) {
+        m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
+        emit seekRequested(tick); // playing or not, the line goes to that note (user 2026-12-06)
     });
-    connect(m_view, &ScoreView::measureDoubleClicked, this, [this](std::size_t measure) {
-        emit seekRequested(m_session->slotOfMeasure(static_cast<int>(measure)));
+    connect(m_view, &ScoreView::measureClicked, this, [this](std::size_t measure) {
+        m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
+        emit seekRequested(m_view->score().measureStartTick(measure));
     });
     connect(m_session, &RoutineSession::slotsChanged, this, &RoutineScoreStrip::rebuild);
     connect(m_session, &RoutineSession::playbackStyleChanged, this, [this](routine::PlaybackStyle) {

@@ -13,8 +13,8 @@
 // The routine timeline as a line of music (user 2026-11-29, mockup A): the same Score the engine plays, one
 // chord symbol per slot, engraved by the copy workspace's ScoreView. Notation or TAB per the view.routine-staff
 // setting. No fill on the current bar (user): the playhead line stands at the selected slot while stopped
-// and slides while playing. Click = select the slot and seek there (user 2026-12-06). The pointer over a chord name
-// raises the chord balloon (ChordBalloon: name, roman numeral, string, the voicing's mini fingering) — user
+// and slides while playing. Click = select the slot and seek to the clicked note (user 2026-12-06). The pointer over a
+// chord name raises the chord balloon (ChordBalloon: name, roman numeral, string, the voicing's mini fingering) — user
 // 2026-12-05, request 4.
 namespace cc::ui
 {
@@ -47,7 +47,9 @@ public:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 signals:
-    void seekRequested(int slot);
+    /// A click: the clicked note's tick, or the start of the clicked bar (user 2026-12-06 "음표를 누르면
+    /// 플레이헤드가 해당 음표로").
+    void seekRequested(model::Tick tick);
 
 private:
     void rebuild();

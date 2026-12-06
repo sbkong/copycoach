@@ -104,15 +104,18 @@ TEST_CASE("routine score strip: the loop's bars carry their chord symbols, the l
     REQUIRE(view.session().playheadTick
             == score.measureStartTick(static_cast<std::size_t>(f.session.measureOfSlot(2))));
 
-    // click = select and seek there (user 2026-12-06); no editor cursor, no focus
+    // click = select and seek into that bar (user 2026-12-06); no editor cursor, no focus
     QSignalSpy seeks(&strip, &RoutineScoreStrip::seekRequested);
-    const QPoint third = centreOfMeasure(view, score, static_cast<std::size_t>(f.session.measureOfSlot(3)));
+    const auto thirdMeasure = static_cast<std::size_t>(f.session.measureOfSlot(3));
+    const QPoint third = centreOfMeasure(view, score, thirdMeasure);
     QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier, third);
     REQUIRE(f.session.selectedSlot() == 3);
     REQUIRE_FALSE(view.beatCursor().has_value());
     REQUIRE(view.focusPolicy() == Qt::NoFocus);
     REQUIRE(seeks.count() == 1);
-    REQUIRE(seeks.first().first().toInt() == 3);
+    const auto sought = seeks.first().first().toLongLong();
+    REQUIRE(sought >= score.measureStartTick(thirdMeasure));
+    REQUIRE(sought < score.measureStartTick(thirdMeasure + 1));
 
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
     REQUIRE(shots.mkpath(QStringLiteral(".")));
@@ -271,4 +274,30 @@ TEST_CASE("routine score strip: renders the playhead at beats of a slot in every
             strip.setPlayheadTick(std::nullopt);
         }
     }
+}
+
+// User 2026-12-06 "악보의 음표를 누르면 플레이헤드가 해당 음표로 이동": a click on the third note of a bar asks for
+// that note's tick, not the bar's start.
+TEST_CASE("routine score strip: a click on a note seeks to that note's tick")
+{
+    Fixture f;
+    f.session.setModule("01");
+    RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());
+    strip.resize(stripWidth, 300);
+    strip.show();
+    QTest::qWait(50);
+    ScoreView &view = *strip.view();
+    const model::Score &score = view.score();
+    REQUIRE(score.measures.size() > 1);
+    const model::Measure &bar = score.measures[1];
+    REQUIRE(bar.beats.size() > 2);
+    const model::Beat &beat = bar.beats[2];
+    REQUIRE_FALSE(beat.notes.empty());
+    const auto box = view.rectFor("ns-" + beat.notes.front().id);
+    REQUIRE(box.has_value());
+    QSignalSpy seeks(&strip, &RoutineScoreStrip::seekRequested);
+    QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier, box->center().toPoint());
+    REQUIRE(seeks.count() == 1);
+    REQUIRE(seeks.first().first().toLongLong() == score.measureStartTick(1) + beat.tick);
+    REQUIRE(f.session.selectedSlot() == f.session.slotOfMeasure(1));
 }

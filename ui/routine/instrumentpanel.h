@@ -31,7 +31,8 @@ public:
     [[nodiscard]] KeyboardStrip *keyboard() const;
 
 signals:
-    void noteClicked(int midi);
+    void noteClicked(int midi); // a fretboard position: the guitar sound
+    void pianoNoteClicked(int midi); // a key of the keyboard strip: the piano sound
 
 private:
     void connectSources();

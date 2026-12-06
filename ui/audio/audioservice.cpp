@@ -419,7 +419,12 @@ void AudioService::soundNote(int channel, int midi, int lengthMs)
 
 void AudioService::clickNote(int midi)
 {
-    soundNote(m_channel, midi, clickLengthMs);
+    soundNote(audio::guitarChannel, midi, clickLengthMs);
+}
+
+void AudioService::clickPianoNote(int midi)
+{
+    soundNote(audio::pianoChannel, midi, clickLengthMs);
 }
 
 void AudioService::testTone()

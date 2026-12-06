@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 sbkong
 // Shell smoke test on the offscreen platform: the window builds from the registry, docks carry their panel ids,
 // workspaces switch, panel maximize / restore works, actions drive the session.

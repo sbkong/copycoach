@@ -32,6 +32,7 @@ constexpr int keysPerRow = 4; // six clipped Db and G at the dock's width (desig
 constexpr int segmentColumns = 4; // seven mode names do not fit one row of the dock (user 2026-11-28)
 constexpr const char *scaleModuleId = "01";
 constexpr const char *scaleModeOption = "mode";
+constexpr int scaleModeColumns = 3;
 constexpr std::array<int, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7}; // C F Bb Eb Ab Db Gb B E A D G
 
 QString fromView(std::string_view view)
@@ -388,8 +389,8 @@ void InspectorPanel::addOptionSegment(const std::string &name, const std::vector
     for (const std::string &value : values) {
         labels.push_back(optionLabel(name, value));
     }
-    // the seven scale modes two per row (user 2026-12-06), every other option four per row
-    const int columns = m_session->state().moduleId == scaleModuleId && name == scaleModeOption ? 2 : 0;
+    // the seven scale modes three per row (user 2026-12-06), every other option four per row
+    const int columns = m_session->state().moduleId == scaleModuleId && name == scaleModeOption ? scaleModeColumns : 0;
     Segment segment = addSegment(host, optionTitle(name), optionHelp(name), {values, labels, columns});
     for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
         connect(segment.buttons[i], &QToolButton::clicked, this, [this, option = name, value = values[i]] {

@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QEasingCurve>
+#include <QFontMetrics>
 #include <QGridLayout>
 #include <QMouseEvent>
 #include <QPainter>
@@ -166,6 +167,7 @@ QToolButton *SegmentFrame::addButton(const QString &text, const QString &accessi
     button->setAutoExclusive(m_maxChecked == 0);
     button->setAutoRaise(true);
     button->setFont(m_theme->font(theme::TypeStyle::Body, true));
+    reserveBoldWidth(button);
     if (m_maxChecked == 0) {
         button->installEventFilter(this); // the oval drag is an exclusive-choice thing
     }
@@ -183,6 +185,16 @@ QToolButton *SegmentFrame::addButton(const QString &text, const QString &accessi
     m_grid->addWidget(button, index / columns, index % columns);
     m_buttons.push_back(button);
     return button;
+}
+
+/// The checked label is bold, which is wider: the button is as wide as its bold label from the start, so a
+/// check never moves its neighbours (user 2026-12-06 "동그라미 없다가 생기면 자간 틀어짐").
+void SegmentFrame::reserveBoldWidth(QToolButton *button) const
+{
+    const QFontMetrics regular(button->font());
+    const QFontMetrics bold(m_theme->font(theme::TypeStyle::BodyStrong, true));
+    const int padding = button->sizeHint().width() - regular.horizontalAdvance(button->text());
+    button->setFixedWidth(bold.horizontalAdvance(button->text()) + padding);
 }
 
 void SegmentFrame::setAlwaysStrong(const QToolButton *button)

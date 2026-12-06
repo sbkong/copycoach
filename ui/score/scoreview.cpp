@@ -332,7 +332,9 @@ void ScoreView::mousePressEvent(QMouseEvent *event)
 {
     const auto beat = beatAt(event->pos());
     if (m_strip) {
-        if (const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos())) {
+        if (beat) {
+            emit beatClicked(beat->measure, m_score.measureStartTick(beat->measure) + beat->tick);
+        } else if (const auto measure = measureAt(event->pos())) {
             emit measureClicked(*measure);
         }
         return;

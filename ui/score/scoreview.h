@@ -81,7 +81,9 @@ signals:
     void focusChanged(bool focused); // the editor context follows it
     void selectionChanged();
     void seekRequested(std::int64_t absoluteTick);
-    void measureClicked(std::size_t measure); // strip mode only
+    void measureClicked(std::size_t measure); // strip mode only, a click beside any beat
+    /// Strip mode only: a click on a beat (note, chord, rest or tabGrp) with its absolute tick.
+    void beatClicked(std::size_t measure, model::Tick tick);
     void measureDoubleClicked(std::size_t measure); // strip mode only
     void laidOut(); // pages and scroll ranges are fresh (after a score, width or zoom change)
 

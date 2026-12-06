@@ -48,7 +48,7 @@ void InstrumentPanel::connectSources()
     connect(m_fretboard, &FretboardView::positionClicked, this, [this](theory::StringFret position) {
         emit noteClicked(m_session->tuning().pitchAt(position));
     });
-    connect(m_keyboard, &KeyboardStrip::pitchClicked, this, &InstrumentPanel::noteClicked);
+    connect(m_keyboard, &KeyboardStrip::pitchClicked, this, &InstrumentPanel::pianoNoteClicked);
 }
 
 FretboardView *InstrumentPanel::fretboard() const

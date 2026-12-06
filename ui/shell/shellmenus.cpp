@@ -531,9 +531,8 @@ void Shell::wireActions()
     connect(m_audio, &AudioService::positionChanged, this, &Shell::followPosition);
     connect(m_scoreView, &ScoreView::seekRequested, m_audio, &AudioService::seekToTick);
     connect(m_instrument, &InstrumentPanel::noteClicked, m_audio, &AudioService::clickNote);
-    connect(m_routineScore, &RoutineScoreStrip::seekRequested, this, [this](int slot) {
-        m_audio->seekToSlot(m_session->measureOfSlot(slot)); // the engine seeks by measure
-    });
+    connect(m_instrument, &InstrumentPanel::pianoNoteClicked, m_audio, &AudioService::clickPianoNote);
+    connect(m_routineScore, &RoutineScoreStrip::seekRequested, m_audio, &AudioService::seekToTick);
     wireRoutineActions();
     wireRoutineViewToggles();
     wireRoutineNavigation();

@@ -62,6 +62,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    void reserveBoldWidth(QToolButton *button) const;
     [[nodiscard]] QRectF innerRect() const;
     void slideTo(const QToolButton *button);
     void pressOn(QToolButton *button, const QMouseEvent *event);

@@ -38,6 +38,7 @@ constexpr int keysToday = 2;
 constexpr int dialogWidth = 680;
 constexpr const char *scaleModuleId = "01";
 constexpr const char *scaleModeOption = "mode";
+constexpr int scaleModeColumns = 3; // 이오니안 … 로크리안 in three rows (user 2026-12-06)
 constexpr std::array<theory::PitchClass, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7};
 
 QString fromView(std::string_view text)
@@ -126,6 +127,7 @@ AdjustDialog::AdjustDialog(const Theme &theme,
     for (const routine::ModuleDefinition &module : m_session->definition().modules) {
         buildBlock(layout, module);
     }
+    layout->addStretch(); // a mode with fewer rows leaves the gap at the bottom, not between rows (user 2026-12-06)
     buildFooter(layout);
     loadFromState();
 }
@@ -254,8 +256,8 @@ SegmentFrame *AdjustDialog::addOptionRow(Block &block, const std::string &name, 
     const bool scale = block.id == scaleModuleId && name == scaleModeOption;
     auto *frame = new SegmentFrame(*m_theme, block.optionsHost);
     if (scale) {
-        m_scaleModes = frame; // one mode for the day (user 2026-12-06: "선법은 한 개만"), two per row
-        frame->setColumns(2);
+        m_scaleModes = frame; // one mode for the day (user 2026-12-06: "선법은 한 개만"), three per row
+        frame->setColumns(scaleModeColumns);
     }
     for (const std::string &value : values) {
         const QString label = optionLabel(name, value);
