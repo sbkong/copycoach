@@ -178,6 +178,48 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     REQUIRE(today->text() == QStringLiteral("오늘 0분"));
 }
 
+TEST_CASE("shell: a layout saved by an older dock arrangement is ignored, so the inspector lands left")
+{
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    const auto inspectorArea = [](Shell &shell) {
+        for (QDockWidget *dock : shell.findChildren<QDockWidget *>()) {
+            if (dock->objectName() == fromView(panel::idOf(panel::Id::DockInspector))) {
+                return shell.dockWidgetArea(dock);
+            }
+        }
+        return Qt::NoDockWidgetArea;
+    };
+    {
+        // the layout.json a user kept from before N 칠판 (2026-12-06): inspector right, saved without a version
+        Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+        shell.show();
+        QTest::qWait(20);
+        for (QDockWidget *dock : shell.findChildren<QDockWidget *>()) {
+            if (dock->objectName() == fromView(panel::idOf(panel::Id::DockInspector))) {
+                shell.addDockWidget(Qt::RightDockWidgetArea, dock);
+            }
+        }
+        REQUIRE(inspectorArea(shell) == Qt::RightDockWidgetArea);
+        f.settings.setLayoutState(workspace::Id::Routine, shell.saveState());
+    }
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.show();
+    QTest::qWait(20);
+    REQUIRE(inspectorArea(shell) == Qt::LeftDockWidgetArea);
+    // a layout this version saved is restored as it was
+    for (QDockWidget *dock : shell.findChildren<QDockWidget *>()) {
+        if (dock->objectName() == fromView(panel::idOf(panel::Id::DockInspector))) {
+            shell.addDockWidget(Qt::RightDockWidgetArea, dock);
+        }
+    }
+    shell.close();
+    Shell again(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    again.show();
+    QTest::qWait(20);
+    REQUIRE(inspectorArea(again) == Qt::RightDockWidgetArea);
+}
+
 TEST_CASE("shell: closing while the timer runs pauses it first, so the stop event carries the seconds")
 {
     Fixture f;

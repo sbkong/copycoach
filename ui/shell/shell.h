@@ -309,6 +309,9 @@ private:
     /// The workspace's default arrangement (routine: inspector left, 오늘 할 것 right with the stats tab under it;
     /// copy: inspector right with the stats tab); used when no layout is saved for it and on reset.
     void placeDocks(workspace::Id id);
+    /// Bump when the default dock arrangement changes: Qt refuses a saved state with another version, so a
+    /// layout.json from before the change falls back to placeDocks instead of pinning the old edges (2 = N 칠판).
+    static constexpr int dockLayoutVersion = 2;
     void showWorkspaceDocks(const Workspace &ws); // the docks it owns, in its saved or default arrangement
     void applyTheme();
     void colourCaption();
@@ -317,7 +320,7 @@ private:
     void goToStart();
     void playFromStart();
     void saveLayout();
-    void restoreLayout(workspace::Id id);
+    [[nodiscard]] bool restoreLayout(workspace::Id id); // false = nothing saved, or saved by an older arrangement
     void syncDockActions();
     void resetLayout();
     [[nodiscard]] const Workspace &workspace(workspace::Id id) const;

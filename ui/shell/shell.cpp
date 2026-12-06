@@ -443,10 +443,8 @@ void Shell::showWorkspaceDocks(const Workspace &ws)
         }
         m_docks[panelId]->setVisible(owned);
     }
-    if (m_settings->layoutState(ws.id).isEmpty()) {
+    if (!restoreLayout(ws.id)) {
         placeDocks(ws.id); // the workspace's own arrangement, not the one the last workspace left behind
-    } else {
-        restoreLayout(ws.id);
     }
     for (auto &[panelId, stack] : m_dockStacks) { // a saved layout may re-show a dock this workspace lacks
         if (!ws.panels.contains(panelId)) {
@@ -546,16 +544,14 @@ void Shell::showPreferences(int page)
 
 void Shell::saveLayout()
 {
-    m_settings->setLayoutState(m_active, saveState());
+    m_settings->setLayoutState(m_active, saveState(dockLayoutVersion));
     m_settings->setWindowGeometry(saveGeometry());
 }
 
-void Shell::restoreLayout(workspace::Id id)
+bool Shell::restoreLayout(workspace::Id id)
 {
     const QByteArray state = m_settings->layoutState(id);
-    if (!state.isEmpty()) {
-        restoreState(state);
-    }
+    return !state.isEmpty() && restoreState(state, dockLayoutVersion);
 }
 
 void Shell::syncDockActions()
