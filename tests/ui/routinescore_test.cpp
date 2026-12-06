@@ -5,6 +5,7 @@
 // click selecting the slot and a double click asking to seek. A screenshot lands in <build>/shots/.
 #include "core/routine/definition.h"
 #include "core/routine/state.h"
+#include "core/theory/pitch.h"
 #include "generated/settingkeys.h"
 #include "ui/routine/chordballoon.h"
 #include "ui/routine/routinescore.h"
@@ -102,14 +103,13 @@ TEST_CASE("routine score strip: the loop's bars carry their chord symbols, the l
     REQUIRE(view.session().playheadTick
             == score.measureStartTick(static_cast<std::size_t>(f.session.measureOfSlot(2))));
 
-    // click = select, double click = seek; no editor cursor, no focus
+    // click = select and seek there (user 2026-12-06); no editor cursor, no focus
     QSignalSpy seeks(&strip, &RoutineScoreStrip::seekRequested);
     const QPoint third = centreOfMeasure(view, score, static_cast<std::size_t>(f.session.measureOfSlot(3)));
     QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier, third);
     REQUIRE(f.session.selectedSlot() == 3);
     REQUIRE_FALSE(view.beatCursor().has_value());
     REQUIRE(view.focusPolicy() == Qt::NoFocus);
-    QTest::mouseDClick(view.viewport(), Qt::LeftButton, Qt::NoModifier, third);
     REQUIRE(seeks.count() == 1);
     REQUIRE(seeks.first().first().toInt() == 3);
 
@@ -231,4 +231,38 @@ TEST_CASE("routine score strip: the pointer over a chord name raises the chord b
     REQUIRE(strip.balloon()->isVisible());
     f.session.setModule("01");
     REQUIRE_FALSE(strip.balloon()->isVisible());
+}
+
+// User 2026-12-06 "악보/타브에서 현재 playhead의 위치가 적절하지 않아": shots of the line at the start, the second
+// and the third beat of the second slot, Chord and Arp, notation and TAB, for eyes (routine-playhead-*.png).
+TEST_CASE("routine score strip: renders the playhead at beats of a slot in every staff and style")
+{
+    Fixture f;
+    RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());
+    strip.resize(stripWidth, 300);
+    strip.show();
+    QTest::qWait(50);
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    for (const auto style : {routine::PlaybackStyle::Chord, routine::PlaybackStyle::Arp}) {
+        f.session.setPlaybackStyle(style);
+        for (const char *staff : {"notation", "tab"}) {
+            f.settings.setValue(setting::Key::ViewRoutineStaff, QString::fromLatin1(staff));
+            QTest::qWait(60);
+            const model::Score &score = strip.view()->score();
+            const auto measure = static_cast<std::size_t>(f.session.measureOfSlot(1));
+            const model::Tick start = score.measureStartTick(measure);
+            int shot = 0;
+            for (const model::Tick tick :
+                 {start, start + theory::ticksPerQuarter, start + (2 * theory::ticksPerQuarter)}) {
+                strip.setPlayheadTick(tick);
+                QTest::qWait(20);
+                const QString name = QStringLiteral("routine-playhead-%1-%2-%3.png")
+                                         .arg(style == routine::PlaybackStyle::Arp ? "arp" : "chord", staff)
+                                         .arg(shot++);
+                REQUIRE(strip.grab().save(shots.filePath(name)));
+            }
+            strip.setPlayheadTick(std::nullopt);
+        }
+    }
 }

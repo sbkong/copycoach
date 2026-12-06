@@ -18,6 +18,7 @@ namespace
 {
 
 constexpr int playheadWidthPx = 3; // score-data-path.md section 6
+constexpr int playheadGapPx = 2; // between the line and the beat's first glyph (user 2026-12-06)
 constexpr int cursorWidthPx = 2;
 constexpr double selectionAlpha = 0.25;
 constexpr double chordRisePx = 4.0; // the predicted symbol's baseline above the measure box
@@ -211,11 +212,34 @@ public:
         }
         const auto [x, system] = *line;
         painter.setPen(QPen(ctx.theme->color(theme::Token::PlayheadColor), playheadWidthPx));
-        painter.drawLine(QPointF(x, system.top()), QPointF(x, system.bottom()));
+        // the line stands just left of the glyph instead of covering its first letter or fret number
+        const double clear = x - playheadWidthPx - playheadGapPx;
+        painter.drawLine(QPointF(clear, system.top()), QPointF(clear, system.bottom()));
     }
 
 private:
     using Line = std::pair<double, QRectF>; // x and the system box it crosses
+
+    /// The beat as engraved: its tabGrp or chord/rest element, else the union of its notes (a TAB tabGrp
+    /// draws nothing itself; the strip's notation has no beat element). User 2026-12-06: the TAB line slid
+    /// across the bar in proportion instead of standing on the fret numbers.
+    static std::optional<QRectF> beatBox(const OverlayContext &ctx, const model::Beat &beat)
+    {
+        for (const char *prefix : {"b-", "bs-"}) {
+            if (const auto rect = ctx.rectFor(prefix + beat.id)) {
+                return rect;
+            }
+        }
+        std::optional<QRectF> box;
+        for (const model::Note &note : beat.notes) {
+            for (const char *prefix : {"ns-", "n-"}) {
+                if (const auto rect = ctx.rectFor(prefix + note.id)) {
+                    box = box ? box->united(*rect) : *rect;
+                }
+            }
+        }
+        return box;
+    }
 
     static std::optional<Line> atBeat(const OverlayContext &ctx, model::Tick playhead)
     {
@@ -223,13 +247,7 @@ private:
         if (!located || located->measure != model::measureAtTick(*ctx.score, playhead)) {
             return std::nullopt; // no beat yet, or only one in an earlier bar: cross the bar's box instead
         }
-        auto beatRect = ctx.rectFor("b-" + located->beat->id);
-        if (!beatRect) { // notation only (the routine strip): the chord, or the single note
-            beatRect = ctx.rectFor("bs-" + located->beat->id);
-        }
-        if (!beatRect && located->beat->notes.size() == 1) {
-            beatRect = ctx.rectFor("ns-" + located->beat->notes.front().id);
-        }
+        const auto beatRect = beatBox(ctx, *located->beat);
         const auto system = measureRect(ctx, located->measure);
         if (!beatRect || !system) {
             return std::nullopt;
@@ -269,7 +287,7 @@ private:
         if (!next || next->startTick != located.nextTick) {
             return beatRect.left();
         }
-        const auto nextRect = ctx.rectFor("b-" + next->beat->id);
+        const auto nextRect = beatBox(ctx, *next->beat);
         const auto nextSystem = measureRect(ctx, next->measure);
         if (!nextRect || !nextSystem || nextSystem->top() != systemTop) {
             return beatRect.left();

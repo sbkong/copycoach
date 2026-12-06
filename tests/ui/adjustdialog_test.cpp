@@ -142,6 +142,17 @@ TEST_CASE("adjust dialog: a chosen mode per module sticks, and the plan comes ba
     buttonValued(dialog.modeFrame("02"), QStringLiteral("secondary-dominant"))->setChecked(true);
     QTest::qWait(10);
     REQUIRE(dialog.optionFrame("02", "upper") != nullptr); // the options follow the mode shown
+    // switching back and forth leaves one set of rows (user 2026-12-06: the old rows stayed painted)
+    const auto frames = [&dialog] {
+        return dialog.findChildren<SegmentFrame *>().size();
+    };
+    const auto before = frames();
+    buttonValued(dialog.modeFrame("02"), QStringLiteral("diatonic-loop"))->setChecked(true);
+    QTest::qWait(10);
+    buttonValued(dialog.modeFrame("02"), QStringLiteral("secondary-dominant"))->setChecked(true);
+    QTest::qWait(10);
+    REQUIRE(frames() == before);
+    REQUIRE(dialog.optionFrame("02", "upper")->buttons().size() == 3);
     buttonValued(dialog.optionFrame("02", "upper"), QStringLiteral("chromatic"))->setChecked(true);
     dialog.accept();
     f.session.setModule("02");

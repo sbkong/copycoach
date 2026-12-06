@@ -55,7 +55,9 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     m_view->document().setOneSystem(true);
     connect(m_view, &ScoreView::laidOut, this, &RoutineScoreStrip::fitHeight);
     connect(m_view, &ScoreView::measureClicked, this, [this](std::size_t measure) {
-        m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
+        const int slot = m_session->slotOfMeasure(static_cast<int>(measure));
+        m_session->setSelectedSlot(slot);
+        emit seekRequested(slot); // playing or not, the line goes there (user 2026-12-06)
     });
     connect(m_view, &ScoreView::measureDoubleClicked, this, [this](std::size_t measure) {
         emit seekRequested(m_session->slotOfMeasure(static_cast<int>(measure)));

@@ -84,16 +84,6 @@ QVBoxLayout *group(QVBoxLayout *into, const Theme &theme, QWidget *parent)
     return layout;
 }
 
-/// A field written straight on the board: no frame, no fill, a dashed line under it (routine-chalk.html .jl .v).
-void bareField(QWidget *field, QVBoxLayout *into, const Theme &theme, QWidget *parent)
-{
-    QPalette palette = field->palette();
-    palette.setColor(QPalette::Base, Qt::transparent);
-    field->setPalette(palette);
-    into->addWidget(field);
-    into->addWidget(makeDashedRule(theme, parent));
-}
-
 stats::LocalDay localDayOf(const QDate &date)
 {
     return std::chrono::local_days{std::chrono::year{date.year()} / date.month() / date.day()};
@@ -336,10 +326,8 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
     m_memo->setAccessibleName(tr("연습 메모"));
     m_memo->setFixedHeight((QFontMetrics(m_memo->font()).lineSpacing() * memoLines)
                            + (2 * m_theme->spacing(theme::Spacing::Control)));
-    m_memo->setFrameShape(QFrame::NoFrame);
-    m_memo->viewport()->setAutoFillBackground(false);
     connect(m_memo, &QPlainTextEdit::textChanged, this, &TodayPanel::scheduleSave);
-    bareField(m_memo, into, *m_theme, this);
+    into->addWidget(m_memo); // a framed, filled field (user 2026-12-06: the bare dashed line read as no field)
 }
 
 /// 총평: what went well, what did not, what to do next time (the forms' three reflection questions).
@@ -350,9 +338,8 @@ void TodayPanel::buildReview(QVBoxLayout *into)
         auto *edit = new QLineEdit(this);
         edit->setPlaceholderText(placeholder);
         edit->setAccessibleName(name);
-        edit->setFrame(false);
         connect(edit, &QLineEdit::textChanged, this, &TodayPanel::scheduleSave);
-        bareField(edit, into, *m_theme, this);
+        into->addWidget(edit);
         return edit;
     };
     m_good = line(tr("잘된 것"), tr("총평 잘된 것"));

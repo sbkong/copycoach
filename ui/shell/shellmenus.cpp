@@ -732,11 +732,12 @@ void Shell::wireRoutineActions()
 void Shell::followPosition(std::int64_t ticks)
 {
     const std::int64_t length = m_audio->lengthTicks();
-    const bool show = length > 0 && m_audio->isPlaying();
     const bool routine = m_active == workspace::Id::Routine;
-    m_routineScore->setPlayheadTick(routine && show ? std::optional<std::int64_t>(ticks) : std::nullopt);
-    const bool copy = m_active == workspace::Id::Copy && m_scoreView->hasScore();
-    m_scoreView->setPlayheadTick(copy && show ? std::optional<std::int64_t>(ticks) : std::nullopt);
+    // the routine line also stands where play stopped, since play resumes there (user 2026-12-06: it jumped
+    // back to the slot's start on pause); the copy view keeps its cursor while stopped
+    m_routineScore->setPlayheadTick(routine && length > 0 ? std::optional<std::int64_t>(ticks) : std::nullopt);
+    const bool copy = m_active == workspace::Id::Copy && m_scoreView->hasScore() && m_audio->isPlaying();
+    m_scoreView->setPlayheadTick(copy && length > 0 ? std::optional<std::int64_t>(ticks) : std::nullopt);
 }
 
 /// The two view toggles flip their settings; the buttons (playback row, fretboard header) follow the settings.

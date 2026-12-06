@@ -69,11 +69,15 @@ void addRow(QVBoxLayout *into, const QString &label, QWidget *segment, const The
     into->addLayout(row);
 }
 
-void clearChildren(const QWidget *host)
+/// Every row of the host: the row layouts (their widgets are not freed with them) and then the widgets, which
+/// otherwise stayed painted under the next mode's rows (user 2026-12-06 screenshot).
+void clearChildren(QWidget *host)
 {
-    while (const QLayoutItem *child = host->layout()->takeAt(0)) {
-        delete child->widget();
+    while (QLayoutItem *child = host->layout()->takeAt(0)) {
         delete child;
+    }
+    for (QWidget *widget : host->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) {
+        delete widget;
     }
 }
 
