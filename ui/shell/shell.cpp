@@ -67,7 +67,8 @@ constexpr int designHeight = 720;
 constexpr int hardMinimumHeight = 660;
 constexpr int navigatorWidth = 220;
 constexpr int inspectorWidth = 320; // 320 since 2026-12-06 evening: the mode row plus the "?" at its right end
-constexpr int todayWidth = 280; // 오늘 할 것: a module row (check · name · elapsed · minutes) side by side
+constexpr int todayWidth = 280; // 루틴 dock: a module row (check · name · elapsed · minutes) side by side
+constexpr int bottomDockHeight = 160; // the audio track / fretboard tabs under the copy score
 constexpr double largeFontScale = 1.15; // qpalette.md section 4: font-size large = whole ramp x1.15
 
 QString fromView(std::string_view view)
@@ -347,12 +348,26 @@ void Shell::setDockVisible(panel::Id id, bool visible)
 void Shell::addDock(panel::Id id, QStackedWidget *stack)
 {
     QDockWidget *dock = makeDock(fromView(panel::idOf(id)), fromView(panel::info(id).label), *m_theme, stack, this);
-    if (id == panel::Id::DockNavigator) {
+    // Every dock keeps a floor, windowed or full screen (user 2026-12-06): the side docks a width, the bottom
+    // dock a height. On the frame, which drops it while folded to a rail and takes it back on unfold.
+    switch (id) {
+    case panel::Id::DockNavigator:
         dock->widget()->setMinimumWidth(navigatorWidth);
-    } else if (id == panel::Id::DockInspector) {
+        break;
+    case panel::Id::DockInspector:
+    case panel::Id::DockVideo:
+    case panel::Id::DockStemMixer:
         dock->widget()->setMinimumWidth(inspectorWidth);
-    } else if (id == panel::Id::DockToday) {
+        break;
+    case panel::Id::DockToday:
+    case panel::Id::DockStats:
         dock->widget()->setMinimumWidth(todayWidth);
+        break;
+    case panel::Id::DockAudioTrack:
+        dock->widget()->setMinimumHeight(bottomDockHeight);
+        break;
+    default:
+        break;
     }
     addDockWidget(areaFor(id, workspace::Id::Routine), dock);
     connect(dock, &QDockWidget::visibilityChanged, this, [this](bool) {

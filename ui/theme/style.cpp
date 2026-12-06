@@ -89,10 +89,10 @@ void CopyCoachStyle::drawToolButtonPanel(const QStyleOption *option, QPainter *p
                     QColor());
         return;
     }
+    if (widget != nullptr && qobject_cast<const SegmentFrame *>(widget->parentWidget()) != nullptr) {
+        return; // the frame paints the marker oval; no hover or pressed fill may cover it (user 2026-12-06)
+    }
     if (on) { // a selected choice is the selection colour, not the accent: the accent marks only the playhead
-        if (widget != nullptr && qobject_cast<const SegmentFrame *>(widget->parentWidget()) != nullptr) {
-            return; // the frame paints one sliding pill for its buttons (user 2026-12-03)
-        }
         fillRounded(painter, // and the play button (design review 2026-11-29, Fluent "accent sparingly")
                     innerRect(option->rect),
                     controlRadius(),

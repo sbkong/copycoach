@@ -80,9 +80,9 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     REQUIRE(f.session.state().moduleId == "03");
     REQUIRE(panel.nameButton(2)->font().bold());
     REQUIRE_FALSE(panel.nameButton(1)->font().bold());
-    // the weekday line under the journal
-    REQUIRE(
-        panel.dayText().endsWith(f.session.todayPlan().review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));
+    // the check, the name, its "?", the elapsed time and the minutes share one line height (user 2026-12-06)
+    REQUIRE(panel.nameButton(1)->height() == panel.helpButton(1)->height());
+    REQUIRE(panel.minutesButton(1)->height() == panel.helpButton(1)->height());
     // minutes: a dashed number with a menu (routine-chalk.html); the same value as 환경설정 › 연습, both ways
     REQUIRE(panel.minutesButton(2)->minutes() == 10);
     REQUIRE(panel.minutesButton(2)->text() == QStringLiteral("10분"));
@@ -108,8 +108,6 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     f.timer.advance(15 * 60);
     QTest::qWait(20);
     REQUIRE(panel.timeText(2) == QStringLiteral("15:00 ✓"));
-    // no records: this week's days read as nothing yet, at least today
-    REQUIRE(panel.weekText().endsWith(QStringLiteral("—")));
 }
 
 TEST_CASE("today panel: the journal is saved after a pause in typing and read back for the same day")
@@ -124,7 +122,7 @@ TEST_CASE("today panel: the journal is saved after a pause in typing and read ba
         memo->setPlainText(QStringLiteral("Fmaj7 → Bm7b5 자리 3도 손가락 늦음"));
         QLineEdit *next = nullptr;
         for (QLineEdit *edit : panel.findChildren<QLineEdit *>()) {
-            next = edit->accessibleName() == QStringLiteral("총평 다음에") ? edit : next;
+            next = edit->accessibleName() == QStringLiteral("총평 다음 계획") ? edit : next;
         }
         REQUIRE(next != nullptr);
         next->setText(QStringLiteral("♩ 66부터"));

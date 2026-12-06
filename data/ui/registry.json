@@ -690,7 +690,7 @@
     {
       "id": "routine.today.adjust",
       "ctx": "routine",
-      "label": "오늘 조정",
+      "label": "루틴 조정",
       "keys": [],
       "source": "자체 (기본 키 없음, 메뉴·오늘 할 것 [조정]; 사용자 2026-12-06)",
       "v1": true
@@ -1923,7 +1923,7 @@
       },
       {
         "id": "dock.today",
-        "label": "오늘 할 것",
+        "label": "루틴",
         "workspaces": [
           "routine"
         ]

@@ -18,7 +18,7 @@ namespace
 {
 
 constexpr int playheadWidthPx = 3; // score-data-path.md section 6
-constexpr int playheadGapPx = 2; // between the line and the beat's first glyph (user 2026-12-06)
+constexpr float playheadAlpha = 0.75F; // the line crosses the glyph it marks (user 2026-12-06 "정확히 음표 위에")
 constexpr int cursorWidthPx = 2;
 constexpr double selectionAlpha = 0.25;
 constexpr double chordRisePx = 4.0; // the predicted symbol's baseline above the measure box
@@ -211,10 +211,10 @@ public:
             return;
         }
         const auto [x, system] = *line;
-        painter.setPen(QPen(ctx.theme->color(theme::Token::PlayheadColor), playheadWidthPx));
-        // the line stands just left of the glyph instead of covering its first letter or fret number
-        const double clear = x - playheadWidthPx - playheadGapPx;
-        painter.drawLine(QPointF(clear, system.top()), QPointF(clear, system.bottom()));
+        QColor ink = ctx.theme->color(theme::Token::PlayheadColor);
+        ink.setAlphaF(playheadAlpha); // through the notehead or fret number, which stays readable under it
+        painter.setPen(QPen(ink, playheadWidthPx));
+        painter.drawLine(QPointF(x, system.top()), QPointF(x, system.bottom()));
     }
 
 private:
@@ -232,13 +232,17 @@ private:
         }
         std::optional<QRectF> box;
         for (const model::Note &note : beat.notes) {
-            for (const char *prefix : {"ns-", "n-"}) {
-                if (const auto rect = ctx.rectFor(prefix + note.id)) {
-                    box = box ? box->united(*rect) : *rect;
-                }
-            }
+            unite(box, ctx.rectFor("ns-" + note.id));
+            unite(box, ctx.rectFor("n-" + note.id));
         }
         return box;
+    }
+
+    static void unite(std::optional<QRectF> &box, const std::optional<QRectF> &rect)
+    {
+        if (rect) {
+            box = box ? box->united(*rect) : *rect;
+        }
     }
 
     static std::optional<Line> atBeat(const OverlayContext &ctx, model::Tick playhead)
@@ -271,7 +275,8 @@ private:
         return Line{box->left() + (box->width() * fraction), *box};
     }
 
-    /// Left edge of the beat, moved toward the next beat's left edge by the fraction of the gap played.
+    /// The beat's centre, moved toward the next beat's centre by the fraction of the gap played (user
+    /// 2026-12-06: the line stands exactly on the note, playing or stopped).
     static double xBetween(const OverlayContext &ctx,
                            const model::LocatedBeat &located,
                            const QRectF &beatRect,
@@ -280,19 +285,19 @@ private:
     {
         const auto span = static_cast<double>(located.nextTick - located.startTick);
         if (span <= 0.0) {
-            return beatRect.left();
+            return beatRect.center().x();
         }
         const double fraction = std::clamp(static_cast<double>(playhead - located.startTick) / span, 0.0, 1.0);
         const auto next = model::locateBeat(*ctx.score, located.nextTick, ctx.session->playheadTrack);
         if (!next || next->startTick != located.nextTick) {
-            return beatRect.left();
+            return beatRect.center().x();
         }
         const auto nextRect = beatBox(ctx, *next->beat);
         const auto nextSystem = measureRect(ctx, next->measure);
         if (!nextRect || !nextSystem || nextSystem->top() != systemTop) {
-            return beatRect.left();
+            return beatRect.center().x();
         }
-        return beatRect.left() + ((nextRect->left() - beatRect.left()) * fraction);
+        return beatRect.center().x() + ((nextRect->center().x() - beatRect.center().x()) * fraction);
     }
 };
 

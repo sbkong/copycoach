@@ -43,7 +43,7 @@ QString journalLines(const routine::PracticeJournal &journal)
     add(QStringLiteral("메모: "), journal.memo);
     add(QStringLiteral("잘된 것: "), journal.good);
     add(QStringLiteral("아쉬운 것: "), journal.bad);
-    add(QStringLiteral("다음에: "), journal.next);
+    add(QStringLiteral("다음 계획: "), journal.next);
     return lines.join(QLatin1Char('\n'));
 }
 

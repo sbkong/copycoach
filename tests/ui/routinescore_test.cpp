@@ -23,6 +23,7 @@
 #include <QSignalSpy>
 #include <QTest>
 
+#include <array>
 #include <filesystem>
 #include <string>
 
@@ -244,21 +245,26 @@ TEST_CASE("routine score strip: renders the playhead at beats of a slot in every
     QTest::qWait(50);
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
     REQUIRE(shots.mkpath(QStringLiteral(".")));
-    for (const auto style : {routine::PlaybackStyle::Chord, routine::PlaybackStyle::Arp}) {
+    // the loop's chords and arpeggio, then the scale's eighth notes (user 2026-12-06: the line sat left of the clef)
+    const std::array<std::pair<const char *, routine::PlaybackStyle>, 3> cases{{{"02", routine::PlaybackStyle::Chord},
+                                                                                {"02", routine::PlaybackStyle::Arp},
+                                                                                {"01", routine::PlaybackStyle::Arp}}};
+    for (const auto &[module, style] : cases) {
+        f.session.setModule(module);
         f.session.setPlaybackStyle(style);
         for (const char *staff : {"notation", "tab"}) {
             f.settings.setValue(setting::Key::ViewRoutineStaff, QString::fromLatin1(staff));
             QTest::qWait(60);
             const model::Score &score = strip.view()->score();
-            const auto measure = static_cast<std::size_t>(f.session.measureOfSlot(1));
-            const model::Tick start = score.measureStartTick(measure);
+            REQUIRE_FALSE(score.measures.empty());
+            const model::Tick start = score.measureStartTick(0); // the first bar: clef and time signature before it
             int shot = 0;
             for (const model::Tick tick :
-                 {start, start + theory::ticksPerQuarter, start + (2 * theory::ticksPerQuarter)}) {
+                 {start, start + (theory::ticksPerQuarter / 2), start + theory::ticksPerQuarter}) {
                 strip.setPlayheadTick(tick);
                 QTest::qWait(20);
-                const QString name = QStringLiteral("routine-playhead-%1-%2-%3.png")
-                                         .arg(style == routine::PlaybackStyle::Arp ? "arp" : "chord", staff)
+                const QString name = QStringLiteral("routine-playhead-%1-%2-%3-%4.png")
+                                         .arg(module, style == routine::PlaybackStyle::Arp ? "arp" : "chord", staff)
                                          .arg(shot++);
                 REQUIRE(strip.grab().save(shots.filePath(name)));
             }

@@ -79,8 +79,6 @@ public:
     [[nodiscard]] QToolButton *nameButton(int module) const;
     [[nodiscard]] QToolButton *helpButton(int module) const; // its "helpText" property is the module's text
     [[nodiscard]] QString timeText(int module) const;
-    [[nodiscard]] QString weekText() const;
-    [[nodiscard]] QString dayText() const; // "목요일 루틴" / "일요일 · 복습"
     [[nodiscard]] const std::filesystem::path &journalPath() const;
     [[nodiscard]] routine::PracticeJournal journal() const; // what the fields hold now
     void saveNow(); // flushes a pending save (closing, tests)
@@ -105,13 +103,11 @@ private:
     void buildJournal(QVBoxLayout *into, QAction *statsFull);
     void buildMemo(QVBoxLayout *into);
     void buildReview(QVBoxLayout *into);
-    void buildWeekRow(QVBoxLayout *into);
     void connectSources();
     void syncRows();
     void syncRow(int module);
     void syncRowTime(const Row &row, int module, bool current);
-    void syncWeek();
-    void syncDay();
+    [[nodiscard]] int rowHeight() const;
     void writeEnabled();
     void writeMinutes(int module, int minutes);
     void loadJournal();
@@ -128,8 +124,6 @@ private:
     QLineEdit *m_good = nullptr;
     QLineEdit *m_bad = nullptr;
     QLineEdit *m_next = nullptr;
-    QLabel *m_week = nullptr;
-    QLabel *m_day = nullptr;
     QTimer m_save;
     bool m_loading = false; // filling the fields from the file must not write it back
 };

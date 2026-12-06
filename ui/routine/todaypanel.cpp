@@ -20,7 +20,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QLocale>
 #include <QMenu>
 #include <QPainter>
 #include <QPlainTextEdit>
@@ -40,7 +39,6 @@ constexpr std::array minuteChoices{5, 10, 15, 20, 30, 45, 60}; // the menu; 환�
 constexpr qreal underlinePenWidth = 1.5;
 constexpr int saveDelayMs = 600; // like the copy inspector's memo: one write per pause in typing
 constexpr int memoLines = 3;
-constexpr int daysInWeek = 7;
 
 QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, bool tabular, QWidget *parent)
 {
@@ -82,20 +80,6 @@ QVBoxLayout *group(QVBoxLayout *into, const Theme &theme, QWidget *parent)
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     into->addWidget(host);
     return layout;
-}
-
-stats::LocalDay localDayOf(const QDate &date)
-{
-    return std::chrono::local_days{std::chrono::year{date.year()} / date.month() / date.day()};
-}
-
-/// ✓ a day that counts (stats.min-day-minutes), ◐ some practice, — none.
-QString dayMark(int seconds, int minSeconds)
-{
-    if (seconds >= minSeconds) {
-        return QStringLiteral("✓");
-    }
-    return seconds > 0 ? QStringLiteral("◐") : QStringLiteral("—");
 }
 
 } // namespace
@@ -159,16 +143,10 @@ TodayPanel::TodayPanel(const Theme &theme, const TodaySources &sources, QWidget 
     buildList(layout, sources.adjust);
     QVBoxLayout *journal = group(layout, theme, this);
     buildJournal(journal, sources.statsFull);
-    buildWeekRow(journal);
-    m_day = secondary(QString(), theme, this); // "목요일 루틴": under the journal (user 2026-12-06)
-    m_day->setAccessibleName(tr("오늘 루틴"));
-    journal->addWidget(m_day);
     layout->addStretch();
     connectSources();
     loadJournal();
     syncRows();
-    syncWeek();
-    syncDay();
 }
 
 void TodayPanel::connectSources()
@@ -182,23 +160,8 @@ void TodayPanel::connectSources()
         if (key == setting::Key::PracticeTimerMinutes || key == setting::Key::PracticeModuleEnabled
             || key == setting::Key::StatsMinDayMinutes) {
             syncRows();
-            syncWeek();
         }
     });
-    connect(m_stats, &StatsModel::changed, this, &TodayPanel::syncWeek);
-}
-
-/// "이번 주  월✓ 화✓ 수— 목◐" under the journal.
-void TodayPanel::buildWeekRow(QVBoxLayout *into)
-{
-    auto *week = new QHBoxLayout();
-    week->setSpacing(m_theme->spacing(theme::Spacing::Control));
-    week->addWidget(secondary(tr("이번 주"), *m_theme, this));
-    m_week = inkLabel(*m_theme, theme::TypeStyle::Body, theme::Token::ContentColorDefault, true, this);
-    m_week->setAccessibleName(tr("이번 주 연습한 날"));
-    week->addWidget(m_week);
-    week->addStretch();
-    into->addLayout(week);
 }
 
 /// 오늘 할 것 ... [조정]: the three module rows under the title with its dialog button (user 2026-12-06).
@@ -206,14 +169,14 @@ void TodayPanel::buildList(QVBoxLayout *into, QAction *adjust)
 {
     QVBoxLayout *list = group(into, *m_theme, this);
     auto *title = new QHBoxLayout();
-    title->addWidget(groupLabel(tr("오늘 할 것"), *m_theme, this));
+    title->addWidget(groupLabel(tr("루틴"), *m_theme, this));
     title->addStretch();
     if (adjust != nullptr) {
         auto *button = new QToolButton(this);
         button->setDefaultAction(adjust);
         button->setText(tr("조정"));
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        button->setAccessibleName(tr("오늘 조정"));
+        button->setAccessibleName(tr("루틴 조정"));
         title->addWidget(button);
     }
     list->addLayout(title);
@@ -241,10 +204,13 @@ TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
     connect(row.include, &QCheckBox::toggled, this, [this](bool) {
         writeEnabled();
     });
+    row.include->setFixedHeight(rowHeight());
     line->addWidget(row.include, 0, Qt::AlignTop);
     buildNameColumn(row, line, id, name);
     row.elapsed = inkLabel(*m_theme, theme::TypeStyle::Body, theme::Token::ContentColorSecondary, true, this);
     row.elapsed->setAccessibleName(tr("진행 %1").arg(id));
+    row.elapsed->setFixedHeight(rowHeight());
+    row.elapsed->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     line->addWidget(row.elapsed, 0, Qt::AlignTop);
     line->addSpacing(-m_theme->spacing(theme::Spacing::Unit)); // "03:20 / 10분" reads as one
     buildMinutesButton(row, module, id);
@@ -264,11 +230,13 @@ void TodayPanel::buildNameColumn(Row &row, QHBoxLayout *line, const QString &id,
     row.name->setText(name);
     row.name->setAccessibleName(tr("모듈 %1 %2").arg(id, name));
     row.name->setAutoRaise(true);
+    row.name->setFixedHeight(rowHeight());
     connect(row.name, &QToolButton::clicked, this, [this, moduleId = id.toStdString()] {
         m_session->setModule(moduleId);
     });
     title->addWidget(row.name);
     row.help = cc::ui::helpButton(name, moduleHelp(id.toStdString()), *m_theme, this);
+    row.help->setFixedHeight(rowHeight());
     title->addWidget(row.help);
     title->addStretch();
     column->addLayout(title);
@@ -278,11 +246,19 @@ void TodayPanel::buildNameColumn(Row &row, QHBoxLayout *line, const QString &id,
     line->addLayout(column, 1);
 }
 
+/// The height every first-line item of a module row shares, so the check, the name, its "?", the elapsed time
+/// and the minutes sit on one line (user 2026-12-06 "물음표, 시간 등 자/행간이 안맞아").
+int TodayPanel::rowHeight() const
+{
+    return m_theme->spacing(theme::Spacing::TargetMin);
+}
+
 /// "10분" with its menu; the same value as 환경설정 › 연습.
 void TodayPanel::buildMinutesButton(Row &row, int module, const QString &id)
 {
     row.minutes = new MinutesButton(*m_theme, this);
     row.minutes->setAccessibleName(tr("분 %1").arg(id));
+    row.minutes->setFixedHeight(rowHeight());
     connect(row.minutes->menu(), &QMenu::triggered, this, [this, module](const QAction *action) {
         writeMinutes(module, action->data().toInt());
     });
@@ -344,7 +320,7 @@ void TodayPanel::buildReview(QVBoxLayout *into)
     };
     m_good = line(tr("잘된 것"), tr("총평 잘된 것"));
     m_bad = line(tr("아쉬운 것"), tr("총평 아쉬운 것"));
-    m_next = line(tr("다음에"), tr("총평 다음에"));
+    m_next = line(tr("다음 계획"), tr("총평 다음 계획"));
 }
 
 QCheckBox *TodayPanel::includeBox(int module) const
@@ -370,16 +346,6 @@ QToolButton *TodayPanel::helpButton(int module) const
 QString TodayPanel::timeText(int module) const
 {
     return m_rows[static_cast<std::size_t>(module)].elapsed->text();
-}
-
-QString TodayPanel::weekText() const
-{
-    return m_week->text();
-}
-
-QString TodayPanel::dayText() const
-{
-    return m_day->text();
 }
 
 const std::filesystem::path &TodayPanel::journalPath() const
@@ -449,33 +415,6 @@ void TodayPanel::syncRowTime(const Row &row, int module, bool current)
         row.elapsed->clear();
     }
     row.elapsed->setVisible(done || current);
-}
-
-/// "목요일 루틴" / "일요일 · 복습" (routine-spec.md section 6; Sunday reviews).
-void TodayPanel::syncDay()
-{
-    const QString day = QLocale(QLocale::Korean).dayName(QDate::currentDate().dayOfWeek(), QLocale::LongFormat);
-    m_day->setText(m_session->todayPlan().review ? tr("%1 · 복습").arg(day) : tr("%1 루틴").arg(day));
-}
-
-/// "월 ✓ 화 ✓ 수 — 목 ◐": each day of this week up to today, ✓ from stats.min-day-minutes, ◐ for less, — for
-/// nothing (the 30-day graph is the full stats view).
-void TodayPanel::syncWeek()
-{
-    const QDate today = QDate::currentDate();
-    const QDate monday = today.addDays(1 - today.dayOfWeek());
-    const int minSeconds = m_settings->intValue(setting::Key::StatsMinDayMinutes) * secondsPerMinute;
-    const QLocale korean(QLocale::Korean);
-    QStringList days;
-    for (int i = 0; i < daysInWeek; ++i) {
-        const QDate day = monday.addDays(i);
-        if (day > today) {
-            break;
-        }
-        const int seconds = m_stats->secondsOn(localDayOf(day));
-        days << korean.dayName(day.dayOfWeek(), QLocale::NarrowFormat) + dayMark(seconds, minSeconds);
-    }
-    m_week->setText(days.join(QLatin1Char(' ')));
 }
 
 void TodayPanel::writeEnabled()

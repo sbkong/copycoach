@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 sbkong
-// 오늘 조정 (user 2026-12-06): two keys paired with two scale modes, the modes and options per module, the two
+// 루틴 조정 (user 2026-12-06): two keys and one scale mode for the day, the modes and options per module, the two
 // practice settings; the session follows the pairing when the key changes, and a new day returns to the plan.
 #include "core/routine/definition.h"
 #include "core/routine/state.h"
@@ -71,7 +71,7 @@ QToolButton *buttonValued(const SegmentFrame *frame, const QString &value)
 
 } // namespace
 
-TEST_CASE("adjust dialog: two keys pair with two scale modes, the session follows the pairing by key")
+TEST_CASE("adjust dialog: two keys and one scale mode for the day reach the session")
 {
     Fixture f;
     AdjustDialog dialog(f.theme, f.settings, f.session, f.timer);
@@ -83,7 +83,7 @@ TEST_CASE("adjust dialog: two keys pair with two scale modes, the session follow
     REQUIRE(dialog.scaleModeFrame()->checkedButtons().size() == 1); // the one "mode" option so far
     REQUIRE(dialog.includeBox(0)->isChecked());
     REQUIRE(dialog.minutesBox(0)->value() == 10);
-    // G♭ and B, 도리안 for the first and 리디안 for the second; a third key pushes the oldest out
+    // G♭ and B; a third key pushes the oldest out
     for (QToolButton *button : dialog.keyFrame()->buttons()) {
         button->setChecked(false);
     }
@@ -95,42 +95,37 @@ TEST_CASE("adjust dialog: two keys pair with two scale modes, the session follow
     buttonValued(dialog.keyFrame(), QString::number(pitchD))->setChecked(false);
     buttonValued(dialog.keyFrame(), QString::number(pitchGb))->setChecked(true);
     REQUIRE(dialog.adjustment().keys == std::vector<theory::PitchClass>{pitchB, pitchGb});
-    for (QToolButton *button : dialog.scaleModeFrame()->buttons()) {
-        button->setChecked(false);
-    }
-    buttonValued(dialog.scaleModeFrame(), QStringLiteral("2"))->setChecked(true);
-    buttonValued(dialog.scaleModeFrame(), QStringLiteral("4"))->setChecked(true);
+    buttonValued(dialog.scaleModeFrame(), QStringLiteral("4"))->setChecked(true); // 리디안, one for the day
+    REQUIRE(dialog.scaleModeFrame()->checkedButtons().size() == 1);
     dialog.minutesBox(0)->setValue(15);
     dialog.includeBox(2)->setChecked(false);
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots")); // for eyes, not pixels
     REQUIRE(shots.mkpath(QStringLiteral(".")));
     REQUIRE(dialog.grab().save(shots.filePath(QStringLiteral("adjust-dialog.png"))));
     const TodayAdjustment adjustment = dialog.adjustment();
-    REQUIRE(adjustment.scaleModeByKey.at(pitchB) == "2");
-    REQUIRE(adjustment.scaleModeByKey.at(pitchGb) == "4");
+    REQUIRE(adjustment.scaleModeByKey.empty());
+    REQUIRE(adjustment.modeOptions.at("diagonal").at("mode") == "4");
     REQUIRE(adjustment.moduleModes.at("02") == "diatonic-loop");
     REQUIRE(adjustment.modeOptions.at("closed").at("cycle") == "2-7");
     dialog.accept();
-    // the session: keys, the first key's mode live, the other key's mode when it comes up
+    // the session: keys and the one mode, whichever key is up
     REQUIRE(f.session.state().keys == std::vector<theory::PitchClass>{pitchB, pitchGb});
     REQUIRE(f.session.state().currentKey == pitchB);
-    REQUIRE(f.session.state().options.at("mode") == "2");
+    REQUIRE(f.session.state().options.at("mode") == "4");
     f.session.setCurrentKey(pitchGb);
     REQUIRE(f.session.state().options.at("mode") == "4");
-    f.session.setCurrentKey(pitchB);
-    REQUIRE(f.session.state().options.at("mode") == "2");
     REQUIRE(f.session.state().day == RoutineSession::localDay());
     REQUIRE(f.settings.value(setting::Key::PracticeTimerMinutes) == nlohmann::json({15, 10, 10}));
     REQUIRE(f.settings.value(setting::Key::PracticeModuleEnabled) == nlohmann::json({true, true, false}));
     // the plan button: the weekday's keys and one scale mode back into the controls
     AdjustDialog again(f.theme, f.settings, f.session, f.timer);
-    REQUIRE(again.scaleModeFrame()->checkedButtons().size() == 2);
+    REQUIRE(again.scaleModeFrame()->checkedButtons().size() == 1);
     again.loadPlan();
     const theory::WeekdayPlan &plan = f.session.todayPlan();
     REQUIRE(again.adjustment().keys == std::vector<theory::PitchClass>{plan.keys[0], plan.keys[1]});
     if (!plan.review) {
         REQUIRE(again.scaleModeFrame()->checkedButtons().size() == 1);
-        REQUIRE(again.adjustment().scaleModeByKey.at(plan.keys[1]) == std::to_string(plan.mode));
+        REQUIRE(again.adjustment().modeOptions.at("diagonal").at("mode") == std::to_string(plan.mode));
     }
 }
 

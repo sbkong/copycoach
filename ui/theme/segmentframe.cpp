@@ -120,6 +120,11 @@ void SegmentFrame::setColumns(int columns)
     m_columns = columns;
 }
 
+void SegmentFrame::setCompact()
+{
+    m_grid->setHorizontalSpacing(ovalReach());
+}
+
 void SegmentFrame::setMaxChecked(int count)
 {
     m_maxChecked = count;

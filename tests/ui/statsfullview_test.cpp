@@ -143,7 +143,7 @@ TEST_CASE("stats full view: a seeded store fills the tiles, the calendar, the ch
     REQUIRE(tip.startsWith(
         QStringLiteral("%1월 %2일 · 10분").arg(QDate::currentDate().month()).arg(QDate::currentDate().day())));
     REQUIRE(tip.contains(QStringLiteral("메모: Fmaj7 3도 손가락 늦음")));
-    REQUIRE(tip.contains(QStringLiteral("다음에: 템포 66")));
+    REQUIRE(tip.contains(QStringLiteral("다음 계획: 템포 66")));
     REQUIRE_FALSE(tip.contains(QStringLiteral("잘된 것")));
     REQUIRE(std::filesystem::remove(routine::journalPath(f.userDir, today)));
 

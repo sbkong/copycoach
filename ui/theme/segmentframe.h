@@ -36,6 +36,8 @@ public:
 
     /// Buttons wrap after this many (0 = one row); set before the first addButton.
     void setColumns(int columns);
+    /// Half the usual gap between buttons (the key grid, user 2026-12-06).
+    void setCompact();
     /// Up to `count` buttons checked at once instead of exactly one (오늘 조정: two keys, two scale modes). The
     /// oldest check gives way to a new one past the limit. Each checked button gets its own oval; no slide,
     /// no drag. Set before the first addButton; 0 = exclusive (the default).

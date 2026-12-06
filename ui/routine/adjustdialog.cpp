@@ -71,12 +71,12 @@ void addRow(QVBoxLayout *into, const QString &label, QWidget *segment, const The
 
 /// Every row of the host: the row layouts (their widgets are not freed with them) and then the widgets, which
 /// otherwise stayed painted under the next mode's rows (user 2026-12-06 screenshot).
-void clearChildren(QWidget *host)
+void clearChildren(const QWidget *host)
 {
-    while (QLayoutItem *child = host->layout()->takeAt(0)) {
+    while (const QLayoutItem *child = host->layout()->takeAt(0)) {
         delete child;
     }
-    for (QWidget *widget : host->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) {
+    for (const QWidget *widget : host->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) {
         delete widget;
     }
 }
@@ -115,7 +115,7 @@ AdjustDialog::AdjustDialog(const Theme &theme,
     , m_session(&session)
     , m_timer(&timer)
 {
-    setWindowTitle(tr("오늘 조정"));
+    setWindowTitle(tr("루틴 조정"));
     setMinimumWidth(dialogWidth);
     auto *layout = new QVBoxLayout(this);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
@@ -130,16 +130,10 @@ AdjustDialog::AdjustDialog(const Theme &theme,
     loadFromState();
 }
 
-/// "목요일 루틴 조정" and what the dialog does and does not change.
+/// "루틴 조정" and what the dialog does and does not change.
 void AdjustDialog::buildHead(QVBoxLayout *into)
 {
-    const QString day = QLocale(QLocale::Korean).dayName(QDate::currentDate().dayOfWeek(), QLocale::LongFormat);
-    const bool review = m_session->todayPlan().review;
-    into->addWidget(styled(review ? tr("%1 복습 조정").arg(day) : tr("%1 루틴 조정").arg(day),
-                           theme::TypeStyle::Title,
-                           *m_theme,
-                           false,
-                           this));
+    into->addWidget(styled(tr("루틴 조정"), theme::TypeStyle::Title, *m_theme, false, this));
     into->addWidget(styled(tr("오늘만 적용됩니다. 내일은 요일 루틴으로 돌아갑니다."),
                            theme::TypeStyle::Caption,
                            *m_theme,
@@ -153,7 +147,6 @@ void AdjustDialog::buildKeys(QVBoxLayout *into)
     auto *title = new QHBoxLayout();
     title->setSpacing(m_theme->spacing(theme::Spacing::Control));
     title->addWidget(styled(tr("키"), theme::TypeStyle::BodyStrong, *m_theme, false, this));
-    title->addWidget(styled(tr("두 개"), theme::TypeStyle::Caption, *m_theme, true, this));
     title->addStretch();
     into->addLayout(title);
     into->addWidget(makeDivider(*m_theme, this));
@@ -261,8 +254,8 @@ SegmentFrame *AdjustDialog::addOptionRow(Block &block, const std::string &name, 
     const bool scale = block.id == scaleModuleId && name == scaleModeOption;
     auto *frame = new SegmentFrame(*m_theme, block.optionsHost);
     if (scale) {
-        frame->setMaxChecked(keysToday);
-        m_scaleModes = frame;
+        m_scaleModes = frame; // one mode for the day (user 2026-12-06: "선법은 한 개만"), two per row
+        frame->setColumns(2);
     }
     for (const std::string &value : values) {
         const QString label = optionLabel(name, value);
@@ -270,15 +263,6 @@ SegmentFrame *AdjustDialog::addOptionRow(Block &block, const std::string &name, 
         button->setProperty("value", QString::fromStdString(value));
     }
     addRow(layout, optionTitle(name), frame, *m_theme, block.optionsHost);
-    if (scale) {
-        auto *note = styled(tr("두 개까지. 첫째 키는 첫째 선법, 둘째 키는 둘째 선법으로 연습합니다."),
-                            theme::TypeStyle::Caption,
-                            *m_theme,
-                            true,
-                            block.optionsHost);
-        note->setContentsMargins(m_theme->spacing(theme::Spacing::TargetMin) * 2, 0, 0, 0);
-        layout->addWidget(note);
-    }
     return frame;
 }
 
@@ -366,24 +350,20 @@ void AdjustDialog::loadBlock(Block &block)
     }
 }
 
-/// The pairing in key order; without one, the single remembered mode.
+/// The remembered mode; a pairing saved by an older state gives the first key's mode.
 void AdjustDialog::loadScaleModes(const std::map<theory::PitchClass, std::string> &byKey, const std::string &single)
 {
     if (m_scaleModes == nullptr) {
         return;
     }
-    for (QToolButton *button : m_scaleModes->buttons()) {
-        button->setChecked(false);
-    }
-    bool any = false;
+    std::string mode = single;
     for (const theory::PitchClass key : checkedKeys()) {
-        if (const auto it = byKey.find(key); it != byKey.end()) {
-            checkValue(m_scaleModes, QString::fromStdString(it->second));
-            any = true;
+        if (const auto it = byKey.find(key); it != byKey.end() && mode.empty()) {
+            mode = it->second;
         }
     }
-    if (!any && !single.empty()) {
-        checkValue(m_scaleModes, QString::fromStdString(single));
+    if (!mode.empty()) {
+        checkValue(m_scaleModes, QString::fromStdString(mode));
     }
 }
 
@@ -410,16 +390,12 @@ std::vector<theory::PitchClass> AdjustDialog::checkedKeys() const
     return keys;
 }
 
-/// Keys in check order; one scale mode serves both keys, two pair by position; each block's mode and the
-/// shown mode's option values.
+/// Keys in check order; each block's mode and the shown mode's option values (the scale mode is module 01's
+/// "mode" row, one for the day; no pairing by key since 2026-12-06 night).
 TodayAdjustment AdjustDialog::adjustment() const
 {
     TodayAdjustment result;
     result.keys = checkedKeys();
-    const std::vector<std::string> scaleModes = checkedValues(m_scaleModes);
-    for (std::size_t i = 0; i < result.keys.size() && !scaleModes.empty(); ++i) {
-        result.scaleModeByKey[result.keys[i]] = scaleModes[std::min(i, scaleModes.size() - 1)];
-    }
     for (const Block &block : m_blocks) {
         blockAdjustment(block, result);
     }

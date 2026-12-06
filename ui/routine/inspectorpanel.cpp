@@ -30,6 +30,8 @@ namespace
 
 constexpr int keysPerRow = 4; // six clipped Db and G at the dock's width (design review 2026-11-29)
 constexpr int segmentColumns = 4; // seven mode names do not fit one row of the dock (user 2026-11-28)
+constexpr const char *scaleModuleId = "01";
+constexpr const char *scaleModeOption = "mode";
 constexpr std::array<int, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7}; // C F Bb Eb Ab Db Gb B E A D G
 
 QString fromView(std::string_view view)
@@ -195,7 +197,7 @@ InspectorPanel::addSegment(QVBoxLayout *into, const QString &title, const QStrin
     // Auto-exclusive buttons form one group per parent widget: with the panel as parent every segment shared a
     // group and checking one unchecked the others (user 2026-11-27). Each frame is its own parent.
     auto *row = new SegmentFrame(*m_theme, this);
-    row->setColumns(segmentColumns);
+    row->setColumns(choices.columns > 0 ? choices.columns : segmentColumns);
     for (const QString &label : choices.labels) {
         segment.buttons.push_back(row->addButton(label, label));
     }
@@ -386,7 +388,9 @@ void InspectorPanel::addOptionSegment(const std::string &name, const std::vector
     for (const std::string &value : values) {
         labels.push_back(optionLabel(name, value));
     }
-    Segment segment = addSegment(host, optionTitle(name), optionHelp(name), {values, labels});
+    // the seven scale modes two per row (user 2026-12-06), every other option four per row
+    const int columns = m_session->state().moduleId == scaleModuleId && name == scaleModeOption ? 2 : 0;
+    Segment segment = addSegment(host, optionTitle(name), optionHelp(name), {values, labels, columns});
     for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
         connect(segment.buttons[i], &QToolButton::clicked, this, [this, option = name, value = values[i]] {
             m_session->setOption(option, value);
@@ -419,6 +423,7 @@ void InspectorPanel::buildKeyGrid()
     // One segment frame over the 4 x 3 grid (user 2026-12-03): the pill slides and drags between keys too.
     auto *grid = new SegmentFrame(*m_theme, this);
     grid->setColumns(keysPerRow);
+    grid->setCompact(); // the keys closer together (user 2026-12-06)
     for (int i = 0; i < 12; ++i) {
         const theory::PitchClass key = circleOfFourths[static_cast<std::size_t>(i)];
         const QString name = fromView(theory::flatName(key));
@@ -434,7 +439,10 @@ void InspectorPanel::buildKeyGrid()
         });
         m_keyButtons.push_back(button);
     }
-    layout->addWidget(grid);
+    auto *line = new QHBoxLayout(); // the grid hugs its buttons instead of spreading over the dock's width
+    line->addWidget(grid);
+    line->addStretch();
+    layout->addLayout(line);
 }
 
 void InspectorPanel::syncKeys()

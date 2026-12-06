@@ -61,6 +61,7 @@ private:
     struct Choices {
         std::vector<std::string> values;
         std::vector<QString> labels;
+        int columns = 0; // 0 = the usual four
     };
     Segment addSegment(QVBoxLayout *into, const QString &title, const QString &help, const Choices &choices);
 

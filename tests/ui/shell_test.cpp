@@ -485,13 +485,10 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     // the [조정] button in 오늘 할 것 carries routine.today.adjust
     QToolButton *adjust = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
-        adjust = b->accessibleName() == QStringLiteral("오늘 조정") ? b : adjust;
+        adjust = b->accessibleName() == QStringLiteral("루틴 조정") ? b : adjust;
     }
     REQUIRE(adjust != nullptr);
     REQUIRE(adjust->defaultAction() == f.actions.action(action::Id::RoutineTodayAdjust));
-    auto *today = shell.findChild<TodayPanel *>(); // the weekday line lives under the journal (user 2026-12-06)
-    REQUIRE(today != nullptr);
-    REQUIRE(today->dayText().endsWith(plan.review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));
     // the timer chip on the tray (routine-chalk.html): the remaining time, a click starts / pauses
     QToolButton *timerButton = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
