@@ -40,7 +40,7 @@ AppearancePage::AppearancePage(const Theme &theme, Settings &settings, QWidget *
     // the routine fretboard's wood (user 2026-11-30); the dots recolour with it
     addRow(form, tr("지판"), {{"ebony", tr("흑단")}, {"rosewood", tr("로즈우드")}, {"maple", tr("메이플")}});
     layout->addLayout(form);
-    layout->addWidget(new QLabel(tr("글꼴 크기는 다음 실행부터 적용됩니다."), this));
+    layout->addWidget(new QLabel(tr("글꼴 크기는 재실행 시 적용됩니다."), this));
     layout->addStretch();
 }
 

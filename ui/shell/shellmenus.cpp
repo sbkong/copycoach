@@ -25,6 +25,7 @@
 #include "ui/shell/jobschip.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/icons.h"
+#include "ui/theme/ink.h"
 #include "ui/theme/theme.h"
 
 #include <QActionGroup>
@@ -424,10 +425,10 @@ void Shell::syncTimerButton()
     m_timerButton->setText(m_timer->remainingText());
     m_timerButton->setToolTip(running ? tr("타이머 일시정지") : tr("타이머 시작"));
     const bool dimmed = state == routine::TimerState::Paused || state == routine::TimerState::Finished;
-    QPalette palette = m_timerButton->palette();
-    palette.setColor(QPalette::ButtonText,
-                     m_theme->color(dimmed ? theme::Token::ContentColorSecondary : theme::Token::ContentColorDefault));
-    m_timerButton->setPalette(palette);
+    bindInk(m_timerButton,
+            QPalette::ButtonText,
+            dimmed ? theme::Token::ContentColorSecondary : theme::Token::ContentColorDefault,
+            *m_theme);
 }
 
 void Shell::buildTempo(QBoxLayout *into, QWidget *parent)

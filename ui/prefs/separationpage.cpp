@@ -72,8 +72,8 @@ SeparationPage::SeparationPage(const Theme &theme,
     m_accelerator->addItem(tr("CPU"), QStringLiteral("cpu"));
     m_accelerator->setAccessibleName(tr("가속 경로"));
     form->addRow(tr("가속 경로"), m_accelerator);
-    auto *acceleratorNote = new QLabel(tr("자동 = WebGPU가 되면 WebGPU, 아니면 CPU. 예측과 스템 분리 "
-                                          "모두 다음 작업부터 적용됩니다. CUDA 팩은 아직 없습니다."),
+    auto *acceleratorNote = new QLabel(tr("자동 선택 시 WebGPU 사용 가능하면 WebGPU, 아니면 CPU로 실행합니다. "
+                                          "다음 작업부터 적용됩니다. CUDA 팩은 미제공입니다."),
                                        this);
     acceleratorNote->setWordWrap(true);
     form->addRow(QString(), acceleratorNote);
@@ -106,9 +106,8 @@ void SeparationPage::buildModelRows(QFormLayout *form)
     m_stemStatus->setAccessibleName(tr("스템 분리 모델 상태"));
     m_stemDownload->setAccessibleName(tr("스템 분리 모델 내려받기"));
     m_stemDownload->setToolTip(
-        tr("Spleeter 4stems를 GitHub 릴리스에서 받습니다. "
-           "연구용 모델은 직접 넣습니다: models/bs_roformer/ (BS-RoFormer-SW, 6스템, 우선) · "
-           "models/htdemucs/ (htdemucs_6s면 기타·건반 스템)"));
+        tr("Spleeter 4stems를 GitHub 릴리스에서 내려받습니다. 연구용 모델은 모델 폴더에 직접 복사합니다"
+           "(models/bs_roformer/ = BS-RoFormer 6스템, models/htdemucs/ = htdemucs_6s 기타·건반 스템)."));
     stemLayout->addWidget(m_stemStatus, 1);
     stemLayout->addWidget(m_stemDownload);
     form->addRow(tr("스템 분리 모델"), stemRow);
@@ -119,14 +118,14 @@ void SeparationPage::buildModelRows(QFormLayout *form)
     m_beatStatus->setWordWrap(true);
     m_beatStatus->setAccessibleName(tr("박 예측 모델 상태"));
     m_download->setAccessibleName(tr("박 예측 모델 내려받기"));
-    m_download->setToolTip(tr("GitHub 릴리스에서 받습니다."));
+    m_download->setToolTip(tr("GitHub 릴리스에서 내려받습니다."));
     beatLayout->addWidget(m_beatStatus, 1);
     beatLayout->addWidget(m_download);
     form->addRow(tr("박 예측 모델"), beatRow);
     m_beatModel->addItem(tr("final · 83 MB"), QStringLiteral("final"));
     m_beatModel->addItem(tr("small · 10 MB"), QStringLiteral("small"));
     m_beatModel->setAccessibleName(tr("박 예측 모델 선택"));
-    form->addRow(tr("박 예측에 쓸 모델"), m_beatModel);
+    form->addRow(tr("박 예측"), m_beatModel);
     connect(m_download, &QPushButton::clicked, this, &SeparationPage::downloadBeatModels);
 }
 

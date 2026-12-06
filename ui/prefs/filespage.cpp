@@ -49,7 +49,8 @@ FilesPage::FilesPage(const Theme &theme, Settings &settings, QWidget *parent)
     form->addRow(tr("최근 목록"), m_recentCount);
     m_copyMedia->setAccessibleName(tr("프로젝트 폴더로 복사"));
     form->addRow(QString(), m_copyMedia);
-    form->addRow(QString(), new QLabel(tr("복사를 끄면 원본 경로를 씁니다. 파일을 옮기면 끊어집니다."), this));
+    form->addRow(QString(),
+                 new QLabel(tr("복사 비활성화 시 원본 파일 경로에 저장합니다. 원본 이동 시 열 수 없습니다."), this));
     layout->addLayout(form);
     layout->addStretch();
     bindControls();

@@ -87,7 +87,7 @@ AudioDevicePage::AudioDevicePage(const Theme &theme, Settings &settings, AudioSe
     buildLatencyRow(form);
     layout->addLayout(form);
     layout->addWidget(m_message);
-    layout->addWidget(new QLabel(tr("이 페이지는 [적용]을 눌러야 반영됩니다."), this));
+    layout->addWidget(new QLabel(tr("[적용] 클릭 시 반영됩니다."), this));
     layout->addStretch();
     refreshDevices();
     loadFromSettings();
@@ -200,7 +200,7 @@ void AudioDevicePage::syncRows()
     m_inputRow->setVisible(!asio);
     m_outputRow->setVisible(!asio);
     m_buffer->setEnabled(!asio);
-    m_bufferNote->setText(asio ? tr("버퍼는 드라이버 제어판에서") : tr("프레임"));
+    m_bufferNote->setText(asio ? tr("드라이버 제어판에서 설정") : tr("프레임"));
     const QString output = m_settings->stringValue(setting::Key::AudioOutputDevice);
     fillDeviceCombo(asio ? m_driver : m_output, false, output);
     if (!asio) {

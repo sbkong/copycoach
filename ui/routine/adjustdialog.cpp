@@ -9,6 +9,7 @@
 #include "ui/routine/routinetimer.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/divider.h"
+#include "ui/theme/ink.h"
 #include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
@@ -50,9 +51,7 @@ QLabel *styled(const QString &text, theme::TypeStyle style, const Theme &theme, 
     label->setFont(theme.font(style));
     label->setWordWrap(true);
     if (secondary) {
-        QPalette palette = label->palette();
-        palette.setColor(QPalette::WindowText, theme.color(theme::Token::ContentColorSecondary));
-        label->setPalette(palette);
+        bindInk(label, QPalette::WindowText, theme::Token::ContentColorSecondary, theme);
     }
     return label;
 }

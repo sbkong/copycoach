@@ -215,7 +215,7 @@ void step1Module02(Fixture &f, Shell &shell)
     REQUIRE(panel->isEmptyStateShown());
     const QLabel *empty = labelNamed(panel, QStringLiteral("기록 빈 상태"));
     REQUIRE(empty != nullptr);
-    REQUIRE(empty->text() == QStringLiteral("기록이 없습니다. 타이머를 시작하면 쌓입니다."));
+    REQUIRE(empty->text() == QStringLiteral("기록이 없습니다. 타이머 시작 시 기록됩니다."));
     const QLabel *today = labelNamed(&shell, QStringLiteral("오늘 연습 시간"));
     REQUIRE(today != nullptr);
     REQUIRE(today->text() == QStringLiteral("오늘 0분"));
@@ -337,7 +337,7 @@ void step5Preferences(Fixture &f, Shell &shell)
     dialog.showPage(PreferencesPage::Stats);
     REQUIRE(dialog.currentPage() == PreferencesPage::Stats);
     shoot(&dialog, QStringLiteral("e2e-09-prefs-stats.png"));
-    QSpinBox *minDay = spinNamed(&dialog, QStringLiteral("하루 인정 최소 분"));
+    QSpinBox *minDay = spinNamed(&dialog, QStringLiteral("연습한 날 기준 분"));
     REQUIRE(minDay != nullptr);
     REQUIRE(minDay->value() == minDayDefaultMinutes);
     minDay->setValue(2 * minDayDefaultMinutes); // ten: today's five minutes no longer count

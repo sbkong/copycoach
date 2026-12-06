@@ -64,9 +64,11 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     TodayPanel panel(f.theme, f.sources);
     panel.show();
     QTest::qWait(20);
-    // the current module carries ▶ and its elapsed time; names carry no number and each has its "?" with the
-    // module's whole text (user 2026-12-06)
-    REQUIRE(panel.nameButton(1)->text() == QStringLiteral("▶ 쉘 + 드랍 2"));
+    // the current module is bold (no ▶, user 2026-12-06) and carries its elapsed time; names carry no number and
+    // each has its "?" with the module's whole text (user 2026-12-06)
+    REQUIRE(panel.nameButton(1)->text() == QStringLiteral("쉘 + 드랍 2"));
+    REQUIRE(panel.nameButton(1)->font().bold());
+    REQUIRE_FALSE(panel.nameButton(0)->font().bold());
     REQUIRE(panel.nameButton(0)->text() == QStringLiteral("스케일"));
     REQUIRE(panel.timeText(1) == QStringLiteral("00:00 /"));
     REQUIRE(panel.timeText(0).isEmpty());
@@ -76,7 +78,8 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     panel.nameButton(2)->click();
     QTest::qWait(20);
     REQUIRE(f.session.state().moduleId == "03");
-    REQUIRE(panel.nameButton(2)->text().startsWith(QStringLiteral("▶ ")));
+    REQUIRE(panel.nameButton(2)->font().bold());
+    REQUIRE_FALSE(panel.nameButton(1)->font().bold());
     // the weekday line under the journal
     REQUIRE(
         panel.dayText().endsWith(f.session.todayPlan().review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));

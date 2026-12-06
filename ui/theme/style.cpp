@@ -21,7 +21,6 @@ using theme::Shape;
 using theme::Token;
 
 constexpr qreal halfPixel = 0.5;
-constexpr int focusRingWidth = 2;
 constexpr int chromeLineWidth = 1;
 
 QRectF innerRect(const QRect &rect)
@@ -119,17 +118,6 @@ void CopyCoachStyle::drawToolButtonPanel(const QStyleOption *option, QPainter *p
     }
 }
 
-void CopyCoachStyle::drawFocusRing(const QStyleOption *option, QPainter *painter) const
-{
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing);
-    painter->setPen(QPen(m_theme->color(Token::FocusColor), focusRingWidth));
-    painter->setBrush(Qt::NoBrush);
-    const QRectF ring = QRectF(option->rect).adjusted(1.0, 1.0, -1.0, -1.0);
-    painter->drawRoundedRect(ring, controlRadius(), controlRadius());
-    painter->restore();
-}
-
 void CopyCoachStyle::drawEdge(const QStyleOption *option, QPainter *painter, Qt::Edge edge) const
 {
     painter->fillRect(option->rect, m_theme->color(Token::BackgroundCanvasColor));
@@ -158,8 +146,7 @@ void CopyCoachStyle::drawPrimitive(PrimitiveElement element,
     case PE_PanelButtonTool:
         drawToolButtonPanel(option, painter, widget);
         return;
-    case PE_FrameFocusRect:
-        drawFocusRing(option, painter);
+    case PE_FrameFocusRect: // no focus ring anywhere (user 2026-12-06: a box stayed on a clicked checkbox)
         return;
     case PE_PanelStatusBar:
         drawEdge(option, painter, Qt::TopEdge);
@@ -220,7 +207,7 @@ int CopyCoachStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, 
         return m_theme->spacing(theme::Spacing::Unit);
     case PM_FocusFrameHMargin:
     case PM_FocusFrameVMargin:
-        return focusRingWidth;
+        return 0;
     default:
         return QProxyStyle::pixelMetric(metric, option, widget);
     }

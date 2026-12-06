@@ -84,6 +84,7 @@ if(CC_BUILD_APP)
         crtreport.cpp
         ui/main.cpp
         ui/theme_test.cpp
+        ui/ink_test.cpp
         ui/segmentframe_test.cpp
         ui/settings_test.cpp
         ui/actionregistry_test.cpp

@@ -160,7 +160,7 @@ TEST_CASE("preferences: the stats page round-trips its four settings and shows t
     QSpinBox *minDay = nullptr;
     QSpinBox *retention = nullptr;
     for (QSpinBox *spin : page->findChildren<QSpinBox *>()) {
-        if (spin->accessibleName() == QStringLiteral("하루 인정 최소 분")) {
+        if (spin->accessibleName() == QStringLiteral("연습한 날 기준 분")) {
             minDay = spin;
         } else if (spin->accessibleName() == QStringLiteral("보존 기간 일")) {
             retention = spin;
@@ -196,7 +196,7 @@ TEST_CASE("preferences: the score, separation, files and video pages write their
     PreferencesPageBase *score = dialog.page(PreferencesPage::ScoreTab);
     REQUIRE_FALSE(score->needsApply());
     for (QComboBox *combo : score->findChildren<QComboBox *>()) {
-        if (combo->accessibleName() == QStringLiteral("표기 기본")) {
+        if (combo->accessibleName() == QStringLiteral("표기")) {
             combo->setCurrentIndex(1);
         }
     }

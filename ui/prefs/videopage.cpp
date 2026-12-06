@@ -38,7 +38,7 @@ VideoPage::VideoPage(const Theme &theme, Settings &settings, QWidget *parent)
     auto *form = new QFormLayout();
     m_hwDecode->setAccessibleName(tr("하드웨어 디코딩"));
     form->addRow(QString(), m_hwDecode);
-    form->addRow(QString(), new QLabel(tr("CPU로 디코딩합니다."), this));
+    form->addRow(QString(), new QLabel(tr("비활성화 시 CPU로 디코딩합니다."), this));
     m_frameCache->setRange(minFrameCacheMb, maxFrameCacheMb);
     m_frameCache->setSingleStep(frameCacheStepMb);
     m_frameCache->setSuffix(tr(" MB"));

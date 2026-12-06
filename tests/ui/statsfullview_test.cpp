@@ -72,7 +72,7 @@ T *childNamed(const QWidget *root, const QString &accessibleName)
 
 QString emptyText()
 {
-    return QStringLiteral("기록이 없습니다. 타이머를 시작하면 쌓입니다.");
+    return QStringLiteral("기록이 없습니다. 타이머 시작 시 기록됩니다.");
 }
 
 } // namespace

@@ -7,6 +7,7 @@
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
+#include "ui/theme/ink.h"
 #include "ui/theme/theme.h"
 
 #include <QHBoxLayout>
@@ -24,9 +25,7 @@ QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, b
 {
     auto *label = new QLabel(parent);
     label->setFont(theme.font(style, tabular));
-    QPalette palette = label->palette();
-    palette.setColor(QPalette::WindowText, theme.color(ink));
-    label->setPalette(palette);
+    bindInk(label, QPalette::WindowText, ink, theme);
     return label;
 }
 

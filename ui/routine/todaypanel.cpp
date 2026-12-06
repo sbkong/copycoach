@@ -11,6 +11,7 @@
 #include "ui/shell/errortext.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/divider.h"
+#include "ui/theme/ink.h"
 #include "ui/theme/theme.h"
 
 #include <QAction>
@@ -45,9 +46,7 @@ QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, b
 {
     auto *label = new QLabel(parent);
     label->setFont(theme.font(style, tabular));
-    QPalette palette = label->palette();
-    palette.setColor(QPalette::WindowText, theme.color(ink));
-    label->setPalette(palette);
+    bindInk(label, QPalette::WindowText, ink, theme);
     return label;
 }
 
@@ -149,7 +148,9 @@ void MinutesButton::paintEvent(QPaintEvent * /*event*/)
     const int width = QFontMetrics(font()).horizontalAdvance(text());
     const qreal x = box.center().x() - (width / 2.0);
     const qreal y = box.bottom() - m_theme->spacing(theme::Spacing::Unit) + 0.5;
-    painter.setPen(QPen(m_theme->color(theme::Token::MarkerColor), underlinePenWidth, Qt::DashLine));
+    QPen pen(m_theme->color(theme::Token::MarkerColor), underlinePenWidth);
+    pen.setDashPattern(dashedPattern());
+    painter.setPen(pen);
     painter.drawLine(QPointF(x, y), QPointF(x + width, y));
 }
 
@@ -324,7 +325,7 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
     memoTitle->setSpacing(m_theme->spacing(theme::Spacing::Unit));
     memoTitle->addWidget(secondary(tr("메모"), *m_theme, this));
     memoTitle->addWidget(cc::ui::helpButton(tr("메모"),
-                                            tr("연습하면서 막히는 구간과 어떻게 연습했는지 적습니다. "
+                                            tr("연습 중 막히는 구간과 연습 방법을 기록합니다. "
                                                "예: Fmaj7 3도 손가락 늦음, ♩ 60 → 66."),
                                             *m_theme,
                                             this));
@@ -428,13 +429,12 @@ void TodayPanel::syncRow(int module)
     const bool current = RoutineTimerController::moduleIndexOf(m_session->state().moduleId) == module;
     const auto &modules = m_session->definition().modules;
     const QString name = at < modules.size() ? QString::fromStdString(modules[at].name) : QString();
-    row.name->setText((current ? QStringLiteral("▶ ") : QString()) + name);
+    row.name->setText(name); // the current one is only bold (user 2026-12-06: no ▶)
     row.name->setFont(m_theme->font(current ? theme::TypeStyle::BodyStrong : theme::TypeStyle::Body));
-    QPalette palette = row.name->palette();
-    palette.setColor(
-        QPalette::ButtonText,
-        m_theme->color(included ? theme::Token::ContentColorDefault : theme::Token::ContentColorSecondary));
-    row.name->setPalette(palette);
+    bindInk(row.name,
+            QPalette::ButtonText,
+            included ? theme::Token::ContentColorDefault : theme::Token::ContentColorSecondary,
+            *m_theme);
     const routine::ModeDefinition *mode = current ? m_session->mode() : nullptr;
     row.mode->setVisible(mode != nullptr);
     if (mode != nullptr) {

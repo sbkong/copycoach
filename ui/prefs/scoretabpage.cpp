@@ -35,7 +35,7 @@ ScoreTabPage::ScoreTabPage(const Theme &theme, Settings &settings, QWidget *pare
     , m_capo(new QSpinBox(this))
     , m_notation(new QComboBox(this))
     , m_instrumentMode(new QComboBox(this))
-    , m_followCursor(new QCheckBox(tr("재생 중 커서 뒤따름"), this))
+    , m_followCursor(new QCheckBox(tr("재생 시 커서 추적"), this))
     , m_fingeringPreset(new QComboBox(this))
 {
     auto *layout = new QVBoxLayout(this);
@@ -80,20 +80,20 @@ void ScoreTabPage::buildForm(QFormLayout *form)
     form->addRow(tr("기본 카포"), m_capo);
     m_notation->addItem(tr("오선 + 탭"), QStringLiteral("staff-tab"));
     m_notation->addItem(tr("탭만"), QStringLiteral("tab"));
-    m_notation->setAccessibleName(tr("표기 기본"));
+    m_notation->setAccessibleName(tr("표기"));
     form->addRow(tr("표기"), m_notation);
     m_instrumentMode->addItem(tr("연주"), QStringLiteral("play"));
     m_instrumentMode->addItem(tr("입력"), QStringLiteral("input"));
-    m_instrumentMode->setAccessibleName(tr("인스트루먼트 뷰 기본 모드"));
+    m_instrumentMode->setAccessibleName(tr("인스트루먼트 뷰"));
     form->addRow(tr("인스트루먼트 뷰"), m_instrumentMode);
-    m_followCursor->setAccessibleName(tr("커서 뒤따름"));
+    m_followCursor->setAccessibleName(tr("커서 추적"));
     form->addRow(QString(), m_followCursor);
     m_fingeringPreset->addItem(tr("수직"), QStringLiteral("vertical"));
     m_fingeringPreset->addItem(tr("수평"), QStringLiteral("horizontal"));
     m_fingeringPreset->addItem(tr("대각선"), QStringLiteral("diagonal"));
     m_fingeringPreset->setAccessibleName(tr("운지 패턴"));
     form->addRow(tr("운지 패턴"), m_fingeringPreset);
-    form->addRow(QString(), new QLabel(tr("음 예측의 회색 음표에 쓰는 운지입니다."), this));
+    form->addRow(QString(), new QLabel(tr("음 예측(회색 음표)에 적용하는 운지 패턴입니다."), this));
 }
 
 void ScoreTabPage::bindEnumCombo(QComboBox *combo, setting::Key key)

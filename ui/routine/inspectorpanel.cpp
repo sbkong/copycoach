@@ -10,6 +10,7 @@
 #include "ui/routine/settingsegment.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/divider.h"
+#include "ui/theme/ink.h"
 #include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
@@ -49,9 +50,7 @@ QLabel *rowLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
     label->setFont(theme.font(theme::TypeStyle::Body));
-    QPalette palette = label->palette();
-    palette.setColor(QPalette::WindowText, theme.color(theme::Token::ContentColorSecondary));
-    label->setPalette(palette);
+    bindInk(label, QPalette::WindowText, theme::Token::ContentColorSecondary, theme);
     return label;
 }
 

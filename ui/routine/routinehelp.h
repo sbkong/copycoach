@@ -11,8 +11,10 @@ class QWidget;
 
 // Short help for the routine (user 2026-11-27: "?" next to each option; since 2026-12-06 the module text is
 // behind the "?" next to its name in 오늘 할 것). The wording condenses routine-spec.md sections 2 to 4 and the
-// lecture excerpts in routine-tips.md; nothing here is a rule of its own. Tone: docs/ui/writing.md (7차
-// 2026-12-06: the user's own sentences as the reference, short and factual).
+// lecture excerpts in routine-tips.md; nothing here is a rule of its own. Tone: docs/ui/writing.md rules 10-12
+// (9차 2026-12-06: plain explanatory "~합니다" with an example in parentheses and guitarists' words such as
+// 쉘·가이드톤·보이싱·줄세트·자리바꿈; no metaphors, no spoken shortenings. The mail-style "~ 시 ~합니다" of rule 12
+// is for settings notes only — user: "당연히 모든 문체를 그렇게 하면 안 되지").
 namespace cc::ui
 {
 

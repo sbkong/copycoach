@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
+#include <QList>
+
 class QWidget;
 
 // A one-pixel rule in border-color-emphasis (user 2026-11-29, 흐름 2: the fretboard, the keyboard and the
@@ -17,5 +19,7 @@ class Theme;
 [[nodiscard]] QWidget *makeTitleRule(const Theme &theme, QWidget *parent);
 /// The 1.5 px dashed line between list items and under a journal field (routine-chalk.html .todo .it, .jl .v).
 [[nodiscard]] QWidget *makeDashedRule(const Theme &theme, QWidget *parent);
+/// Dash and gap of every dashed line, in pen widths (3 px each at 1.5 px; the mockup's CSS dashed).
+[[nodiscard]] const QList<qreal> &dashedPattern();
 
 } // namespace cc::ui

@@ -431,7 +431,7 @@ TEST_CASE("shell: the today rows and the mode buttons follow the session and dri
     f.session.setModule("02");
     f.session.setMode("secondary-dominant");
     QTest::qWait(20);
-    REQUIRE(modules->nameButton(1)->text().startsWith(QStringLiteral("▶ ")));
+    REQUIRE(modules->nameButton(1)->font().bold());
     REQUIRE(modeButton(QStringLiteral("세컨더리 도미넌트"))->isChecked());
     REQUIRE_FALSE(modeButton(QStringLiteral("다이어토닉 루프"))->isChecked());
     // A click must not rebuild the segment it sits in: the pill slides there (user 2026-12-03). Only a new module
@@ -769,6 +769,49 @@ TEST_CASE("shell: renders dark and light screenshots into the build folder")
             shots.filePath(dark ? QStringLiteral("shell-dark.png") : QStringLiteral("shell-light.png"));
         REQUIRE(shell.grab().save(file));
     }
+}
+
+// User 2026-12-06 "다크 테마 글씨가 안보여": labels and rules coloured from a token at construction kept the
+// light ink after 보기 › 다크 테마 at runtime. Every widget bound through bindInk follows the switch; the shot
+// shell-switched-dark.png is the board after the switch, for eyes.
+TEST_CASE("shell: switching the theme at runtime recolours every bound label and rule")
+{
+    Fixture f;
+    REQUIRE(f.theme.load(f.paths.theme(false)));
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    f.settings.setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(true));
+    shell.resize(1280, 720);
+    shell.show();
+    QTest::qWait(100);
+    const auto boundWidgets = [&shell] {
+        QList<QWidget *> bound;
+        for (QWidget *widget : shell.findChildren<QWidget *>()) {
+            if (widget->property("inkBound").toBool()) {
+                bound.push_back(widget);
+            }
+        }
+        return bound;
+    };
+    const auto colourOf = [](const QWidget *widget) {
+        return widget->palette().color(static_cast<QPalette::ColorRole>(widget->property("inkRole").toInt()));
+    };
+    const auto tokenOf = [](const QWidget *widget) {
+        return static_cast<theme::Token>(widget->property("inkToken").toInt());
+    };
+    REQUIRE(boundWidgets().size() > 20); // today rows, inspector row labels, rules, the head line
+    const QColor lightSecondary = f.theme.color(theme::Token::ContentColorSecondary);
+
+    REQUIRE(f.theme.load(f.paths.theme(true)));
+    QTest::qWait(50);
+    REQUIRE(f.theme.color(theme::Token::ContentColorSecondary) != lightSecondary);
+    for (const QWidget *widget : boundWidgets()) {
+        INFO(widget->metaObject()->className() << " " << widget->objectName().toStdString());
+        CHECK(colourOf(widget) == f.theme.color(tokenOf(widget)));
+    }
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    REQUIRE(shell.grab().save(shots.filePath(QStringLiteral("shell-switched-dark.png"))));
 }
 
 // User 2026-12-03 "타브로 했을 때 아래가 잘리는데": at the hard minimum window the whole strip stays on screen,

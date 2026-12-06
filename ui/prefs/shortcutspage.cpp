@@ -131,7 +131,7 @@ QVariant KeymapModel::sourceText(const QString &actionId) const
     const action::Info *info = infoOf(actionId);
     const QString source = info == nullptr ? QString() : fromView(info->source);
     if (m_keymap->isDefault(actionId)) {
-        return source.isEmpty() ? tr("자체") : source;
+        return source.isEmpty() ? tr("앱") : source;
     }
     return tr("사용자 · 기본 %1").arg(keysText(Keymap::defaultKeys(actionId)));
 }
@@ -256,13 +256,13 @@ void ShortcutsPage::buildHeader(QVBoxLayout *layout)
 void ShortcutsPage::buildRecorder(QVBoxLayout *layout)
 {
     auto *row = new QHBoxLayout();
-    row->addWidget(new QLabel(tr("키 녹음"), this));
+    row->addWidget(new QLabel(tr("새 키"), this));
     m_recorder->setAccessibleName(tr("새 키 조합"));
     m_recorder->setMaximumSequenceLength(1);
     row->addWidget(m_recorder);
     row->addWidget(m_assign);
     row->addWidget(m_itemDefault);
-    auto *note = new QLabel(tr("수정키 + 영숫자만, 펑션키 단독 금지"), this);
+    auto *note = new QLabel(tr("수정키 + 영숫자 조합만 가능합니다. 펑션키 단독 사용 불가."), this);
     note->setFont(m_theme->font(theme::TypeStyle::Caption));
     row->addWidget(note);
     row->addStretch();
@@ -315,8 +315,8 @@ void ShortcutsPage::selectAction(const QString &actionId)
 
 void ShortcutsPage::showConflict(const KeyConflict &conflict, const QString &actionId, const QKeySequence &previous)
 {
-    const QString text = tr("%1은 '%2'와 충돌합니다. 다른 키를 고릅니다.")
-                             .arg(conflict.key.toString(QKeySequence::NativeText), conflict.label);
+    const QString text =
+        tr("%1은 '%2'에 이미 할당되어 있습니다.").arg(conflict.key.toString(QKeySequence::NativeText), conflict.label);
     m_model->setConflictRow(actionId);
     m_message->show(MessageKind::Negative,
                     text,

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/theme/divider.h"
 
+#include "ui/theme/ink.h"
 #include "ui/theme/theme.h"
 
 #include <QPainter>
@@ -23,9 +24,7 @@ QWidget *solidRule(const Theme &theme, QWidget *parent, int height)
     auto *line = new QWidget(parent);
     line->setFixedHeight(height);
     line->setAutoFillBackground(true);
-    QPalette palette = line->palette();
-    palette.setColor(QPalette::Window, theme.color(theme::Token::BorderColorEmphasis));
-    line->setPalette(palette);
+    bindInk(line, QPalette::Window, theme::Token::BorderColorEmphasis, theme);
     return line;
 }
 
@@ -43,7 +42,9 @@ protected:
     void paintEvent(QPaintEvent * /*event*/) override
     {
         QPainter painter(this);
-        painter.setPen(QPen(m_theme->color(theme::Token::BorderColorEmphasis), dashedPenWidth, Qt::DashLine));
+        QPen pen(m_theme->color(theme::Token::BorderColorEmphasis), dashedPenWidth);
+        pen.setDashPattern(dashedPattern());
+        painter.setPen(pen);
         const qreal y = height() / 2.0;
         painter.drawLine(QPointF(0, y), QPointF(width(), y));
     }
@@ -67,6 +68,14 @@ QWidget *makeTitleRule(const Theme &theme, QWidget *parent)
 QWidget *makeDashedRule(const Theme &theme, QWidget *parent)
 {
     return new DashedRule(theme, parent);
+}
+
+// Dash and gap in pen widths: 3 px each at 1.5 px, like the mockup's CSS "1.5px dashed" (user 2026-12-06: Qt's
+// DashLine dashes, 6 px, were too long).
+const QList<qreal> &dashedPattern()
+{
+    static const QList<qreal> pattern{2.0, 2.0};
+    return pattern;
 }
 
 } // namespace cc::ui

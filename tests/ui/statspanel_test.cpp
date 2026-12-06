@@ -114,7 +114,7 @@ TEST_CASE("stats dock: without a reader the model is empty and the panel shows t
     REQUIRE(panel.isEmptyStateShown());
     const QLabel *empty = labelNamed(&panel, QStringLiteral("기록 빈 상태"));
     REQUIRE(empty != nullptr);
-    REQUIRE(empty->text() == QStringLiteral("기록이 없습니다. 타이머를 시작하면 쌓입니다."));
+    REQUIRE(empty->text() == QStringLiteral("기록이 없습니다. 타이머 시작 시 기록됩니다."));
 }
 
 TEST_CASE("stats dock: at the default dock width the module bars stay visible, the label elides instead")

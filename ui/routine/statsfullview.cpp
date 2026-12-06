@@ -8,6 +8,7 @@
 #include "ui/routine/statscalendar.h"
 #include "ui/routine/statsmodel.h"
 #include "ui/theme/divider.h"
+#include "ui/theme/ink.h"
 #include "ui/theme/theme.h"
 
 #include <QDateTime>
@@ -35,7 +36,7 @@ constexpr int secondsPerMinute = 60;
 constexpr int recentDays = 7; // the second tile
 constexpr int staleDays = 7; // a module not run for this long is worth doing again
 constexpr int recentRuns = 10; // rows of the "최근 연습" list
-constexpr std::string_view emptyText = "기록이 없습니다. 타이머를 시작하면 쌓입니다.";
+constexpr std::string_view emptyText = "기록이 없습니다. 타이머 시작 시 기록됩니다.";
 
 QString minutesText(int seconds)
 {
@@ -53,9 +54,7 @@ QLabel *secondaryLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
     label->setFont(theme.font(theme::TypeStyle::Caption));
-    QPalette palette = label->palette();
-    palette.setColor(QPalette::WindowText, theme.color(Token::ContentColorSecondary));
-    label->setPalette(palette);
+    bindInk(label, QPalette::WindowText, Token::ContentColorSecondary, theme);
     return label;
 }
 
@@ -278,10 +277,10 @@ void StatsFullView::setList(const QString &title, const QStringList &lines)
     const bool empty = lines.isEmpty();
     it->body->setText(empty ? QString::fromUtf8(emptyText.data(), static_cast<qsizetype>(emptyText.size()))
                             : lines.join(QLatin1Char('\n')));
-    QPalette palette = it->body->palette();
-    palette.setColor(QPalette::WindowText,
-                     m_theme->color(empty ? Token::ContentColorSecondary : Token::ContentColorDefault));
-    it->body->setPalette(palette);
+    bindInk(it->body,
+            QPalette::WindowText,
+            empty ? Token::ContentColorSecondary : Token::ContentColorDefault,
+            *m_theme);
 }
 
 /// "스케일 · 32분 · 3회 · 40 %" per module in definition order; modules never run are left out.

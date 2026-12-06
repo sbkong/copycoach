@@ -5,6 +5,7 @@
 #include "core/theory/pitch.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/statsmodel.h"
+#include "ui/theme/ink.h"
 #include "ui/theme/theme.h"
 
 #include <QLabel>
@@ -39,9 +40,7 @@ QLabel *groupLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
     label->setFont(theme.font(theme::TypeStyle::Caption));
-    QPalette palette = label->palette();
-    palette.setColor(QPalette::WindowText, theme.color(Token::ContentColorSecondary));
-    label->setPalette(palette);
+    bindInk(label, QPalette::WindowText, Token::ContentColorSecondary, theme);
     return label;
 }
 
@@ -264,7 +263,7 @@ StatsPanel::StatsPanel(const Theme &theme,
     : QWidget(parent)
     , m_theme(&theme)
     , m_model(&model)
-    , m_empty(new QLabel(tr("기록이 없습니다. 타이머를 시작하면 쌓입니다."), this))
+    , m_empty(new QLabel(tr("기록이 없습니다. 타이머 시작 시 기록됩니다."), this))
     , m_content(new QWidget(this))
     , m_streak(new QLabel(m_content))
     , m_heatmap(new CoverageHeatmapView(theme, model, m_content))
@@ -274,6 +273,7 @@ StatsPanel::StatsPanel(const Theme &theme,
     layout->setContentsMargins(edge, edge, edge, edge);
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     m_empty->setWordWrap(true);
+    bindInk(m_empty, QPalette::WindowText, Token::ContentColorSecondary, *m_theme);
     m_empty->setAccessibleName(tr("기록 빈 상태"));
     layout->addWidget(m_empty);
     auto *content = new QVBoxLayout(m_content);
@@ -317,9 +317,6 @@ void StatsPanel::sync()
 
 void StatsPanel::applyTheme()
 {
-    QPalette palette = m_empty->palette();
-    palette.setColor(QPalette::WindowText, m_theme->color(Token::ContentColorSecondary));
-    m_empty->setPalette(palette);
     for (QWidget *chart : m_content->findChildren<QWidget *>()) {
         chart->update();
     }
