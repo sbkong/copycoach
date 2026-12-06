@@ -115,6 +115,16 @@ QWidget *groupOf(const QWidget *host)
     return host->parentWidget();
 }
 
+/// Shows or hides every widget of a row made by segmentRow (a layout has no visibility of its own).
+void setRowVisible(const QHBoxLayout *row, bool visible)
+{
+    for (int i = 0; row != nullptr && i < row->count(); ++i) {
+        if (QWidget *widget = row->itemAt(i)->widget()) {
+            widget->setVisible(visible);
+        }
+    }
+}
+
 /// A label + segment row inside a group ("지판  (현재) 전체 진행"); `indent` nests it under the row above.
 QHBoxLayout *segmentRow(QVBoxLayout *into, const QString &label, QWidget *segment, const Theme &theme, QWidget *parent)
 {
@@ -176,7 +186,7 @@ void InspectorPanel::refresh()
     } else {
         syncOptions();
     }
-    m_playHost->setVisible(m_session->state().moduleId != scaleModuleId); // the scale is Arp only (user 2026-12-06)
+    syncScaleRows();
     syncKeys();
 }
 
@@ -263,7 +273,7 @@ void InspectorPanel::buildStepGroup()
     const routine::ModeDefinition *mode = m_session->mode();
     auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
     const bool staged = mode != nullptr && mode->options.contains("upper");
-    addGroupTitle(host, staged ? tr("단계") : tr("옵션"), nullptr, *m_theme, this);
+    addGroupTitle(host, staged ? tr("단계") : tr("연습 설정"), nullptr, *m_theme, this);
     buildRootSegment(host);
     if (mode == nullptr) {
         return;
@@ -294,7 +304,7 @@ void InspectorPanel::buildRootSegment(QVBoxLayout *into)
         values.push_back(v.get<std::string>());
         texts.push_back(labels.at(values.back()));
     }
-    m_root = addSegment(into, tr("루트"), optionHelp("root"), {values, texts});
+    m_root = addSegment(into, tr("루트"), QString(), {values, texts}); // no "?" (user 2026-12-07)
     for (std::size_t i = 0; i < m_root.buttons.size(); ++i) {
         connect(m_root.buttons[i], &QToolButton::clicked, this, [this, value = values[i]] {
             m_settings->setValue(setting::Key::ViewFretboardRoot, nlohmann::json(value));
@@ -392,7 +402,8 @@ void InspectorPanel::addOptionSegment(const std::string &name, const std::vector
     }
     // the seven scale modes three per row (user 2026-12-06), every other option four per row
     const int columns = m_session->state().moduleId == scaleModuleId && name == scaleModeOption ? scaleModeColumns : 0;
-    Segment segment = addSegment(host, optionTitle(name), optionHelp(name), {values, labels, columns});
+    const QString help = name == "root_on" ? QString() : optionHelp(name); // no "?" on 루트 위치 (user 2026-12-07)
+    Segment segment = addSegment(host, optionTitle(name), help, {values, labels, columns});
     for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
         connect(segment.buttons[i], &QToolButton::clicked, this, [this, option = name, value = values[i]] {
             m_session->setOption(option, value);
@@ -417,11 +428,7 @@ void InspectorPanel::buildKeyGrid()
 {
     const QWidget *host = groupHost(m_layout, *m_theme, this);
     auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
-    addGroupTitle(layout,
-                  tr("연습할 키"),
-                  helpButton(tr("연습할 키"), optionHelp("keys"), *m_theme, this),
-                  *m_theme,
-                  this);
+    addGroupTitle(layout, tr("연습할 키"), nullptr, *m_theme, this); // no "?" (user 2026-12-07)
     // One segment frame over the 4 x 3 grid (user 2026-12-03): the pill slides and drags between keys too.
     auto *grid = new SegmentFrame(*m_theme, this);
     grid->setColumns(keysPerRow);
@@ -464,23 +471,24 @@ void InspectorPanel::buildViewGroup()
     auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
     addGroupTitle(layout, tr("보기"), nullptr, *m_theme, this);
     const auto settingRow = [this, layout](const QString &label, const SettingSegment::Spec &spec) {
-        segmentRow(layout, label, new SettingSegment(*m_settings, *m_theme, spec, this), *m_theme, this);
+        return segmentRow(layout, label, new SettingSegment(*m_settings, *m_theme, spec, this), *m_theme, this);
     };
-    settingRow(tr("지판"),
-               {setting::Key::ViewFretboardWhole,
-                tr("지판"),
-                {{nlohmann::json(false), tr("현재")}, {nlohmann::json(true), tr("전체 진행")}}});
+    m_fretboardRow = settingRow(tr("지판"),
+                                {setting::Key::ViewFretboardWhole,
+                                 tr("지판"),
+                                 {{nlohmann::json(false), tr("현재 코드")}, {nlohmann::json(true), tr("전체 진행")}}});
     addLabelRows(layout);
-    settingRow(tr("색"),
-               {setting::Key::ViewFretboardColor,
-                tr("색"),
-                {{nlohmann::json("chord"), tr("코드")}, {nlohmann::json("degree"), tr("도수")}}});
+    m_colorRow = settingRow(tr("색"),
+                            {setting::Key::ViewFretboardColor,
+                             tr("색"),
+                             {{nlohmann::json("chord"), tr("코드별")}, {nlohmann::json("degree"), tr("도수별")}}});
     settingRow(tr("건반"),
                {setting::Key::ViewKeyboardStrip,
                 tr("건반"),
                 {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}});
     addScoreRow(layout);
     syncView();
+    syncScaleRows();
 }
 
 /// 라벨 도수 / 음이름 / 사용자, and under 사용자 one row each for the root, the shell tones and the upper notes
@@ -493,7 +501,7 @@ void InspectorPanel::addLabelRows(QVBoxLayout *into)
                                       tr("라벨"),
                                       {{nlohmann::json("degree"), tr("도수")},
                                        {nlohmann::json("name"), tr("음이름")},
-                                       {nlohmann::json("custom"), tr("사용자")}}},
+                                       {nlohmann::json("custom"), tr("사용자 지정")}}},
                                      this);
     QHBoxLayout *row = segmentRow(into, tr("라벨"), label, *m_theme, this);
     row->insertWidget(1, helpButton(tr("라벨"), optionHelp("label"), *m_theme, this));
@@ -525,8 +533,8 @@ void InspectorPanel::addLabelRows(QVBoxLayout *into)
 void InspectorPanel::addScoreRow(QVBoxLayout *into)
 {
     auto *host = new SegmentFrame(*m_theme, this);
-    m_scoreNotation = host->addButton(tr("음표"), tr("악보 음표"));
-    m_scoreTab = host->addButton(tr("타브"), tr("악보 타브"));
+    m_scoreNotation = host->addButton(tr("오선보"), tr("악보 오선보"));
+    m_scoreTab = host->addButton(tr("TAB"), tr("악보 TAB"));
     m_scoreHidden = host->addButton(tr("끔"), tr("악보 끔"));
     const auto choose = [this](const char *staff) {
         if (staff != nullptr) {
@@ -544,6 +552,16 @@ void InspectorPanel::addScoreRow(QVBoxLayout *into)
         choose(nullptr);
     });
     segmentRow(into, tr("악보"), host, *m_theme, this);
+}
+
+/// The scale (module 01) is Arp only, one position, one colour: its 재생 group and the 지판 / 색 rows are hidden
+/// (user 2026-12-06, 2026-12-07).
+void InspectorPanel::syncScaleRows()
+{
+    const bool scale = m_session->state().moduleId == scaleModuleId;
+    m_playHost->setVisible(!scale);
+    setRowVisible(m_fretboardRow, !scale);
+    setRowVisible(m_colorRow, !scale);
 }
 
 void InspectorPanel::syncView()

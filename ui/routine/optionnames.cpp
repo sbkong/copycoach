@@ -9,6 +9,20 @@ namespace cc::ui
 
 /// Option value labels: the data file keeps machine values; the inspector shows short Korean words (user
 /// 2026-11-27: the English ones ran past the dock's edge). The title row carries the long name.
+namespace
+{
+
+/// 5A / 6E as a guitarist says it (user 2026-12-06; spaced "5번 줄" 2026-12-07).
+QString rootStringLabel(const std::string &value)
+{
+    static const std::map<std::string, QString> strings{{"5A", QStringLiteral("5번 줄")},
+                                                        {"6E", QStringLiteral("6번 줄")}};
+    const auto found = strings.find(value);
+    return found == strings.end() ? QString::fromStdString(value) : found->second;
+}
+
+} // namespace
+
 QString optionLabel(const std::string &name, const std::string &value)
 {
     static const std::map<std::string, QString> labels{
@@ -44,10 +58,8 @@ QString optionLabel(const std::string &name, const std::string &value)
     if (name == "cycle") {
         return QString::fromStdString(value).replace(QLatin1Char('-'), QStringLiteral("·"));
     }
-    if (name == "root_on") { // 5A / 6E as a guitarist says it (user 2026-12-06)
-        return value == "5A" ? QStringLiteral("5번줄")
-            : value == "6E"  ? QStringLiteral("6번줄")
-                             : QString::fromStdString(value);
+    if (name == "root_on") {
+        return rootStringLabel(value);
     }
     return QString::fromStdString(value); // mode 1..7, strings 123..
 }
@@ -57,7 +69,7 @@ QString optionTitle(const std::string &name)
     static const std::map<std::string, QString> titles{
         {"order", QStringLiteral("순서")},
         {"upper", QStringLiteral("어퍼 스트럭처")},
-        {"root_on", QStringLiteral("루트 현")},
+        {"root_on", QStringLiteral("루트 위치")},
         {"mode", QStringLiteral("선법")},
         {"strings", QStringLiteral("줄")},
         {"inversion", QStringLiteral("전위")},

@@ -4,6 +4,7 @@
 
 #include "core/routine/definition.h"
 #include "generated/settingkeys.h"
+#include "ui/routine/optionnames.h"
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
@@ -395,7 +396,7 @@ void TodayPanel::syncRow(int module)
         QString text = QString::fromStdString(mode->name);
         const auto scaleMode = m_session->state().options.find("mode");
         if (scaleMode != m_session->state().options.end()) {
-            text += tr(" · 선법 %1").arg(QString::fromStdString(scaleMode->second));
+            text += QStringLiteral(" · ") + optionLabel("mode", scaleMode->second); // 이오니안, not 선법 1
         }
         row.mode->setText(text);
     }

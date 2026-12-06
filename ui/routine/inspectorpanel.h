@@ -12,6 +12,7 @@
 
 class QLabel;
 class QToolButton;
+class QHBoxLayout;
 class QVBoxLayout;
 
 // Routine inspector dock (components.md section 2.4), the left column of the chalkboard (design review 10, user
@@ -54,6 +55,7 @@ private:
     void addLabelRows(QVBoxLayout *into);
     void addScoreRow(QVBoxLayout *into);
     void syncView();
+    void syncScaleRows();
     void syncMode();
     void syncRoot();
     void syncOptions();
@@ -82,7 +84,9 @@ private:
     QToolButton *m_arp = nullptr;
     QToolButton *m_chord = nullptr;
     std::vector<QToolButton *> m_keyButtons;
-    QWidget *m_labelRows = nullptr; // 루트 · 3·5·7 · 어퍼, shown while the label setting is 사용자
+    QWidget *m_labelRows = nullptr; // 루트 · 3·5·7 · 어퍼, shown while the label setting is 사용자 지정
+    QHBoxLayout *m_fretboardRow = nullptr; // 지판 현재 코드/전체 진행 and 색: hidden for the scale (user 2026-12-07)
+    QHBoxLayout *m_colorRow = nullptr;
     QToolButton *m_scoreNotation = nullptr; // 음표 / 타브 / 숨기기: view.routine-staff + view.score-strip
     QToolButton *m_scoreTab = nullptr;
     QToolButton *m_scoreHidden = nullptr;

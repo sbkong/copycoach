@@ -19,7 +19,10 @@ endif()
 # objects (2026-11-27 ~ 12-05, docs/dev/coding-standards.md section 13). Builds run under code page 65001
 # (tools/dev-build.bat), so the UTF-8 Korean prefix is the one to match.
 string(ASCII 239 191 189 CC_REPLACEMENT_CHAR)
-if(CMAKE_CL_SHOWINCLUDES_PREFIX MATCHES "${CC_REPLACEMENT_CHAR}")
+# A configure run from a CP949 console (CLion) stores the prefix in CP949 bytes instead, which the 65001 build
+# never matches either (2026-12-07: 110 objects with 0 deps, a header edit left stale objects and a heap crash) —
+# so anything but the UTF-8 prefix is replaced.
+if(NOT CMAKE_CL_SHOWINCLUDES_PREFIX STREQUAL "참고: 포함 파일: ")
     set(CMAKE_CL_SHOWINCLUDES_PREFIX "참고: 포함 파일: ")
 endif()
 

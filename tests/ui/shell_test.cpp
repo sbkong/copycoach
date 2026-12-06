@@ -514,9 +514,9 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     QToolButton *hidden = nullptr;
     QToolButton *notation = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
-        tab = b->accessibleName() == QStringLiteral("악보 타브") ? b : tab;
+        tab = b->accessibleName() == QStringLiteral("악보 TAB") ? b : tab;
         hidden = b->accessibleName() == QStringLiteral("악보 끔") ? b : hidden;
-        notation = b->accessibleName() == QStringLiteral("악보 음표") ? b : notation;
+        notation = b->accessibleName() == QStringLiteral("악보 오선보") ? b : notation;
     }
     REQUIRE(tab != nullptr);
     REQUIRE(hidden != nullptr);
@@ -560,7 +560,7 @@ TEST_CASE("instrument panel: 전체 진행 adds every other voicing faintly with
     QToolButton *current = nullptr;
     for (QToolButton *b : inspector.findChildren<QToolButton *>()) {
         whole = b->accessibleName() == QStringLiteral("지판 전체 진행") ? b : whole;
-        current = b->accessibleName() == QStringLiteral("지판 현재") ? b : current;
+        current = b->accessibleName() == QStringLiteral("지판 현재 코드") ? b : current;
     }
     REQUIRE(whole != nullptr);
     REQUIRE(current != nullptr);
