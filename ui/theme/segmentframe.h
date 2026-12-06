@@ -36,6 +36,12 @@ public:
 
     /// Buttons wrap after this many (0 = one row); set before the first addButton.
     void setColumns(int columns);
+    /// Up to `count` buttons checked at once instead of exactly one (오늘 조정: two keys, two scale modes). The
+    /// oldest check gives way to a new one past the limit. Each checked button gets its own oval; no slide,
+    /// no drag. Set before the first addButton; 0 = exclusive (the default).
+    void setMaxChecked(int count);
+    /// The checked buttons, oldest check first (one or none when exclusive).
+    [[nodiscard]] std::vector<QToolButton *> checkedButtons() const;
     /// A checkable, auto-exclusive button in the frame; `accessible` names it for tests and screen readers.
     QToolButton *addButton(const QString &text, const QString &accessible);
     /// Keeps the button in Body Strong whether or not it is checked (today's keys, user 2026-12-03).
@@ -60,6 +66,8 @@ private:
     void dragTo(const QMouseEvent *event);
     void release();
     void applyFaded();
+    void noteChecked(QToolButton *button, bool on);
+    void paintChecked(QPainter &painter) const; // the multi-choice ovals
     [[nodiscard]] QToolButton *nearest(QPointF point) const;
 
     const Theme *m_theme;
@@ -67,6 +75,8 @@ private:
     QVariantAnimation *m_slide;
     QRectF m_pill; // as last painted: where the next slide starts
     int m_columns = 0;
+    int m_maxChecked = 0;
+    std::vector<QToolButton *> m_checkOrder; // multi-choice: the checked ones, oldest first
     std::vector<QToolButton *> m_buttons;
     std::vector<const QToolButton *> m_alwaysStrong;
     std::vector<QToolButton *> m_faded;

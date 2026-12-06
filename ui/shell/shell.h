@@ -152,6 +152,7 @@ private:
     /// view.stats-full: the full stats view (stats.md section 3) in a modeless window over the shell; Esc closes
     /// it, triggering again brings it to the front (user 2026-11-29: a popup, not the central widget).
     void showStatsFull();
+    void showAdjustDialog();
     /// 기록 모두 지우기: asks (the loss dialog), then clears the store and refreshes the models.
     void clearRecords();
     void showJobResult(const jobs::JobEvent &event);

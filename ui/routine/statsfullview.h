@@ -14,10 +14,11 @@ class QLayout;
 class QPushButton;
 class QVBoxLayout;
 
-// The full stats view (stats.md section 3 "기록 전체 보기"; layout from the user's sample, 2026-11-29): the
-// central widget while view.stats-full is on. Four tiles (today, last 7 days, streak, everything), the month
-// calendar, the 14-day chart, then lists per module, what to do again, per module and mode, and the latest
-// runs. One button clears everything; the shell asks before it does.
+// The full stats view (stats.md section 3 "기록 전체 보기"; layout from the user's sample, 2026-11-29; the
+// chalkboard look 2026-12-06, routine-chalk-3.html: no boxes, a rule under each tile and section, marker
+// numbers): the popup behind the journal's 연습 기록 link. Four tiles (today, last 7 days, streak,
+// everything), the month calendar, the 14-day chart, then lists per module, what to do again, per module and
+// mode, and the latest runs. One button clears everything; the shell asks before it does.
 namespace cc::routine
 {
 struct RoutineDefinition;

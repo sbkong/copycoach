@@ -56,6 +56,19 @@ std::map<std::string, std::string> parseOptions(const json &options)
     return parsed;
 }
 
+/// The 오늘 조정 fields (2026-12-06): the day, the mode per module, the scale mode per key; all optional.
+void parseAdjustment(const json &doc, RoutineState &state)
+{
+    state.day = doc.value("day", std::string());
+    state.moduleModes = parseOptions(doc.value("module_modes", json::object()));
+    for (const auto &[keyName, modeValue] : doc.value("scale_mode_by_key", json::object()).items()) {
+        const auto pitch = theory::parsePitchClass(keyName);
+        if (pitch && modeValue.is_string()) {
+            state.scaleModeByKey[*pitch] = modeValue.get<std::string>();
+        }
+    }
+}
+
 } // namespace
 
 Result<RoutineState> loadRoutineState(const std::filesystem::path &path)
@@ -84,6 +97,7 @@ Result<RoutineState> loadRoutineState(const std::filesystem::path &path)
     state.keys = std::move(*keys);
     const auto current = theory::parsePitchClass(doc.value("current_key", "C"));
     state.currentKey = current.value_or(state.keys.front());
+    parseAdjustment(doc, state);
     state.tempoBpm = doc.value("tempo_bpm", state.tempoBpm);
     if (state.tempoBpm < theory::tempoMinBpm || state.tempoBpm > theory::tempoMaxBpm) {
         return fail(ErrorCode::FileCorrupt, path.string(), "tempo_bpm out of 40..220");
@@ -106,6 +120,10 @@ Result<void> saveRoutineState(const std::filesystem::path &path, const RoutineSt
     for (const theory::PitchClass key : state.keys) {
         keys.push_back(std::string(theory::flatName(key)));
     }
+    json scaleModes = json::object();
+    for (const auto &[key, mode] : state.scaleModeByKey) {
+        scaleModes[std::string(theory::flatName(key))] = mode;
+    }
     const json document{
         {"schema_version", routineStateSchemaVersion},
         {"module", state.moduleId},
@@ -114,6 +132,9 @@ Result<void> saveRoutineState(const std::filesystem::path &path, const RoutineSt
         {"mode_options", state.modeOptions},
         {"keys", keys},
         {"current_key", std::string(theory::flatName(state.currentKey))},
+        {"day", state.day},
+        {"module_modes", state.moduleModes},
+        {"scale_mode_by_key", scaleModes},
         {"tempo_bpm", state.tempoBpm},
         {"time_signature", {{"count", state.timeSig.count}, {"unit", state.timeSig.unit}}},
         {"sounds", {{"metronome", state.metronomeSound}, {"guitar", state.guitarSound}, {"piano", state.pianoSound}}},

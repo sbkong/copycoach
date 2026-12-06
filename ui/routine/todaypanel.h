@@ -5,6 +5,7 @@
 #include "core/routine/journal.h"
 
 #include <QTimer>
+#include <QToolButton>
 #include <QWidget>
 
 #include <array>
@@ -17,8 +18,6 @@ class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
-class QSpinBox;
-class QToolButton;
 class QVBoxLayout;
 
 // The left column of the chalkboard (design review 10, user 2026-12-05 N 칠판, dock.today; left since
@@ -45,6 +44,26 @@ struct TodaySources {
     const StatsModel *stats = nullptr;
     std::filesystem::path userDir; // journal/<day>.json lives under it
     QAction *statsFull = nullptr; // the "연습 기록" link; nullptr = no link
+    QAction *adjust = nullptr; // routine.today.adjust behind the [조정] button; nullptr = no button
+};
+
+/// "10분" with a dashed marker underline (routine-chalk.html: a number you click, not a box); its menu holds
+/// the usual lengths.
+class MinutesButton final : public QToolButton
+{
+    Q_OBJECT
+public:
+    explicit MinutesButton(const Theme &theme, QWidget *parent = nullptr);
+
+    void setMinutes(int minutes);
+    [[nodiscard]] int minutes() const;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    const Theme *m_theme;
+    int m_minutes = 0;
 };
 
 class TodayPanel final : public QWidget
@@ -56,7 +75,7 @@ public:
     TodayPanel(const Theme &theme, const TodaySources &sources, QWidget *parent = nullptr);
 
     [[nodiscard]] QCheckBox *includeBox(int module) const;
-    [[nodiscard]] QSpinBox *minutesBox(int module) const;
+    [[nodiscard]] MinutesButton *minutesButton(int module) const;
     [[nodiscard]] QToolButton *nameButton(int module) const;
     [[nodiscard]] QToolButton *helpButton(int module) const; // its "helpText" property is the module's text
     [[nodiscard]] QString timeText(int module) const;
@@ -75,14 +94,14 @@ private:
         QToolButton *name = nullptr;
         QLabel *mode = nullptr; // the current module's mode under its name
         QLabel *elapsed = nullptr; // "03:20 /" on the current module, "10:00 ✓" when done
-        QSpinBox *minutes = nullptr;
+        MinutesButton *minutes = nullptr;
         QToolButton *help = nullptr; // "?" right of the name: the module's whole text in a balloon
     };
 
-    void buildList(QVBoxLayout *into);
+    void buildList(QVBoxLayout *into, QAction *adjust);
     Row buildRow(QVBoxLayout *into, int module);
     void buildNameColumn(Row &row, QHBoxLayout *line, const QString &id, const QString &name);
-    void buildMinutesBox(Row &row, const QString &id);
+    void buildMinutesButton(Row &row, int module, const QString &id);
     void buildJournal(QVBoxLayout *into, QAction *statsFull);
     void buildMemo(QVBoxLayout *into);
     void buildReview(QVBoxLayout *into);
@@ -94,7 +113,7 @@ private:
     void syncWeek();
     void syncDay();
     void writeEnabled();
-    void writeMinutes();
+    void writeMinutes(int module, int minutes);
     void loadJournal();
     void scheduleSave();
 

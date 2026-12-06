@@ -15,10 +15,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QAction>
 #include <QCheckBox>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPlainTextEdit>
-#include <QSpinBox>
 #include <QTest>
 #include <QToolButton>
 
@@ -79,13 +80,19 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     // the weekday line under the journal
     REQUIRE(
         panel.dayText().endsWith(f.session.todayPlan().review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));
-    // minutes: the same value as 환경설정 › 연습 (practice.timer-minutes), both ways
-    REQUIRE(panel.minutesBox(2)->value() == 10);
-    panel.minutesBox(2)->setValue(15);
+    // minutes: a dashed number with a menu (routine-chalk.html); the same value as 환경설정 › 연습, both ways
+    REQUIRE(panel.minutesButton(2)->minutes() == 10);
+    REQUIRE(panel.minutesButton(2)->text() == QStringLiteral("10분"));
+    QAction *fifteen = nullptr;
+    for (QAction *action : panel.minutesButton(2)->menu()->actions()) {
+        fifteen = action->data().toInt() == 15 ? action : fifteen;
+    }
+    REQUIRE(fifteen != nullptr);
+    fifteen->trigger();
     REQUIRE(f.settings.value(setting::Key::PracticeTimerMinutes) == nlohmann::json({10, 10, 15}));
     REQUIRE(f.timer.lengthSeconds(2) == 15 * 60);
     f.settings.setValue(setting::Key::PracticeTimerMinutes, nlohmann::json({5, 10, 15}));
-    REQUIRE(panel.minutesBox(0)->value() == 5);
+    REQUIRE(panel.minutesButton(0)->minutes() == 5);
     // checks: practice.module-enabled (proposal b: an unchecked module is not today's)
     REQUIRE(panel.includeBox(0)->isChecked());
     panel.includeBox(0)->setChecked(false);

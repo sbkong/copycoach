@@ -12,6 +12,11 @@
 namespace cc::ui
 {
 
+namespace
+{
+constexpr const char *scaleModeId = "diagonal"; // module 01's one mode: its "mode" option is the scale mode
+} // namespace
+
 RoutineSession::RoutineSession(routine::RoutineDefinition definition, routine::RoutineState state, QObject *parent)
     : QObject(parent)
     , m_definition(std::move(definition))
@@ -31,6 +36,11 @@ RoutineSession::RoutineSession(routine::RoutineDefinition definition, routine::R
                          // the inspector showed no selection, and "upper" from another mode drew no layer)
     applyModeDefaults();
     rebuild();
+}
+
+std::string RoutineSession::localDay()
+{
+    return QDate::currentDate().toString(Qt::ISODate).toStdString();
 }
 
 const routine::RoutineDefinition &RoutineSession::definition() const
@@ -197,6 +207,7 @@ void RoutineSession::rebuild()
     emit selectionChanged(m_selected);
 }
 
+/// The module's remembered mode (오늘 조정 or the last visit), else its first.
 void RoutineSession::setModule(const std::string &moduleId)
 {
     if (moduleId == m_state.moduleId) {
@@ -204,6 +215,12 @@ void RoutineSession::setModule(const std::string &moduleId)
     }
     m_state.moduleId = moduleId;
     m_state.modeId = module() != nullptr && !module()->modes.empty() ? module()->modes.front().id : std::string();
+    if (const auto chosen = m_state.moduleModes.find(moduleId); chosen != m_state.moduleModes.end()) {
+        const bool known = module() != nullptr
+            && std::ranges::find(module()->modes, chosen->second, &routine::ModeDefinition::id)
+                != module()->modes.end();
+        m_state.modeId = known ? chosen->second : m_state.modeId;
+    }
     restoreOptions();
     applyModeDefaults();
     rebuild();
@@ -215,6 +232,7 @@ void RoutineSession::setMode(const std::string &modeId)
         return;
     }
     m_state.modeId = modeId;
+    m_state.moduleModes[m_state.moduleId] = modeId;
     restoreOptions();
     applyModeDefaults();
     rebuild();
@@ -233,6 +251,9 @@ void RoutineSession::setOption(const std::string &name, const std::string &value
     }
     m_state.options[name] = value;
     m_state.modeOptions[m_state.modeId] = m_state.options;
+    if (name == "mode" && m_state.modeId == scaleModeId && m_state.scaleModeByKey.contains(m_state.currentKey)) {
+        m_state.scaleModeByKey[m_state.currentKey] = value; // the pairing follows a change made by hand
+    }
     rebuild();
 }
 
@@ -242,6 +263,67 @@ void RoutineSession::setCurrentKey(theory::PitchClass key)
         return;
     }
     m_state.currentKey = key;
+    applyKeyScaleMode();
+    rebuild();
+}
+
+void RoutineSession::setScaleMode(const std::string &value)
+{
+    m_state.modeOptions[scaleModeId]["mode"] = value;
+    if (m_state.modeId == scaleModeId) {
+        m_state.options["mode"] = value;
+    }
+}
+
+void RoutineSession::applyKeyScaleMode()
+{
+    const auto it = m_state.scaleModeByKey.find(m_state.currentKey);
+    if (it != m_state.scaleModeByKey.end()) {
+        setScaleMode(it->second);
+    }
+}
+
+void RoutineSession::applyTodayPlan()
+{
+    const theory::WeekdayPlan &plan = todayPlan();
+    m_state.day = localDay();
+    m_state.keys = {plan.keys[0], plan.keys[1]};
+    m_state.scaleModeByKey.clear();
+    if (!plan.review) {
+        setScaleMode(std::to_string(plan.mode));
+    }
+    if (std::ranges::find(m_state.keys, m_state.currentKey) == m_state.keys.end()) {
+        m_state.currentKey = m_state.keys.front();
+    }
+    rebuild();
+}
+
+/// Keys, pairing, modes and options at once; the current module takes its chosen mode and the current key its
+/// paired scale mode, then everything derived is rebuilt once.
+void RoutineSession::applyAdjustment(const TodayAdjustment &adjustment)
+{
+    m_state.day = localDay();
+    if (!adjustment.keys.empty()) {
+        m_state.keys = adjustment.keys;
+    }
+    m_state.scaleModeByKey = adjustment.scaleModeByKey;
+    for (const auto &[moduleId, modeId] : adjustment.moduleModes) {
+        m_state.moduleModes[moduleId] = modeId;
+    }
+    for (const auto &[modeId, options] : adjustment.modeOptions) {
+        for (const auto &[name, value] : options) {
+            m_state.modeOptions[modeId][name] = value;
+        }
+    }
+    if (const auto chosen = m_state.moduleModes.find(m_state.moduleId); chosen != m_state.moduleModes.end()) {
+        m_state.modeId = chosen->second;
+    }
+    restoreOptions();
+    applyModeDefaults();
+    if (std::ranges::find(m_state.keys, m_state.currentKey) == m_state.keys.end()) {
+        m_state.currentKey = m_state.keys.front();
+    }
+    applyKeyScaleMode();
     rebuild();
 }
 

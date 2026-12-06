@@ -107,6 +107,7 @@ constexpr std::array playMenu{Id::TransportPlayPause,
                               Id::TransportPanic};
 constexpr std::array routineMenu{Id::RoutineModuleN,
                                  separator,
+                                 Id::RoutineTodayAdjust,
                                  Id::RoutineTodayReassign,
                                  separator,
                                  Id::RoutineTimerToggle,
@@ -368,7 +369,13 @@ QWidget *Shell::buildPlaybackRow()
         const bool toggle = id == Id::TransportLoop || id == Id::TransportCountIn || id == Id::TransportMetronome;
         button->setToolButtonStyle(toggle ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
         button->setIconSize(iconSize);
-        button->setAutoRaise(true);
+        // auto-raise buttons draw no panel at rest; the accent one must, so it is the exception
+        button->setAutoRaise(id != Id::TransportPlayPause);
+        if (id == Id::TransportPlayPause) { // the one accent control (routine-chalk.html: a wide amber ▶)
+            button->setProperty("accent", true); // CopyCoachStyle fills it with the accent colour
+            const int target = m_theme->spacing(theme::Spacing::TargetMin);
+            button->setFixedSize(target + (2 * control), target);
+        }
         layout->addWidget(button);
         if (id == Id::TransportStop) {
             layout->addSpacing(edge);

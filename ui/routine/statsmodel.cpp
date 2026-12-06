@@ -102,6 +102,11 @@ int StatsModel::todayMinutes() const
     return seconds / secondsPerMinute;
 }
 
+int StatsModel::minDaySeconds() const
+{
+    return m_settings->intValue(setting::Key::StatsMinDayMinutes) * secondsPerMinute;
+}
+
 int StatsModel::streakDays() const
 {
     return m_streak;

@@ -37,10 +37,6 @@ public:
     /// (user 2026-12-06; the weekday line moved to 오늘 할 것).
     [[nodiscard]] QString titleText() const;
 
-signals:
-    /// The "오늘 루틴대로" button: keys and mode back to today's plan (the shell runs the action).
-    void reassignRequested();
-
 private:
     struct Segment {
         std::vector<QToolButton *> buttons;
@@ -50,7 +46,6 @@ private:
     void refresh();
     void buildHeadGroup();
     void syncHead();
-    [[nodiscard]] bool followsPlan() const;
     void buildModeGroup();
     void buildStepGroup();
     void buildRootSegment(QVBoxLayout *into);
@@ -79,12 +74,11 @@ private:
     Settings *m_settings;
     RoutineSession *m_session;
     QVBoxLayout *m_layout;
-    QWidget *m_headHost; // the title line and the plan-back button
+    QWidget *m_headHost; // the title line
     QWidget *m_modeHost; // rebuilt with the module: its modes (hidden with fewer than two)
     QWidget *m_stepsHost; // rebuilt with the mode: root display + the mode's options + drop 2
     QWidget *m_playHost; // Arp / Chord
     QLabel *m_title = nullptr;
-    QToolButton *m_reassign = nullptr;
     QToolButton *m_modeHelp = nullptr; // the 모드 group's "?": its text follows the mode
     std::string m_builtModule; // what the groups were built for: until these change a sync is enough
     std::string m_builtMode;

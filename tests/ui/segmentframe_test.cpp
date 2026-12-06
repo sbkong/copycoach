@@ -9,6 +9,7 @@
 #include <QTest>
 #include <QToolButton>
 #include <filesystem>
+#include <vector>
 
 using namespace cc;
 using namespace cc::ui;
@@ -22,6 +23,28 @@ QRectF pillOf(const QToolButton *button)
 }
 
 } // namespace
+
+TEST_CASE("segment frame: with a maximum of two checks the oldest gives way and the order is kept")
+{
+    Theme theme;
+    REQUIRE(theme.load(std::filesystem::path(CC_DATA_DIR) / "ui" / "theme-dark.json"));
+    SegmentFrame frame(theme);
+    frame.setMaxChecked(2);
+    QToolButton *a = frame.addButton(QStringLiteral("A"), QStringLiteral("A"));
+    QToolButton *b = frame.addButton(QStringLiteral("B"), QStringLiteral("B"));
+    QToolButton *c = frame.addButton(QStringLiteral("C"), QStringLiteral("C"));
+    frame.show();
+    QTest::qWait(20);
+    a->setChecked(true);
+    b->setChecked(true);
+    REQUIRE(frame.checkedButtons() == std::vector<QToolButton *>{a, b});
+    c->setChecked(true);
+    REQUIRE_FALSE(a->isChecked());
+    REQUIRE(frame.checkedButtons() == std::vector<QToolButton *>{b, c});
+    b->setChecked(false);
+    REQUIRE(frame.checkedButtons() == std::vector<QToolButton *>{c});
+    REQUIRE_FALSE(frame.highlightRect().isValid()); // no sliding pill in this mode
+}
 
 TEST_CASE("segment frame: the selection pill sits under the checked button and slides to the next one")
 {

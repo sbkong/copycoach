@@ -18,11 +18,23 @@
 namespace cc::ui
 {
 
+/// What 오늘 조정 sets at once (user 2026-12-06): today's keys, module 01's scale mode per key (paired by
+/// position), the mode per module and the options per mode. Only today: another day starts on the plan.
+struct TodayAdjustment { // NOLINT(bugprone-exception-escape) plain aggregate
+    std::vector<theory::PitchClass> keys;
+    std::map<theory::PitchClass, std::string> scaleModeByKey;
+    std::map<std::string, std::string> moduleModes; // module id -> mode id
+    std::map<std::string, std::map<std::string, std::string>> modeOptions; // mode id -> option -> value
+};
+
 class RoutineSession : public QObject
 {
     Q_OBJECT
 public:
     static constexpr int maxSlots = 8;
+
+    /// Today as the state writes it ("2026-12-06").
+    [[nodiscard]] static std::string localDay();
 
     RoutineSession(routine::RoutineDefinition definition, routine::RoutineState state, QObject *parent = nullptr);
 
@@ -49,6 +61,10 @@ public:
     void setOption(const std::string &name, const std::string &value);
     void setCurrentKey(theory::PitchClass key);
     void setKeys(const std::vector<theory::PitchClass> &keys);
+    /// Today's weekday plan onto the session: its two keys, and on a non-review day module 01's scale mode;
+    /// any per-key pairing is dropped. Marks the state as today's.
+    void applyTodayPlan();
+    void applyAdjustment(const TodayAdjustment &adjustment);
     void setTempo(double bpm);
     void setPlaybackStyle(routine::PlaybackStyle style);
     /// Mirrors view.fretboard-root: hidden dots are not played either. Emits slotsChanged so the score is rebuilt.
@@ -69,6 +85,8 @@ private:
     void rebuild();
     void applyModeDefaults();
     void restoreOptions(); // the current mode's remembered options, or none
+    void setScaleMode(const std::string &value); // module 01's "mode", remembered and live
+    void applyKeyScaleMode(); // the current key's paired scale mode, when there is one
     [[nodiscard]] routine::Voicing playedVoicing(const Slot &slot) const;
     [[nodiscard]] std::vector<std::size_t> measureCounts() const;
 

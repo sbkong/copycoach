@@ -247,6 +247,8 @@ TEST_CASE("shell: a dock folds to a thin rail whose button unfolds it, and the v
     Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
     shell.show();
     QTest::qWait(50);
+    f.actions.action(action::Id::WorkspaceCopy)->trigger(); // the routine's docks carry no caption (N 칠판)
+    QTest::qWait(20);
 
     QDockWidget *inspector = nullptr;
     for (QDockWidget *dock : shell.findChildren<QDockWidget *>()) {
@@ -468,19 +470,22 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     const theory::WeekdayPlan &plan = f.session.definition().weekdayPlan[static_cast<std::size_t>(qtDay % 7)];
     f.actions.action(action::Id::RoutineTodayReassign)->trigger();
     QTest::qWait(20);
-    QToolButton *back = nullptr;
-    for (QToolButton *b : shell.findChildren<QToolButton *>()) {
-        back = b->accessibleName() == QStringLiteral("오늘 루틴대로 되돌리기") ? b : back;
-    }
-    REQUIRE(back != nullptr);
-    REQUIRE(back->isHidden());
+    REQUIRE(f.session.state().keys.size() == 2);
+    REQUIRE(f.session.state().day == RoutineSession::localDay());
+    // the plan-back button left the inspector with 오늘 조정 (user 2026-12-06); the action still does it
     f.session.setKeys({static_cast<theory::PitchClass>((plan.keys[0] + 1) % 12)});
     QTest::qWait(20);
-    REQUIRE(back->isVisible());
-    back->click();
+    REQUIRE(f.session.state().keys.size() == 1);
+    f.actions.action(action::Id::RoutineTodayReassign)->trigger();
     QTest::qWait(20);
-    REQUIRE(back->isHidden());
     REQUIRE(f.session.state().keys.size() == 2);
+    // the [조정] button in 오늘 할 것 carries routine.today.adjust
+    QToolButton *adjust = nullptr;
+    for (QToolButton *b : shell.findChildren<QToolButton *>()) {
+        adjust = b->accessibleName() == QStringLiteral("오늘 조정") ? b : adjust;
+    }
+    REQUIRE(adjust != nullptr);
+    REQUIRE(adjust->defaultAction() == f.actions.action(action::Id::RoutineTodayAdjust));
     auto *inspector = shell.findChild<InspectorPanel *>();
     REQUIRE(inspector != nullptr);
     REQUIRE(inspector->titleText()

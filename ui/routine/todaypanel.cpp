@@ -20,8 +20,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMenu>
+#include <QPainter>
 #include <QPlainTextEdit>
-#include <QSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -34,7 +35,8 @@ namespace
 {
 
 constexpr int secondsPerMinute = 60;
-constexpr int maxTimerMinutes = 120; // the same range as 환경설정 › 연습
+constexpr std::array minuteChoices{5, 10, 15, 20, 30, 45, 60}; // the menu; 환경설정 › 연습 takes any 1..120
+constexpr qreal underlinePenWidth = 1.5;
 constexpr int saveDelayMs = 600; // like the copy inspector's memo: one write per pause in typing
 constexpr int memoLines = 3;
 constexpr int daysInWeek = 7;
@@ -101,6 +103,48 @@ QString dayMark(int seconds, int minSeconds)
 
 } // namespace
 
+MinutesButton::MinutesButton(const Theme &theme, QWidget *parent)
+    : QToolButton(parent)
+    , m_theme(&theme)
+{
+    setAutoRaise(true);
+    setPopupMode(QToolButton::InstantPopup);
+    setFont(theme.font(theme::TypeStyle::Body, true));
+    setToolTip(tr("타이머 길이(분)"));
+    auto *menu = new QMenu(this);
+    for (const int choice : minuteChoices) {
+        menu->addAction(tr("%1분").arg(choice))->setData(choice);
+    }
+    setMenu(menu);
+}
+
+void MinutesButton::setMinutes(int minutes)
+{
+    m_minutes = minutes;
+    setText(tr("%1분").arg(minutes));
+}
+
+int MinutesButton::minutes() const
+{
+    return m_minutes;
+}
+
+/// The text as the style draws it (no menu arrow: the underline says "click me"), then the dashed line.
+void MinutesButton::paintEvent(QPaintEvent * /*event*/)
+{
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setFont(font());
+    painter.setPen(palette().color(QPalette::ButtonText));
+    const QRect box = rect();
+    painter.drawText(box, Qt::AlignCenter, text());
+    const int width = QFontMetrics(font()).horizontalAdvance(text());
+    const qreal x = box.center().x() - (width / 2.0);
+    const qreal y = box.bottom() - m_theme->spacing(theme::Spacing::Unit) + 0.5;
+    painter.setPen(QPen(m_theme->color(theme::Token::MarkerColor), underlinePenWidth, Qt::DashLine));
+    painter.drawLine(QPointF(x, y), QPointF(x + width, y));
+}
+
 TodayPanel::TodayPanel(const Theme &theme, const TodaySources &sources, QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)
@@ -113,7 +157,7 @@ TodayPanel::TodayPanel(const Theme &theme, const TodaySources &sources, QWidget 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); // the groups carry the gutter; the rule runs edge to edge
     layout->setSpacing(0);
-    buildList(layout);
+    buildList(layout, sources.adjust);
     QVBoxLayout *journal = group(layout, theme, this, false);
     buildJournal(journal, sources.statsFull);
     buildWeekRow(journal);
@@ -158,11 +202,22 @@ void TodayPanel::buildWeekRow(QVBoxLayout *into)
     into->addLayout(week);
 }
 
-/// 오늘 할 것: the three module rows.
-void TodayPanel::buildList(QVBoxLayout *into)
+/// 오늘 할 것 ... [조정]: the three module rows under the title with its dialog button (user 2026-12-06).
+void TodayPanel::buildList(QVBoxLayout *into, QAction *adjust)
 {
     QVBoxLayout *list = group(into, *m_theme, this, true);
-    list->addWidget(groupLabel(tr("오늘 할 것"), *m_theme, this));
+    auto *title = new QHBoxLayout();
+    title->addWidget(groupLabel(tr("오늘 할 것"), *m_theme, this));
+    title->addStretch();
+    if (adjust != nullptr) {
+        auto *button = new QToolButton(this);
+        button->setDefaultAction(adjust);
+        button->setText(tr("조정"));
+        button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        button->setAccessibleName(tr("오늘 조정"));
+        title->addWidget(button);
+    }
+    list->addLayout(title);
     for (int module = 0; module < moduleCount; ++module) {
         m_rows[static_cast<std::size_t>(module)] = buildRow(list, module);
     }
@@ -191,7 +246,7 @@ TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
     row.elapsed->setAccessibleName(tr("진행 %1").arg(id));
     line->addWidget(row.elapsed, 0, Qt::AlignTop);
     line->addSpacing(-m_theme->spacing(theme::Spacing::Unit)); // "03:20 / 10분" reads as one
-    buildMinutesBox(row, id);
+    buildMinutesButton(row, module, id);
     line->addWidget(row.minutes, 0, Qt::AlignTop);
     into->addLayout(line);
     return row;
@@ -222,19 +277,13 @@ void TodayPanel::buildNameColumn(Row &row, QHBoxLayout *line, const QString &id,
     line->addLayout(column, 1);
 }
 
-/// "10분": typed or scrolled, no arrow buttons (the dock is narrow); the same value as 환경설정 › 연습.
-void TodayPanel::buildMinutesBox(Row &row, const QString &id)
+/// "10분" with its menu; the same value as 환경설정 › 연습.
+void TodayPanel::buildMinutesButton(Row &row, int module, const QString &id)
 {
-    row.minutes = new QSpinBox(this);
-    row.minutes->setRange(1, maxTimerMinutes);
-    row.minutes->setSuffix(tr("분"));
-    row.minutes->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    row.minutes->setFixedWidth(QFontMetrics(row.minutes->font()).horizontalAdvance(QStringLiteral("120분"))
-                               + (2 * m_theme->spacing(theme::Spacing::Control)));
+    row.minutes = new MinutesButton(*m_theme, this);
     row.minutes->setAccessibleName(tr("분 %1").arg(id));
-    row.minutes->setToolTip(tr("타이머 길이(분)"));
-    connect(row.minutes, &QSpinBox::valueChanged, this, [this](int) {
-        writeMinutes();
+    connect(row.minutes->menu(), &QMenu::triggered, this, [this, module](const QAction *action) {
+        writeMinutes(module, action->data().toInt());
     });
 }
 
@@ -301,7 +350,7 @@ QCheckBox *TodayPanel::includeBox(int module) const
     return m_rows[static_cast<std::size_t>(module)].include;
 }
 
-QSpinBox *TodayPanel::minutesBox(int module) const
+MinutesButton *TodayPanel::minutesButton(int module) const
 {
     return m_rows[static_cast<std::size_t>(module)].minutes;
 }
@@ -361,8 +410,7 @@ void TodayPanel::syncRow(int module)
     const bool included = !enabled.is_array() || enabled.size() <= at || enabled[at].get<bool>();
     const QSignalBlocker blockCheck(row.include);
     row.include->setChecked(included);
-    const QSignalBlocker blockMinutes(row.minutes);
-    row.minutes->setValue(m_timer->lengthSeconds(module) / secondsPerMinute);
+    row.minutes->setMinutes(m_timer->lengthSeconds(module) / secondsPerMinute);
     const bool current = RoutineTimerController::moduleIndexOf(m_session->state().moduleId) == module;
     const auto &modules = m_session->definition().modules;
     const QString name = at < modules.size() ? QString::fromStdString(modules[at].name) : QString();
@@ -438,13 +486,13 @@ void TodayPanel::writeEnabled()
     m_settings->setValue(setting::Key::PracticeModuleEnabled, enabled);
 }
 
-void TodayPanel::writeMinutes()
+void TodayPanel::writeMinutes(int module, int minutes)
 {
-    nlohmann::json minutes = nlohmann::json::array();
-    for (const Row &row : m_rows) {
-        minutes.push_back(row.minutes->value());
+    nlohmann::json values = nlohmann::json::array();
+    for (int each = 0; each < moduleCount; ++each) {
+        values.push_back(each == module ? minutes : m_rows[static_cast<std::size_t>(each)].minutes->minutes());
     }
-    m_settings->setValue(setting::Key::PracticeTimerMinutes, minutes);
+    m_settings->setValue(setting::Key::PracticeTimerMinutes, values);
 }
 
 void TodayPanel::loadJournal()

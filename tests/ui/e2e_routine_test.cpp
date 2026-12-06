@@ -197,7 +197,8 @@ void requireOpenChain(const std::vector<Slot> &chain, bool reversed)
     }
 }
 
-/// Step 1: module 02 has eight slots, the stats dock sits under the 오늘 할 것 dock and is empty.
+/// Step 1: module 02 has eight slots; the stats dock starts hidden (연습 기록 is the journal's link, 2026-12-06),
+/// 보기 › 기록 shows it empty.
 void step1Module02(Fixture &f, Shell &shell)
 {
     f.session.setModule("02");
@@ -206,10 +207,9 @@ void step1Module02(Fixture &f, Shell &shell)
     REQUIRE(f.session.slotList().size() == 8);
     QDockWidget *dock = dockOf(shell, panel::Id::DockStats);
     REQUIRE(dock != nullptr);
+    REQUIRE(dock->isHidden());
+    f.actions.action(action::Id::ViewDockStats)->trigger();
     REQUIRE_FALSE(dock->isHidden());
-    QDockWidget *todayDock = dockOf(shell, panel::Id::DockToday);
-    REQUIRE(todayDock != nullptr);
-    REQUIRE(shell.tabifiedDockWidgets(todayDock).contains(dock)); // stats.md section 3: a tab under 오늘 할 것
     auto *panel = shell.findChild<StatsPanel *>();
     REQUIRE(panel != nullptr);
     REQUIRE(panel->isEmptyStateShown());

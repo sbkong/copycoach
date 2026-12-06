@@ -26,6 +26,12 @@ struct RoutineState { // NOLINT(bugprone-exception-escape) plain aggregate; stri
     std::map<std::string, std::map<std::string, std::string>> modeOptions;
     std::vector<theory::PitchClass> keys; // practise keys (multi-select), at least one
     theory::PitchClass currentKey = 0;
+    // 오늘 조정 (user 2026-12-06): the local day ("2026-12-06") this state was adjusted or planned for; on
+    // another day the app puts the weekday plan back. The mode last chosen per module, and module 01's scale
+    // mode per key (the first key pairs with the first mode), empty = one mode for every key.
+    std::string day;
+    std::map<std::string, std::string> moduleModes;
+    std::map<theory::PitchClass, std::string> scaleModeByKey;
     double tempoBpm = 60.0;
     model::TimeSignature timeSig{4, 4};
     std::string metronomeSound = "click";

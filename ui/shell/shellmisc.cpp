@@ -11,6 +11,7 @@
 #include "ui/copy/projectsession.h"
 #include "ui/prefs/inlinemessage.h"
 #include "ui/prefs/preferencesdialog.h"
+#include "ui/routine/adjustdialog.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/statsfullview.h"
 #include "ui/routine/statsmodel.h"
@@ -80,6 +81,7 @@ void Shell::wireMiscActions()
     connect(m_actions->action(Id::FileExportStats), &QAction::triggered, this, &Shell::exportStats);
     connect(m_actions->action(Id::FileExportScore), &QAction::triggered, this, &Shell::exportScore);
     connect(m_actions->action(Id::RoutineTodayReassign), &QAction::triggered, this, &Shell::reassignToday);
+    connect(m_actions->action(Id::RoutineTodayAdjust), &QAction::triggered, this, &Shell::showAdjustDialog);
 }
 
 void Shell::selectAllMeasures()
@@ -181,6 +183,13 @@ void Shell::exportScoreTo(const std::filesystem::path &path)
 /// user changed keys or mode by hand. A review day only resets the keys.
 /// The loss dialog (one of the three allowed): how much goes, no undo; then the store empties and the models
 /// read again.
+/// routine.today.adjust: the 오늘 조정 dialog (user 2026-12-06; the fourth dialog kind, by the user's request).
+void Shell::showAdjustDialog()
+{
+    AdjustDialog dialog(*m_theme, *m_settings, *m_session, *m_timer, this);
+    dialog.exec();
+}
+
 void Shell::showStatsFull()
 {
     if (m_statsDialog == nullptr) {
@@ -229,13 +238,8 @@ void Shell::clearRecords()
 
 void Shell::reassignToday()
 {
-    const int qtDay = QDate::currentDate().dayOfWeek(); // 1 = Monday .. 7 = Sunday
-    const auto weekday = static_cast<theory::Weekday>(qtDay % 7);
-    const theory::WeekdayPlan &plan = m_session->definition().weekdayPlan[static_cast<std::size_t>(weekday)];
-    m_session->setKeys({plan.keys[0], plan.keys[1]});
-    if (!plan.review && m_session->module() != nullptr && m_session->module()->id == "01") {
-        m_session->setOption("mode", std::to_string(plan.mode));
-    }
+    m_session->applyTodayPlan();
+    const theory::WeekdayPlan &plan = m_session->todayPlan();
     const QString keys =
         fromView(theory::flatName(plan.keys[0])) + QStringLiteral(" · ") + fromView(theory::flatName(plan.keys[1]));
     showStatus(plan.review ? tr("오늘은 복습: 키 %1 (선법은 그대로)").arg(keys)

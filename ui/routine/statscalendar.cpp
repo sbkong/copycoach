@@ -23,18 +23,13 @@ constexpr int secondsPerMinute = 60;
 constexpr int cellHeight = 72;
 constexpr int cellGap = 4;
 constexpr qreal cellRadius = 4.0;
-constexpr int levels = 4; // tint steps, as the coverage heatmap
+constexpr qreal cellPenWidth = 1.5;
+constexpr qreal todayPenWidth = 2.0;
 constexpr int chartHeight = 150;
 constexpr int axisHeight = 20; // the day labels under the bars
 constexpr int barGap = 6;
 
 /// Alpha of the accent tint for step 1..4; step 0 is the plain cell.
-int alphaForLevel(int level)
-{
-    constexpr int perStep = 48;
-    return std::clamp(level, 0, levels) * perStep;
-}
-
 stats::LocalDay localDay(QDate date)
 {
     return std::chrono::local_days{std::chrono::year_month_day{std::chrono::year{date.year()},
@@ -109,17 +104,13 @@ QRectF CalendarView::cellRect(int row, int column) const
 }
 
 /// ceil(4 x minutes / the month's busiest day) as the heatmap does; 0 for an empty day.
-int CalendarView::level(QDate day) const
+QString CalendarView::markOn(QDate day) const
 {
     const int seconds = m_model->secondsOn(localDay(day));
-    if (seconds <= 0) {
-        return 0;
+    if (seconds >= m_model->minDaySeconds()) {
+        return QStringLiteral("✓");
     }
-    int busiest = 0;
-    for (int d = 0; d < m_first.daysInMonth(); ++d) {
-        busiest = std::max(busiest, m_model->secondsOn(localDay(m_first.addDays(d))));
-    }
-    return std::clamp(((levels * seconds) + busiest - 1) / busiest, 1, levels);
+    return seconds > 0 ? QStringLiteral("◐") : QString();
 }
 
 void CalendarView::paintEvent(QPaintEvent * /*event*/)
@@ -146,31 +137,23 @@ void CalendarView::paintHeader(QPainter &painter) const
     }
 }
 
-/// Day number top-left, the minutes bottom-left when there are any, the accent tint by level, and today's
-/// cell outlined in accent.
+/// A line-drawn cell: the day number top-left, the marker ✓ / ◐ bottom-right, today in a heavier frame.
 void CalendarView::paintCell(QPainter &painter, QDate day, const QRectF &box) const
 {
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(m_theme->color(Token::BackgroundLayer2Color));
-    painter.drawRoundedRect(box, cellRadius, cellRadius);
-    if (const int step = level(day); step > 0) {
-        QColor tint = m_theme->color(Token::AccentColorDefault);
-        tint.setAlpha(alphaForLevel(step));
-        painter.setBrush(tint);
-        painter.drawRoundedRect(box, cellRadius, cellRadius);
-    }
-    if (day == QDate::currentDate()) {
-        painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(m_theme->color(Token::AccentColorDefault), 2.0));
-        painter.drawRoundedRect(box.adjusted(1, 1, -1, -1), cellRadius, cellRadius);
-    }
+    const bool today = day == QDate::currentDate();
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(m_theme->color(today ? Token::ContentColorDefault : Token::BorderColorDefault),
+                        today ? todayPenWidth : cellPenWidth));
+    painter.drawRoundedRect(box.adjusted(1, 1, -1, -1), cellRadius, cellRadius);
     const QRectF inner = box.adjusted(cellGap * 2, cellGap, -cellGap * 2, -cellGap);
-    painter.setPen(m_theme->color(Token::ContentColorDefault));
+    painter.setPen(m_theme->color(today ? Token::ContentColorDefault : Token::ContentColorSecondary));
     painter.setFont(m_theme->font(theme::TypeStyle::Caption, true));
     painter.drawText(inner, Qt::AlignLeft | Qt::AlignTop, QString::number(day.day()));
-    if (const int minutes = minutesOn(day); minutes > 0) {
-        painter.setFont(m_theme->font(theme::TypeStyle::BodyStrong, true));
-        painter.drawText(inner, Qt::AlignLeft | Qt::AlignBottom, tr("%1분").arg(minutes));
+    const QString mark = markOn(day);
+    if (!mark.isEmpty()) {
+        painter.setPen(m_theme->color(Token::MarkerColor));
+        painter.setFont(m_theme->font(theme::TypeStyle::BodyLargeStrong));
+        painter.drawText(inner, Qt::AlignRight | Qt::AlignBottom, mark);
     }
 }
 
@@ -205,9 +188,6 @@ void DaysChartView::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(m_theme->color(Token::BackgroundLayer2Color));
-    painter.drawRect(rect());
     const QFont caption = m_theme->font(theme::TypeStyle::Caption, true);
     const int labelHeight = QFontMetrics(caption).height();
     const qreal top = labelHeight + barGap;
@@ -220,7 +200,7 @@ void DaysChartView::paintEvent(QPaintEvent * /*event*/)
         const qreal minutes = m_model->secondsOn(localDay(day)) / static_cast<qreal>(secondsPerMinute);
         const qreal barHeight = (baseline - top) * minutes / scale;
         painter.setPen(Qt::NoPen);
-        painter.setBrush(m_theme->color(Token::AccentColorDefault));
+        painter.setBrush(m_theme->color(day == today ? Token::AccentColorDefault : Token::MarkerColor));
         painter.drawRect(QRectF((d * slot) + (barGap / 2.0), baseline - barHeight, slot - barGap, barHeight));
         QFont dayFont = caption;
         dayFont.setBold(day == today);
@@ -228,7 +208,7 @@ void DaysChartView::paintEvent(QPaintEvent * /*event*/)
         painter.setPen(m_theme->color(day == today ? Token::ContentColorDefault : Token::ContentColorSecondary));
         painter.drawText(QRectF(d * slot, baseline, slot, axisHeight), Qt::AlignCenter, QString::number(day.day()));
     }
-    painter.setPen(m_theme->color(Token::BorderColorDefault));
+    painter.setPen(QPen(m_theme->color(Token::BorderColorEmphasis), todayPenWidth));
     painter.drawLine(QPointF(0, baseline), QPointF(width(), baseline));
     painter.setFont(caption);
     painter.setPen(m_theme->color(Token::ContentColorSecondary));

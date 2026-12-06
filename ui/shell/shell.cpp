@@ -209,9 +209,6 @@ void Shell::buildWorkspaces()
     // dock on the left, 오늘 할 것 and the journal the dock on the right (design review 10, N 칠판 2026-12-06).
     Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildRoutineCentral(), {}};
     auto *inspector = new InspectorPanel(*m_theme, *m_settings, *m_session, this);
-    connect(inspector, &InspectorPanel::reassignRequested, this, [this] {
-        m_actions->action(action::Id::RoutineTodayReassign)->trigger();
-    });
     routine.panels[panel::Id::DockInspector] = scrollable(inspector, this); // the dock stacks both
     m_today = new TodayPanel(*m_theme,
                              TodaySources{m_settings,
@@ -219,7 +216,8 @@ void Shell::buildWorkspaces()
                                           m_timer,
                                           m_statsModel,
                                           m_paths->userDir,
-                                          m_actions->action(action::Id::ViewStatsFull)},
+                                          m_actions->action(action::Id::ViewStatsFull),
+                                          m_actions->action(action::Id::RoutineTodayAdjust)},
                              this);
     connect(m_today, &TodayPanel::journalError, this, &Shell::showStatus);
     routine.panels[panel::Id::DockToday] = scrollable(m_today, this);
@@ -365,7 +363,8 @@ void Shell::addDock(panel::Id id, QStackedWidget *stack)
 }
 
 /// Every dock the workspace owns to its default edge, the fold chevrons pointing at that edge, and the stats
-/// dock as a tab under 오늘 할 것 (routine) or the inspector (copy) — stats.md section 3.
+/// dock as a tab under the inspector in the copy workspace (stats.md section 3). In the routine it starts
+/// hidden (보기 › 기록 shows it): the chalkboard keeps 연습 기록 behind the journal's link (user 2026-12-06).
 void Shell::placeDocks(workspace::Id id)
 {
     const Workspace &ws = workspace(id);
@@ -380,9 +379,14 @@ void Shell::placeDocks(workspace::Id id)
             frame->setCollapsible(area, m_icons->icon(fold), m_icons->icon(unfold));
         }
     }
-    const auto host = m_docks.find(id == workspace::Id::Routine ? panel::Id::DockToday : panel::Id::DockInspector);
+    const auto host = m_docks.find(panel::Id::DockInspector);
     const auto stats = m_docks.find(panel::Id::DockStats);
-    if (host != m_docks.end() && stats != m_docks.end()) {
+    if (host == m_docks.end() || stats == m_docks.end()) {
+        return;
+    }
+    if (id == workspace::Id::Routine) {
+        stats->second->hide();
+    } else {
         tabifyDockWidget(host->second, stats->second);
         host->second->raise();
     }
@@ -442,6 +446,9 @@ void Shell::showWorkspaceDocks(const Workspace &ws)
             stack->setCurrentWidget(it->second);
         }
         m_docks[panelId]->setVisible(owned);
+        if (auto *frame = qobject_cast<PanelFrame *>(m_docks[panelId]->widget())) {
+            frame->setHeaderVisible(ws.id != workspace::Id::Routine); // the chalkboard has no dock captions
+        }
     }
     if (!restoreLayout(ws.id)) {
         placeDocks(ws.id); // the workspace's own arrangement, not the one the last workspace left behind

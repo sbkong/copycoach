@@ -58,6 +58,8 @@ public:
     void setCollapsible(Qt::DockWidgetArea area, const QIcon &fold, const QIcon &unfold);
     void setCollapsed(bool collapsed);
     [[nodiscard]] bool isCollapsed() const;
+    /// The caption row and its rule; off in the routine workspace (N 칠판 has none, user 2026-12-06).
+    void setHeaderVisible(bool visible);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -72,6 +74,7 @@ private:
     QToolButton *m_expand;
     bool m_vertical = true; // left / right dock: the rail is a column
     bool m_collapsed = false;
+    bool m_headerVisible = true;
     QSize m_expandedMinimum;
 };
 

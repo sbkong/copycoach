@@ -82,6 +82,14 @@ void CopyCoachStyle::drawToolButtonPanel(const QStyleOption *option, QPainter *p
 {
     const bool on = (option->state & State_On) != 0;
     const bool enabled = (option->state & State_Enabled) != 0;
+    if (widget != nullptr && widget->property("accent").toBool()) { // the tray's ▶ (routine-chalk.html)
+        fillRounded(painter,
+                    innerRect(option->rect),
+                    controlRadius(),
+                    m_theme->color(Token::AccentColorDefault),
+                    QColor());
+        return;
+    }
     if (on) { // a selected choice is the selection colour, not the accent: the accent marks only the playhead
         if (widget != nullptr && qobject_cast<const SegmentFrame *>(widget->parentWidget()) != nullptr) {
             return; // the frame paints one sliding pill for its buttons (user 2026-12-03)

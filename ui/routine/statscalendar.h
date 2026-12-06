@@ -5,9 +5,10 @@
 #include <QDate>
 #include <QWidget>
 
-// The two painters of the full stats view (stats.md section 3 "기록 전체 보기", user 2026-11-29): a month
-// calendar whose cells carry the day's minutes, and a bar chart of the last 14 days. Both read colours only
-// through Theme and the numbers only through StatsModel.
+// The two painters of the full stats view (stats.md section 3 "기록 전체 보기", user 2026-11-29; chalkboard
+// look 2026-12-06, routine-chalk-3.html): a month calendar of line-drawn cells with a marker ✓ (a day that
+// counts) or ◐ (some practice), and a bar chart of the last 14 days in marker ink, today in accent. Both read
+// colours only through Theme and the numbers only through StatsModel.
 namespace cc::ui
 {
 
@@ -27,6 +28,8 @@ public:
     void setMonth(QDate dayInMonth);
     [[nodiscard]] QDate month() const;
     [[nodiscard]] int minutesOn(QDate day) const;
+    /// "✓" when the day counts (stats.min-day-minutes), "◐" with less, empty with nothing.
+    [[nodiscard]] QString markOn(QDate day) const;
     /// Days of the shown month with any practice, and their minutes together (the header's "N일 연습 · N분").
     [[nodiscard]] int practisedDays() const;
     [[nodiscard]] int monthMinutes() const;
@@ -38,7 +41,6 @@ protected:
 private:
     [[nodiscard]] int headerHeight() const;
     [[nodiscard]] QRectF cellRect(int row, int column) const;
-    [[nodiscard]] int level(QDate day) const;
     void paintHeader(QPainter &painter) const;
     void paintCell(QPainter &painter, QDate day, const QRectF &box) const;
 

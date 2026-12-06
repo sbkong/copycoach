@@ -4,6 +4,7 @@
 
 #include "core/routine/definition.h"
 #include "core/theory/pitch.h"
+#include "ui/routine/optionnames.h"
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/settingsegment.h"
@@ -52,62 +53,6 @@ QLabel *rowLabel(const QString &text, const Theme &theme, QWidget *parent)
     palette.setColor(QPalette::WindowText, theme.color(theme::Token::ContentColorSecondary));
     label->setPalette(palette);
     return label;
-}
-
-/// Option value labels: the data file keeps machine values; the inspector shows short Korean words (user
-/// 2026-11-27: the English ones ran past the dock's edge). The title row carries the long name.
-QString optionLabel(const std::string &name, const std::string &value)
-{
-    static const std::map<std::string, QString> labels{
-        {"circle5", QStringLiteral("5도권")},
-        {"scale", QStringLiteral("스케일")},
-        {"off", QStringLiteral("끔")},
-        {"on", QStringLiteral("켬")},
-        {"diatonic", QStringLiteral("다이어토닉")},
-        {"chromatic", QStringLiteral("크로매틱")},
-        {"auto", QStringLiteral("자동")},
-        {"root", QStringLiteral("기본")},
-        {"1st", QStringLiteral("1")},
-        {"2nd", QStringLiteral("2")},
-        {"up", QStringLiteral("상행")}, // words, not arrows (user 2026-12-04)
-        {"down", QStringLiteral("하행")},
-    };
-    static const std::map<std::string, QString> modeNames{
-        {"1", QStringLiteral("이오니안")},
-        {"2", QStringLiteral("도리안")},
-        {"3", QStringLiteral("프리지안")},
-        {"4", QStringLiteral("리디안")},
-        {"5", QStringLiteral("믹솔리디안")},
-        {"6", QStringLiteral("에올리안")},
-        {"7", QStringLiteral("로크리안")},
-    };
-    if (name == "mode" && modeNames.contains(value)) { // user 2026-11-28: words, not 1..7
-        return modeNames.at(value);
-    }
-    const auto it = labels.find(value);
-    if (it != labels.end()) {
-        return it->second;
-    }
-    if (name == "cycle") {
-        return QString::fromStdString(value).replace(QLatin1Char('-'), QStringLiteral("·"));
-    }
-    return QString::fromStdString(value); // mode 1..7, strings 123.., root_on 5A/6E
-}
-
-QString optionTitle(const std::string &name)
-{
-    static const std::map<std::string, QString> titles{
-        {"order", QStringLiteral("순서")},
-        {"upper", QStringLiteral("어퍼 스트럭처")},
-        {"root_on", QStringLiteral("루트 줄")},
-        {"mode", QStringLiteral("선법")},
-        {"strings", QStringLiteral("줄")},
-        {"inversion", QStringLiteral("전위")},
-        {"cycle", QStringLiteral("사이클")},
-        {"direction", QStringLiteral("방향")},
-    };
-    const auto it = titles.find(name);
-    return it == titles.end() ? QString::fromStdString(name) : it->second;
 }
 
 void clearRow(QLayout *row)
@@ -214,8 +159,8 @@ QString InspectorPanel::titleText() const
 }
 
 /// The title line "스케일 · C 도리안" (user 2026-12-06: the module, the key being played, its mode; the weekday
-/// and the day's two keys are in 오늘 할 것 and the key grid) and the plan-back button while the session strays
-/// from the plan (user 2026-11-28: "다시 배정" meant nothing while nothing differed).
+/// and the day's two keys are in 오늘 할 것 and the key grid). The plan-back button went with 오늘 조정, which
+/// has its own (user 2026-12-06 "버튼 빼").
 void InspectorPanel::buildHeadGroup()
 {
     auto *layout = qobject_cast<QVBoxLayout *>(m_headHost->layout());
@@ -225,15 +170,6 @@ void InspectorPanel::buildHeadGroup()
     m_title->setWordWrap(true);
     m_title->setAccessibleName(tr("지금 연습"));
     layout->addWidget(m_title);
-    m_reassign = new QToolButton(this);
-    m_reassign->setText(tr("오늘 루틴대로"));
-    m_reassign->setToolTip(tr("키와 선법을 오늘 루틴대로 되돌립니다"));
-    m_reassign->setAccessibleName(tr("오늘 루틴대로 되돌리기"));
-    connect(m_reassign, &QToolButton::clicked, this, &InspectorPanel::reassignRequested);
-    auto *back = new QHBoxLayout();
-    back->addWidget(m_reassign);
-    back->addStretch();
-    layout->addLayout(back);
     syncHead();
 }
 
@@ -253,26 +189,6 @@ void InspectorPanel::syncHead()
     m_title->setText(module == nullptr
                          ? QString()
                          : QStringLiteral("%1 · %2 %3").arg(QString::fromStdString(module->name), key, what));
-    m_reassign->setVisible(!followsPlan());
-}
-
-/// The same two keys (any order) and, on a non-review day in module 01, the plan's mode.
-bool InspectorPanel::followsPlan() const
-{
-    const theory::WeekdayPlan &plan = m_session->todayPlan();
-    std::vector<theory::PitchClass> keys = m_session->state().keys;
-    std::ranges::sort(keys);
-    std::vector<theory::PitchClass> planned{plan.keys[0], plan.keys[1]};
-    std::ranges::sort(planned);
-    if (keys != planned) {
-        return false;
-    }
-    const routine::ModuleDefinition *module = m_session->module();
-    if (plan.review || module == nullptr || module->id != "01") {
-        return true;
-    }
-    const auto it = m_session->state().options.find("mode");
-    return it != m_session->state().options.end() && it->second == std::to_string(plan.mode);
 }
 
 /// A click on a segment must not rebuild that segment, or its pill snaps instead of sliding (user 2026-12-03).

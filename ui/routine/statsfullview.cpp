@@ -7,10 +7,10 @@
 #include "core/theory/pitch.h"
 #include "ui/routine/statscalendar.h"
 #include "ui/routine/statsmodel.h"
+#include "ui/theme/divider.h"
 #include "ui/theme/theme.h"
 
 #include <QDateTime>
-#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
@@ -49,17 +49,14 @@ QLabel *sectionTitle(const QString &text, const Theme &theme, QWidget *parent)
     return label;
 }
 
-/// A rounded box in the second layer colour: the tiles and the list bodies.
-QFrame *box(const Theme &theme, QWidget *parent)
+QLabel *secondaryLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
-    auto *frame = new QFrame(parent);
-    frame->setAutoFillBackground(true);
-    QPalette palette = frame->palette();
-    palette.setColor(QPalette::Window, theme.color(Token::BackgroundLayer2Color));
-    frame->setPalette(palette);
-    const int edge = theme.spacing(theme::Spacing::ContentArea);
-    frame->setContentsMargins(edge, edge, edge, edge);
-    return frame;
+    auto *label = new QLabel(text, parent);
+    label->setFont(theme.font(theme::TypeStyle::Caption));
+    QPalette palette = label->palette();
+    palette.setColor(QPalette::WindowText, theme.color(Token::ContentColorSecondary));
+    label->setPalette(palette);
+    return label;
 }
 
 QDateTime localTime(stats::TimePoint at)
@@ -101,6 +98,9 @@ StatsFullView::StatsFullView(const Theme &theme,
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     m_layout->setContentsMargins(edge, edge, edge, edge);
     m_layout->setSpacing(theme.spacing(theme::Spacing::Control));
+    auto *heading = new QLabel(tr("연습 기록"), m_content);
+    heading->setFont(theme.font(theme::TypeStyle::Title));
+    m_layout->addWidget(heading);
     buildTiles();
     buildCalendar();
     buildLists();
@@ -126,22 +126,21 @@ QString StatsFullView::listText(const QString &title) const
     return it == m_lists.end() ? QString() : it->body->text();
 }
 
-/// 오늘 · 최근 7일 · 연속 연습 · 전체, one row of four equal boxes.
+/// 오늘 · 최근 7일 · 연속 연습 · 전체: four columns, the number large, a rule under each (no boxes).
 void StatsFullView::buildTiles()
 {
     auto *row = new QHBoxLayout();
-    row->setSpacing(m_theme->spacing(theme::Spacing::Control));
+    row->setSpacing(m_theme->spacing(theme::Spacing::ContentArea));
     for (const QString &caption : {tr("오늘"), tr("최근 7일"), tr("연속 연습"), tr("전체")}) {
-        QFrame *frame = box(*m_theme, m_content);
-        auto *column = new QVBoxLayout(frame);
-        auto *title = new QLabel(caption, frame);
-        title->setFont(m_theme->font(theme::TypeStyle::Caption));
-        column->addWidget(title);
-        auto *value = new QLabel(frame);
-        value->setFont(m_theme->font(theme::TypeStyle::BodyLargeStrong, true));
+        auto *column = new QVBoxLayout();
+        column->setSpacing(0);
+        column->addWidget(secondaryLabel(caption, *m_theme, m_content));
+        auto *value = new QLabel(m_content);
+        value->setFont(m_theme->monoFont(theme::TypeStyle::TitleLarge));
         value->setAccessibleName(caption);
         column->addWidget(value);
-        row->addWidget(frame, 1);
+        column->addWidget(makeDivider(*m_theme, m_content));
+        row->addLayout(column, 1);
         m_tiles.push_back(Tile{value});
     }
     m_layout->addLayout(row);
@@ -152,10 +151,12 @@ void StatsFullView::buildCalendar()
 {
     QVBoxLayout *layout = m_layout;
     layout->addWidget(sectionTitle(tr("연습 달력"), *m_theme, m_content));
+    layout->addWidget(makeDivider(*m_theme, m_content));
     m_calendar = new CalendarView(*m_theme, *m_model, m_content);
     layout->addLayout(buildMonthHeader());
     layout->addWidget(m_calendar);
     layout->addWidget(sectionTitle(tr("최근 14일 연습 시간"), *m_theme, m_content));
+    layout->addWidget(makeDivider(*m_theme, m_content));
     m_chart = new DaysChartView(*m_theme, *m_model, m_content);
     layout->addWidget(m_chart);
 }
@@ -206,12 +207,12 @@ void StatsFullView::buildLists()
         m_lists.push_back(ListSection{title, addList(title)});
     }
     QVBoxLayout *layout = m_layout;
-    auto *footer = new QHBoxLayout();
-    footer->addStretch();
+    auto *footer = new QHBoxLayout(); // the tray's eraser corner: the one destructive button, at the left
     m_clear = new QPushButton(tr("기록 모두 지우기"), m_content);
     m_clear->setAccessibleName(tr("기록 모두 지우기"));
     connect(m_clear, &QPushButton::clicked, this, &StatsFullView::clearRequested);
     footer->addWidget(m_clear);
+    footer->addStretch();
     layout->addLayout(footer);
     layout->addStretch();
 }
@@ -220,14 +221,13 @@ QLabel *StatsFullView::addList(const QString &title)
 {
     QVBoxLayout *layout = m_layout;
     layout->addWidget(sectionTitle(title, *m_theme, m_content));
-    QFrame *frame = box(*m_theme, m_content);
-    auto *column = new QVBoxLayout(frame);
-    auto *body = new QLabel(frame);
+    layout->addWidget(makeDivider(*m_theme, m_content));
+    auto *body = new QLabel(m_content);
     body->setWordWrap(true);
     body->setTextInteractionFlags(Qt::TextSelectableByMouse);
     body->setAccessibleName(title);
-    column->addWidget(body);
-    layout->addWidget(frame);
+    layout->addWidget(body);
+    layout->addSpacing(m_theme->spacing(theme::Spacing::ContentArea));
     return body;
 }
 
@@ -412,13 +412,6 @@ QString StatsFullView::modeName(const std::string &moduleId, const std::string &
 
 void StatsFullView::applyTheme()
 {
-    for (QFrame *frame : m_content->findChildren<QFrame *>()) {
-        if (frame->autoFillBackground()) {
-            QPalette palette = frame->palette();
-            palette.setColor(QPalette::Window, m_theme->color(Token::BackgroundLayer2Color));
-            frame->setPalette(palette);
-        }
-    }
     syncLists();
     m_calendar->update();
     m_chart->update();

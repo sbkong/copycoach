@@ -688,6 +688,14 @@
       "v1": true
     },
     {
+      "id": "routine.today.adjust",
+      "ctx": "routine",
+      "label": "오늘 조정",
+      "keys": [],
+      "source": "자체 (기본 키 없음, 메뉴·오늘 할 것 [조정]; 사용자 2026-12-06)",
+      "v1": true
+    },
+    {
       "id": "routine.today.reassign",
       "ctx": "routine",
       "label": "오늘 루틴 다시 배정",

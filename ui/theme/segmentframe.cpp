@@ -129,20 +129,56 @@ void SegmentFrame::setColumns(int columns)
     m_columns = columns;
 }
 
+void SegmentFrame::setMaxChecked(int count)
+{
+    m_maxChecked = count;
+}
+
+std::vector<QToolButton *> SegmentFrame::checkedButtons() const
+{
+    if (m_maxChecked > 0) {
+        return m_checkOrder;
+    }
+    std::vector<QToolButton *> checked;
+    for (QToolButton *button : m_buttons) {
+        if (button->isChecked()) {
+            checked.push_back(button);
+        }
+    }
+    return checked;
+}
+
+/// Multi-choice bookkeeping: remember the order, and past the limit uncheck the oldest.
+void SegmentFrame::noteChecked(QToolButton *button, bool on)
+{
+    std::erase(m_checkOrder, button);
+    if (on) {
+        m_checkOrder.push_back(button);
+        if (std::cmp_greater(m_checkOrder.size(), m_maxChecked)) {
+            m_checkOrder.front()->setChecked(false); // re-enters through toggled(false)
+        }
+    }
+    update();
+}
+
 QToolButton *SegmentFrame::addButton(const QString &text, const QString &accessible)
 {
     auto *button = new QToolButton(this);
     button->setText(text);
     button->setAccessibleName(accessible);
     button->setCheckable(true);
-    button->setAutoExclusive(true);
+    button->setAutoExclusive(m_maxChecked == 0);
     button->setAutoRaise(true);
     button->setFont(m_theme->font(theme::TypeStyle::Body, true));
-    button->installEventFilter(this);
+    if (m_maxChecked == 0) {
+        button->installEventFilter(this); // the oval drag is an exclusive-choice thing
+    }
     connect(button, &QToolButton::toggled, button, [this, button](bool on) {
         const bool strong = on || std::ranges::find(m_alwaysStrong, button) != m_alwaysStrong.end();
         button->setFont(m_theme->font(strong ? theme::TypeStyle::BodyStrong : theme::TypeStyle::Body, true));
-        if (on) {
+        if (m_maxChecked > 0) {
+            noteChecked(button, on);
+        } else if (on) {
             slideTo(button);
         }
     });
@@ -187,6 +223,9 @@ const std::vector<QToolButton *> &SegmentFrame::buttons() const
 
 QRectF SegmentFrame::highlightRect() const
 {
+    if (m_maxChecked > 0) {
+        return {}; // multi-choice: an oval per checked button, nothing slides
+    }
     if (m_dragPill.has_value()) {
         return *m_dragPill;
     }
@@ -323,19 +362,34 @@ void SegmentFrame::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(
+        QPen(m_theme->color(theme::Token::MarkerColor), ovalPenWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.setBrush(Qt::NoBrush);
+    if (m_maxChecked > 0) {
+        paintChecked(painter);
+        return;
+    }
     m_pill = highlightRect();
     if (!m_pill.isValid()) {
         return;
     }
     const qreal reach = ovalReach();
-    painter.setPen(
-        QPen(m_theme->color(theme::Token::MarkerColor), ovalPenWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter.setBrush(Qt::NoBrush);
     int seed = 0;
     for (std::size_t i = 0; i < m_buttons.size(); ++i) {
         seed = m_buttons[i]->isChecked() ? static_cast<int>(i) : seed;
     }
     painter.drawPath(chalkOval(m_pill.adjusted(-reach, halfPixel, reach, -halfPixel), seed));
+}
+
+void SegmentFrame::paintChecked(QPainter &painter) const
+{
+    const qreal reach = ovalReach();
+    for (std::size_t i = 0; i < m_buttons.size(); ++i) {
+        if (m_buttons[i]->isChecked()) {
+            painter.drawPath(
+                chalkOval(pillFor(m_buttons[i]).adjusted(-reach, halfPixel, reach, -halfPixel), static_cast<int>(i)));
+        }
+    }
 }
 
 } // namespace cc::ui

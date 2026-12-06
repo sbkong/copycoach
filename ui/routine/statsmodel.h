@@ -38,6 +38,7 @@ public:
     [[nodiscard]] int todaySeconds(int module) const;
     [[nodiscard]] int todayMinutes() const;
     [[nodiscard]] int streakDays() const;
+    [[nodiscard]] int minDaySeconds() const; // stats.min-day-minutes: a day counts (✓) from here
     [[nodiscard]] const stats::KeyCoverage &coverage() const;
     /// Seconds on one local day, 0 when none (the full view's calendar and chart, 2026-11-29).
     [[nodiscard]] int secondsOn(stats::LocalDay day) const;

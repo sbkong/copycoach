@@ -110,8 +110,8 @@ void PanelFrame::setCollapsed(bool collapsed)
         return;
     }
     m_collapsed = collapsed;
-    m_header->setVisible(!collapsed);
-    m_headerRule->setVisible(!collapsed);
+    m_header->setVisible(!collapsed && m_headerVisible);
+    m_headerRule->setVisible(!collapsed && m_headerVisible);
     m_content->setVisible(!collapsed);
     m_rail->setVisible(collapsed);
     if (collapsed) {
@@ -132,6 +132,13 @@ void PanelFrame::setCollapsed(bool collapsed)
 bool PanelFrame::isCollapsed() const
 {
     return m_collapsed;
+}
+
+void PanelFrame::setHeaderVisible(bool visible)
+{
+    m_headerVisible = visible;
+    m_header->setVisible(!m_collapsed && visible);
+    m_headerRule->setVisible(!m_collapsed && visible);
 }
 
 PanelHeader *PanelFrame::header() const

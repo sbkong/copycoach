@@ -152,6 +152,9 @@ int main(int argc, char *argv[])
     }
     keymap.apply(actions);
     cc::ui::RoutineSession session(loadDefinition(paths, messages), loadState(paths, settings, messages));
+    if (session.state().day != cc::ui::RoutineSession::localDay()) {
+        session.applyTodayPlan(); // 오늘 조정 holds for its day only (user 2026-12-06); a new day = the weekday plan
+    }
     cc::ui::AudioService audio(paths, settings);
     cc::ui::JobService jobs;
     cc::stats::NullStatsSink nullSink;

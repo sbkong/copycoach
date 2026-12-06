@@ -117,6 +117,10 @@ set(CC_UI_SOURCES
     routine/chordballoon.cpp
     routine/notelabel.h
     routine/notelabel.cpp
+    routine/optionnames.h
+    routine/optionnames.cpp
+    routine/adjustdialog.h
+    routine/adjustdialog.cpp
     routine/settingsegment.h
     routine/settingsegment.cpp
     routine/routinescore.h
