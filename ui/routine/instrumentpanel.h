@@ -8,16 +8,12 @@
 
 #include <QWidget>
 
-class QHBoxLayout;
-class QLabel;
-class QToolButton;
-class QVBoxLayout;
-
-// The instrument panel (ia.md section 1-2, user 2026-11-29 흐름 2): a head row with the current chord, the next
-// chord in its colour and the board's view switches (현재/전체 진행 · 라벨 · 색), one line of module help, the
-// fretboard, a rule, the keyboard helper strip. The module segment moved to the toolbar, the mode segment to
-// the inspector. Builds the fretboard scene from the session (current / selected slot, next-slot preview) and
-// the display settings (label, colour, root). Clicks on either instrument ask the shell to sound the note.
+// The instrument panel (ia.md section 1-2): the desk, the fretboard over the keyboard helper strip. Since
+// design review 10 (N 칠판, 2026-12-06) nothing else: the module head is the shell's row above it, the chord
+// names live on the score strip and its balloon, the board's view switches (현재/전체 진행 · 라벨 · 색) in the
+// inspector's 보기 group, and the module's help under its item in the 오늘 할 것 dock. Builds the fretboard scene
+// from the session (current / selected slot, next-slot preview) and the display settings (label, colour, root).
+// Clicks on either instrument ask the shell to sound the note.
 namespace cc::ui
 {
 
@@ -33,8 +29,6 @@ public:
 
     [[nodiscard]] FretboardView *fretboard() const;
     [[nodiscard]] KeyboardStrip *keyboard() const;
-    /// The head row's small print: roman numeral, root string, the upper four ("Imaj7 · 6번줄 · 윗 4음 Em7").
-    [[nodiscard]] QString chordDetail() const;
 
 signals:
     void noteClicked(int midi);
@@ -43,13 +37,6 @@ private:
     void connectSources();
     void refresh();
     void applySettings();
-    [[nodiscard]] QHBoxLayout *headRow(int edge);
-    void addChordLabels(QHBoxLayout *head);
-    void addViewSwitches(QHBoxLayout *head);
-    void buildBoardToggle(QHBoxLayout *head);
-    [[nodiscard]] QHBoxLayout *helpRow(int edge);
-    void refreshText();
-    void refreshHead(int shownSlot);
     [[nodiscard]] FretboardScene sceneFor(int shownSlot) const;
     void addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const;
     void addWholeProgression(FretboardScene &scene, int shownSlot) const;
@@ -67,13 +54,6 @@ private:
     RoutineSession *m_session;
     FretboardView *m_fretboard;
     KeyboardStrip *m_keyboard;
-    QLabel *m_chordName; // "Cmaj7" / "C 이오니안", Subtitle
-    QLabel *m_chordDetail; // "Imaj7 · 6번줄 · 윗 4음 Em7", secondary ink
-    QLabel *m_nextChord; // "다음 Fmaj7" in that chord's colour (user 2026-11-29: one grey ring was invisible)
-    QToolButton *m_boardCurrent = nullptr; // 현재 / 전체 진행 (view.fretboard-whole), user 2026-11-29
-    QToolButton *m_boardWhole = nullptr;
-    QLabel *m_help; // the module's first sentence; the "?" beside it shows the whole text
-    QToolButton *m_helpMore = nullptr;
 };
 
 } // namespace cc::ui

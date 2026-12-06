@@ -12,7 +12,6 @@
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/instrumentpanel.h"
-#include "ui/routine/modulebar.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
@@ -25,12 +24,10 @@
 #include "ui/shell/jobschip.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/icons.h"
-#include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
 #include <QActionGroup>
 #include <QApplication>
-#include <QComboBox>
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QHBoxLayout>
@@ -41,6 +38,7 @@
 #include <QToolBar>
 #include <QToolButton>
 
+#include <algorithm>
 #include <array>
 #include <span>
 
@@ -337,9 +335,9 @@ void Shell::buildToolbar()
     for (const auto &[id, text] : toolbarShortLabels) {
         m_actions->action(id)->setIconText(tr(text)); // toolbar shows the short form, menus keep the full label
     }
-    // The module segment takes the left end (user 2026-11-29, 흐름 2); the workspace switch is the 모드 menu.
-    m_moduleBar = new ModuleBar(*m_theme, *m_session, *m_timer, bar);
-    m_moduleBarAction = bar->addWidget(m_moduleBar);
+    // The workspace switch is the 모드 menu (user 2026-11-29); the routine's module choice is the 오늘 할 것 dock
+    // and this bar is hidden there (N 칠판 2026-12-06), so it serves the copy workspace.
+    m_toolbar = bar;
     const int edge = m_theme->spacing(theme::Spacing::ContentArea);
     const int unit = m_theme->spacing(theme::Spacing::Unit);
     bar->layout()->setContentsMargins(edge, unit, edge, unit); // the same gutter as the rows below
@@ -352,8 +350,8 @@ void Shell::buildToolbar()
     bar->addAction(m_actions->action(Id::AppCommandPalette));
 }
 
-/// Under the timeline (user 2026-11-28, mockup G): everything about playing the loop in one row, next to
-/// the chords it plays.
+/// The chalk tray under the score (user 2026-11-28 mockup G, then routine-chalk.html): transport, the timer
+/// chip, loop · count-in · metronome · record, tempo, reset. Arp / Chord and the key left for the inspector.
 QWidget *Shell::buildPlaybackRow()
 {
     auto *row = new QWidget(this);
@@ -366,94 +364,57 @@ QWidget *Shell::buildPlaybackRow()
     for (const Id id : toolbarTransport) {
         auto *button = new QToolButton(row);
         button->setDefaultAction(m_actions->action(id));
-        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        // the transport is icons (⏮ ▶ ■ ●), the three toggles keep their words (routine-chalk.html's tray)
+        const bool toggle = id == Id::TransportLoop || id == Id::TransportCountIn || id == Id::TransportMetronome;
+        button->setToolButtonStyle(toggle ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
         button->setIconSize(iconSize);
         button->setAutoRaise(true);
         layout->addWidget(button);
+        if (id == Id::TransportStop) {
+            layout->addSpacing(edge);
+            buildTimerControls(layout, row);
+            layout->addSpacing(edge);
+        }
     }
     layout->addSpacing(edge);
-    buildTempoAndKey(layout, row);
-    layout->addSpacing(edge);
-    buildPlaybackStyle(layout, row);
+    buildTempo(layout, row);
     layout->addStretch();
     return row;
 }
 
-/// Above the score strip (user 2026-11-29): the "악보" caption and the 음표/타브 switch at the right, where the
-/// board has its own switches.
-QWidget *Shell::buildScoreHead()
+/// "06:40" while the segment runs or waits, dimmed when paused or finished (components.md section 2.1); a
+/// click starts or pauses, the 재설정 button next to it goes back to the full segment. Both trigger the
+/// registry actions, so the menu and the shortcuts stay the single source.
+void Shell::buildTimerControls(QBoxLayout *into, QWidget *parent)
 {
-    auto *row = new QWidget(this);
-    auto *layout = new QHBoxLayout(row);
-    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
-    const int unit = m_theme->spacing(theme::Spacing::Unit);
-    layout->setContentsMargins(edge, unit, edge, unit);
-    layout->setSpacing(unit);
-    auto *caption = new QLabel(tr("악보"), row);
-    caption->setFont(m_theme->font(theme::TypeStyle::Body));
-    QPalette palette = caption->palette();
-    palette.setColor(QPalette::WindowText, m_theme->color(theme::Token::ContentColorSecondary));
-    caption->setPalette(palette);
-    layout->addWidget(caption);
-    layout->addStretch();
-    buildStaffToggle(layout, row);
-    return row;
+    m_timerButton = new QToolButton(parent);
+    m_timerButton->setFont(m_theme->monoFont(theme::TypeStyle::BodyLargeStrong));
+    m_timerButton->setAccessibleName(tr("타이머 시작/일시정지"));
+    connect(m_timerButton, &QToolButton::clicked, m_actions->action(Id::RoutineTimerToggle), &QAction::trigger);
+    into->addWidget(m_timerButton);
+    m_resetButton = new QToolButton(parent);
+    m_resetButton->setText(tr("재설정"));
+    m_resetButton->setToolTip(tr("타이머를 처음으로 되돌립니다"));
+    m_resetButton->setAccessibleName(tr("타이머 재설정"));
+    m_resetButton->setAutoRaise(true);
+    connect(m_resetButton, &QToolButton::clicked, m_actions->action(Id::RoutineTimerReset), &QAction::trigger);
+    into->addWidget(m_resetButton);
 }
 
-/// 음표 / 타브: the routine strip's staff (view.routine-staff), one exclusive pair like Arp / Chord.
-void Shell::buildStaffToggle(QBoxLayout *into, QWidget *parent)
+void Shell::syncTimerButton()
 {
-    auto *host = new SegmentFrame(*m_theme, parent);
-    m_staffNotation = host->addButton(tr("음표"), tr("악보 음표"));
-    m_staffTab = host->addButton(tr("타브"), tr("악보 타브"));
-    connect(m_staffNotation, &QToolButton::clicked, this, [this] {
-        m_settings->setValue(setting::Key::ViewRoutineStaff, QStringLiteral("notation"));
-    });
-    connect(m_staffTab, &QToolButton::clicked, this, [this] {
-        m_settings->setValue(setting::Key::ViewRoutineStaff, QStringLiteral("tab"));
-    });
-    connect(m_settings, &Settings::valueChanged, this, [this](setting::Key key) {
-        if (key == setting::Key::ViewRoutineStaff) {
-            syncStaffToggle();
-        }
-    });
-    syncStaffToggle();
-    into->addWidget(host);
+    const routine::TimerState state = m_timer->timer().state();
+    const bool running = state == routine::TimerState::Running;
+    m_timerButton->setText(m_timer->remainingText());
+    m_timerButton->setToolTip(running ? tr("타이머 일시정지") : tr("타이머 시작"));
+    const bool dimmed = state == routine::TimerState::Paused || state == routine::TimerState::Finished;
+    QPalette palette = m_timerButton->palette();
+    palette.setColor(QPalette::ButtonText,
+                     m_theme->color(dimmed ? theme::Token::ContentColorSecondary : theme::Token::ContentColorDefault));
+    m_timerButton->setPalette(palette);
 }
 
-void Shell::syncStaffToggle()
-{
-    const bool tab = m_settings->stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab");
-    m_staffNotation->setChecked(!tab);
-    m_staffTab->setChecked(tab);
-}
-
-/// Arp / Chord: one parent widget = one exclusive pair (was in front of the timeline dock until 2026-11-28).
-void Shell::buildPlaybackStyle(QBoxLayout *into, QWidget *parent)
-{
-    auto *host = new SegmentFrame(*m_theme, parent);
-    m_arp = host->addButton(tr("Arp"), tr("재생 방식 Arp"));
-    m_chord = host->addButton(tr("Chord"), tr("재생 방식 Chord"));
-    connect(m_arp, &QToolButton::clicked, this, [this] {
-        m_session->setPlaybackStyle(routine::PlaybackStyle::Arp);
-    });
-    connect(m_chord, &QToolButton::clicked, this, [this] {
-        m_session->setPlaybackStyle(routine::PlaybackStyle::Chord);
-    });
-    connect(m_session, &RoutineSession::playbackStyleChanged, this, [this](routine::PlaybackStyle) {
-        syncPlaybackStyle();
-    });
-    syncPlaybackStyle();
-    into->addWidget(host);
-}
-
-void Shell::syncPlaybackStyle()
-{
-    m_arp->setChecked(m_session->playbackStyle() == routine::PlaybackStyle::Arp);
-    m_chord->setChecked(m_session->playbackStyle() == routine::PlaybackStyle::Chord);
-}
-
-void Shell::buildTempoAndKey(QBoxLayout *into, QWidget *parent)
+void Shell::buildTempo(QBoxLayout *into, QWidget *parent)
 {
     m_tempo = new QSpinBox(parent);
     m_tempo->setRange(static_cast<int>(theory::tempoMinBpm), static_cast<int>(theory::tempoMaxBpm));
@@ -462,12 +423,6 @@ void Shell::buildTempoAndKey(QBoxLayout *into, QWidget *parent)
     m_tempo->setAccessibleName(tr("템포 BPM"));
     m_tempo->setValue(static_cast<int>(m_session->state().tempoBpm));
     into->addWidget(m_tempo);
-    m_key = new QComboBox(parent);
-    for (const int key : circleOfFourths) {
-        m_key->addItem(tr("키 %1").arg(fromView(theory::flatName(key))), key);
-    }
-    m_key->setAccessibleName(tr("현재 키"));
-    into->addWidget(m_key);
 }
 
 void Shell::buildStatusBar()
@@ -813,18 +768,14 @@ void Shell::wireTempo()
     });
 }
 
+/// 키 올림 / 내림 walk the circle of fourths like the inspector's grid (the key combo left the tray 2026-12-06).
 void Shell::wireKey()
 {
-    connect(m_key, &QComboBox::currentIndexChanged, this, [this](int index) {
-        m_session->setCurrentKey(m_key->itemData(index).toInt());
-    });
-    connect(m_session, &RoutineSession::slotsChanged, this, [this] {
-        const QSignalBlocker blocker(m_key);
-        m_key->setCurrentIndex(m_key->findData(m_session->state().currentKey));
-    });
-    m_key->setCurrentIndex(m_key->findData(m_session->state().currentKey));
     const auto keyStep = [this](int delta) {
-        m_key->setCurrentIndex(wrapIndex(m_key->currentIndex() + delta, m_key->count()));
+        const auto at = std::ranges::find(circleOfFourths, m_session->state().currentKey);
+        const int index = at == circleOfFourths.end() ? 0 : static_cast<int>(at - circleOfFourths.begin());
+        const int count = static_cast<int>(circleOfFourths.size());
+        m_session->setCurrentKey(circleOfFourths[static_cast<std::size_t>(wrapIndex(index + delta, count))]);
     };
     connect(m_actions->action(Id::RoutineKeyUp), &QAction::triggered, this, [keyStep] {
         keyStep(1);
@@ -910,6 +861,8 @@ void Shell::wireTimerActions()
 {
     connect(m_actions->action(Id::RoutineTimerToggle), &QAction::triggered, m_timer, &RoutineTimerController::toggle);
     connect(m_actions->action(Id::RoutineTimerReset), &QAction::triggered, m_timer, &RoutineTimerController::reset);
+    connect(m_timer, &RoutineTimerController::changed, this, &Shell::syncTimerButton);
+    syncTimerButton();
     connect(m_timer, &RoutineTimerController::segmentFinished, this, [this](int module) {
         showStatus(tr("%1 · %2분 완료").arg(m_timer->moduleLabel(module)).arg(m_timer->lengthSeconds(module) / 60));
         if (!isActiveWindow()) {

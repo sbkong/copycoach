@@ -24,6 +24,7 @@ namespace
 
 constexpr int borderPx = 1;
 constexpr qreal halfPixel = 0.5;
+constexpr qreal ovalPenWidth = 2.0; // the chalk stroke (routine-chalk.html: 2 px)
 
 /// Windows "Fast Out, Slow In" decelerate curve, cubic-bezier(0, 0, 0, 1) (guidelines.md 1.7).
 QEasingCurve decelerate()
@@ -40,13 +41,13 @@ QEasingCurve spring()
     return {QEasingCurve::OutBack};
 }
 
-/// The same inset the style gives a tool button's own panel, so the pill and the old fill match to the pixel.
+/// The same inset the style gives a tool button's own panel, so the oval and a hover fill match to the pixel.
 QRectF pillFor(const QToolButton *button)
 {
     return QRectF(button->geometry()).adjusted(halfPixel, halfPixel, -halfPixel, -halfPixel);
 }
 
-/// Keeps a pill (dragged or overshooting) inside the frame's border.
+/// Keeps a pill (dragged or overshooting) inside the frame's margins.
 QRectF clampInside(QRectF pill, const QRectF &inner)
 {
     QPointF topLeft = pill.topLeft();
@@ -64,11 +65,21 @@ SegmentFrame::SegmentFrame(const Theme &theme, QWidget *parent)
     , m_grid(new QGridLayout(this))
     , m_slide(new QVariantAnimation(this))
 {
-    m_grid->setContentsMargins(borderPx, borderPx, borderPx, borderPx);
-    m_grid->setSpacing(0);
+    // The oval reaches past a button's sides (an ellipse as wide as the text would clip its ends), so the
+    // buttons keep that much room between them and at the frame's edges.
+    const int reach = ovalReach();
+    m_grid->setContentsMargins(reach + borderPx, borderPx, reach + borderPx, borderPx);
+    m_grid->setHorizontalSpacing(2 * reach);
+    m_grid->setVerticalSpacing(0);
     connect(m_slide, &QVariantAnimation::valueChanged, this, [this] {
         update();
     });
+    connect(m_theme, &Theme::changed, this, &SegmentFrame::applyFaded);
+}
+
+int SegmentFrame::ovalReach() const
+{
+    return m_theme->spacing(theme::Spacing::Control);
 }
 
 void SegmentFrame::setColumns(int columns)
@@ -110,6 +121,23 @@ void SegmentFrame::setAlwaysStrong(const QToolButton *button)
     }
 }
 
+void SegmentFrame::setFaded(QToolButton *button)
+{
+    m_faded.push_back(button);
+    applyFaded();
+}
+
+/// The secondary ink through the button's own palette (the style draws the label with it); redone on a theme
+/// change, since an explicit palette does not follow the application's.
+void SegmentFrame::applyFaded()
+{
+    for (QToolButton *button : m_faded) {
+        QPalette palette = button->palette();
+        palette.setColor(QPalette::ButtonText, m_theme->color(theme::Token::ContentColorSecondary));
+        button->setPalette(palette);
+    }
+}
+
 const std::vector<QToolButton *> &SegmentFrame::buttons() const
 {
     return m_buttons;
@@ -133,7 +161,8 @@ QRectF SegmentFrame::highlightRect() const
 
 QRectF SegmentFrame::innerRect() const
 {
-    return QRectF(rect()).adjusted(borderPx, borderPx, -borderPx, -borderPx);
+    const int reach = ovalReach();
+    return QRectF(rect()).adjusted(reach + borderPx, borderPx, -(reach + borderPx), -borderPx);
 }
 
 /// The first check and a frame not shown yet (no geometry) snap instead. The OS "animations" flag is not
@@ -154,8 +183,8 @@ void SegmentFrame::slideTo(const QToolButton *button)
     update();
 }
 
-/// The buttons see the pointer first; a press on the checked one may become a drag of the pill, and then the
-/// button must not act on the release itself (it would re-check itself over the button the pill landed on).
+/// The buttons see the pointer first; a press on the checked one may become a drag of the oval, and then the
+/// button must not act on the release itself (it would re-check itself over the button the oval landed on).
 bool SegmentFrame::eventFilter(QObject *watched, QEvent *event)
 {
     auto *button = qobject_cast<QToolButton *>(watched);
@@ -194,7 +223,7 @@ void SegmentFrame::pressOn(QToolButton *button, const QMouseEvent *event)
     m_grabOffset = pillFor(button).topLeft() - m_pressPos;
 }
 
-/// Past the start-drag distance the pill follows the pointer, kept inside the frame's border.
+/// Past the start-drag distance the oval follows the pointer, kept inside the frame's margins.
 void SegmentFrame::dragTo(const QMouseEvent *event)
 {
     const QPointF pos = mapFromGlobal(event->globalPosition());
@@ -211,7 +240,7 @@ void SegmentFrame::dragTo(const QMouseEvent *event)
     update();
 }
 
-/// The button nearest to the pill's centre wins: a drag that stops short of the midpoint falls back.
+/// The button nearest to the oval's centre wins: a drag that stops short of the midpoint falls back.
 void SegmentFrame::release()
 {
     const QToolButton *origin = m_pressed;
@@ -246,20 +275,20 @@ QToolButton *SegmentFrame::nearest(QPointF point) const
     return best;
 }
 
+/// The chalk oval: an ellipse around the chosen button, reaching ovalReach() past its sides (an ellipse as
+/// wide as the text would clip its ends), in the marker colour. No frame, no fill (N 칠판, 2026-12-05).
 void SegmentFrame::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    const qreal radius = m_theme->shape(theme::Shape::ControlRadius).value_or(0.0) / 2.0;
     m_pill = highlightRect();
-    if (m_pill.isValid()) { // the checked button draws no fill of its own (CopyCoachStyle leaves it to us)
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(m_theme->color(theme::Token::SelectionColor));
-        painter.drawRoundedRect(m_pill, radius, radius);
+    if (!m_pill.isValid()) {
+        return;
     }
-    painter.setPen(QPen(m_theme->color(theme::Token::BorderColorEmphasis), 1.0)); // control border, like PE_Frame
+    const qreal reach = ovalReach();
+    painter.setPen(QPen(m_theme->color(theme::Token::MarkerColor), ovalPenWidth));
     painter.setBrush(Qt::NoBrush);
-    painter.drawRoundedRect(QRectF(rect()).adjusted(halfPixel, halfPixel, -halfPixel, -halfPixel), radius, radius);
+    painter.drawEllipse(m_pill.adjusted(-reach, halfPixel, reach, -halfPixel));
 }
 
 } // namespace cc::ui

@@ -39,7 +39,6 @@ class IStatsReader;
 } // namespace cc::stats
 
 class QBoxLayout;
-class QComboBox;
 class QDialog;
 class QMenu;
 class QDockWidget;
@@ -68,7 +67,8 @@ class Keymap;
 class Icons;
 class InlineMessage;
 class InstrumentPanel;
-class ModuleBar;
+class ModuleHead;
+class TodayPanel;
 class JobService;
 class JobsChip;
 class RoutineSession;
@@ -129,15 +129,12 @@ private:
     // shellmenus.cpp
     void buildMenus();
     void buildToolbar();
-    [[nodiscard]] QWidget *buildPlaybackRow(); // transport · tempo · key · Arp/Chord under the timeline
-    void buildTempoAndKey(QBoxLayout *into, QWidget *parent);
-    void buildPlaybackStyle(QBoxLayout *into, QWidget *parent);
-    void syncPlaybackStyle();
-    void buildStaffToggle(QBoxLayout *into, QWidget *parent);
-    [[nodiscard]] QWidget *buildScoreHead(); // "악보" + 음표/타브 above the strip (user 2026-11-29)
-    [[nodiscard]] QWidget *buildScoreBlock(QWidget *parent); // rule + head + strip, view.score-strip (2026-12-02)
-    [[nodiscard]] QWidget *buildRoutineCentral(QWidget *today); // today · instrument · score · playback, ruled
-    void syncStaffToggle();
+    [[nodiscard]] QWidget *buildPlaybackRow(); // the chalk tray: transport · timer · tempo under the score
+    void buildTimerControls(QBoxLayout *into, QWidget *parent); // "06:40" (start / pause) and 재설정
+    void syncTimerButton();
+    void buildTempo(QBoxLayout *into, QWidget *parent);
+    [[nodiscard]] QWidget *buildScoreBlock(QWidget *parent); // rule + strip, view.score-strip (2026-12-02)
+    [[nodiscard]] QWidget *buildRoutineCentral(); // module head · instrument · score · playback, ruled
     void buildStatusBar();
     void wireActions();
     void wireRoutineActions();
@@ -309,7 +306,10 @@ private:
     [[nodiscard]] QStackedWidget *stackFor(panel::Id id);
     void setDockVisible(panel::Id id, bool visible);
     void addDock(panel::Id id, QStackedWidget *stack);
-    void placeDock(panel::Id id, QDockWidget *dock);
+    /// The workspace's default arrangement (routine: inspector left, 오늘 할 것 right with the stats tab under it;
+    /// copy: inspector right with the stats tab); used when no layout is saved for it and on reset.
+    void placeDocks(workspace::Id id);
+    void showWorkspaceDocks(const Workspace &ws); // the docks it owns, in its saved or default arrangement
     void applyTheme();
     void colourCaption();
     void applyAppearanceSettings(setting::Key key);
@@ -338,8 +338,10 @@ private:
     std::map<panel::Id, QStackedWidget *> m_dockStacks;
     QStackedWidget *m_central = nullptr;
     InstrumentPanel *m_instrument = nullptr;
-    ModuleBar *m_moduleBar = nullptr; // toolbar left (user 2026-11-29, 흐름 2); hidden in the copy workspace
-    QAction *m_moduleBarAction = nullptr;
+    TodayPanel *m_today = nullptr; // dock.today, routine only (N 칠판 2026-12-06)
+    QToolBar *m_toolbar = nullptr; // hidden in the routine workspace: the chalkboard has no toolbar
+    QToolButton *m_timerButton = nullptr; // "06:40" on the tray: start / pause (user 2026-12-05 mockup)
+    QToolButton *m_resetButton = nullptr;
     QMenu *m_modeMenu = nullptr; // "모드: 루틴" = the workspace switch (user 2026-11-29: two clicks, title shows it)
     RoutineTimerController *m_timer = nullptr;
     StatsModel *m_statsModel = nullptr;
@@ -348,11 +350,6 @@ private:
     CommandPalette *m_palette = nullptr;
     RoutineScoreStrip *m_routineScore = nullptr;
     QSpinBox *m_tempo = nullptr;
-    QComboBox *m_key = nullptr;
-    QToolButton *m_arp = nullptr;
-    QToolButton *m_chord = nullptr;
-    QToolButton *m_staffNotation = nullptr; // 음표 / 타브 (view.routine-staff), user 2026-11-29
-    QToolButton *m_staffTab = nullptr;
     QToolButton *m_deviceChip = nullptr;
     JobsChip *m_jobsChip = nullptr;
     ScoreView *m_scoreView = nullptr;

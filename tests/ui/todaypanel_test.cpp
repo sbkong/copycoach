@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 sbkong
+// The 오늘 할 것 dock (design review 10, N 칠판): module rows with their check, minutes and help, the journal.
+#include "core/routine/definition.h"
+#include "core/routine/journal.h"
+#include "core/routine/state.h"
+#include "generated/settingkeys.h"
+#include "ui/routine/routinehelp.h"
+#include "ui/routine/routinesession.h"
+#include "ui/routine/routinetimer.h"
+#include "ui/routine/statsmodel.h"
+#include "ui/routine/todaypanel.h"
+#include "ui/shell/settings.h"
+#include "ui/theme/theme.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <QCheckBox>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QSpinBox>
+#include <QTest>
+#include <QToolButton>
+
+#include <filesystem>
+
+using namespace cc;
+using namespace cc::ui;
+
+namespace
+{
+
+routine::RoutineState loopState()
+{
+    routine::RoutineState state;
+    state.moduleId = "02";
+    state.modeId = "diatonic-loop";
+    return state;
+}
+
+struct Fixture {
+    std::filesystem::path userDir = std::filesystem::temp_directory_path() / "copycoach-tests" / "todaypanel";
+    Settings settings{userDir};
+    Theme theme;
+    RoutineSession session{routine::builtInRoutineDefinition(), loopState()};
+    RoutineTimerController timer{settings, session};
+    StatsModel stats{nullptr, settings, timer};
+    TodaySources sources{&settings, &session, &timer, &stats, userDir, nullptr};
+
+    Fixture()
+    {
+        std::filesystem::remove_all(userDir);
+        std::filesystem::create_directories(userDir);
+        REQUIRE(theme.load(std::filesystem::path(CC_DATA_DIR) / "ui" / "theme-dark.json"));
+    }
+};
+
+} // namespace
+
+TEST_CASE("today panel: the rows follow the session and the timer, and write the two practice settings")
+{
+    Fixture f;
+    TodayPanel panel(f.theme, f.sources);
+    panel.show();
+    QTest::qWait(20);
+    // the current module carries ▶, its elapsed time and the module's one sentence (request 7)
+    REQUIRE(panel.nameButton(1)->text() == QStringLiteral("▶ 02 쉘 + 드랍 2"));
+    REQUIRE(panel.nameButton(0)->text() == QStringLiteral("01 스케일"));
+    REQUIRE(panel.timeText(1) == QStringLiteral("00:00 /"));
+    REQUIRE(panel.timeText(0).isEmpty());
+    REQUIRE(panel.tipText() == firstSentence(moduleHelp("02")));
+    // a click on a name enters that module
+    panel.nameButton(2)->click();
+    QTest::qWait(20);
+    REQUIRE(f.session.state().moduleId == "03");
+    REQUIRE(panel.nameButton(2)->text().startsWith(QStringLiteral("▶ ")));
+    REQUIRE(panel.tipText() == firstSentence(moduleHelp("03")));
+    // minutes: the same value as 환경설정 › 연습 (practice.timer-minutes), both ways
+    REQUIRE(panel.minutesBox(2)->value() == 10);
+    panel.minutesBox(2)->setValue(15);
+    REQUIRE(f.settings.value(setting::Key::PracticeTimerMinutes) == nlohmann::json({10, 10, 15}));
+    REQUIRE(f.timer.lengthSeconds(2) == 15 * 60);
+    f.settings.setValue(setting::Key::PracticeTimerMinutes, nlohmann::json({5, 10, 15}));
+    REQUIRE(panel.minutesBox(0)->value() == 5);
+    // checks: practice.module-enabled (proposal b: an unchecked module is not today's)
+    REQUIRE(panel.includeBox(0)->isChecked());
+    panel.includeBox(0)->setChecked(false);
+    REQUIRE(f.settings.value(setting::Key::PracticeModuleEnabled) == nlohmann::json({false, true, true}));
+    f.settings.setValue(setting::Key::PracticeModuleEnabled, nlohmann::json({true, false, true}));
+    REQUIRE(panel.includeBox(0)->isChecked());
+    REQUIRE_FALSE(panel.includeBox(1)->isChecked());
+    // a finished segment shows its time with a check
+    f.timer.toggle();
+    f.timer.advance(15 * 60);
+    QTest::qWait(20);
+    REQUIRE(panel.timeText(2) == QStringLiteral("15:00 ✓"));
+    // no records: this week's days read as nothing yet, at least today
+    REQUIRE(panel.weekText().endsWith(QStringLiteral("—")));
+}
+
+TEST_CASE("today panel: the journal is saved after a pause in typing and read back for the same day")
+{
+    const Fixture f;
+    {
+        TodayPanel panel(f.theme, f.sources);
+        panel.show();
+        auto *memo = panel.findChild<QPlainTextEdit *>();
+        REQUIRE(memo != nullptr);
+        REQUIRE(memo->toPlainText().isEmpty());
+        memo->setPlainText(QStringLiteral("Fmaj7 → Bm7b5 자리 3도 손가락 늦음"));
+        QLineEdit *next = nullptr;
+        for (QLineEdit *edit : panel.findChildren<QLineEdit *>()) {
+            next = edit->accessibleName() == QStringLiteral("총평 다음에") ? edit : next;
+        }
+        REQUIRE(next != nullptr);
+        next->setText(QStringLiteral("♩ 66부터"));
+        REQUIRE_FALSE(std::filesystem::exists(panel.journalPath())); // not yet: 0.6 s after the last keystroke
+        QTest::qWait(800);
+        REQUIRE(std::filesystem::exists(panel.journalPath()));
+        const auto saved = routine::loadJournal(panel.journalPath());
+        REQUIRE(saved.has_value());
+        REQUIRE(saved->memo == "Fmaj7 → Bm7b5 자리 3도 손가락 늦음");
+        REQUIRE(saved->next == "♩ 66부터");
+    }
+    const TodayPanel again(f.theme, f.sources);
+    REQUIRE(again.journal().memo == "Fmaj7 → Bm7b5 자리 3도 손가락 늦음");
+    REQUIRE(again.journal().next == "♩ 66부터");
+    REQUIRE(again.journal().good.empty());
+}

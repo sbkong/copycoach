@@ -93,7 +93,12 @@ void PanelFrame::setCollapsible(Qt::DockWidgetArea area, const QIcon &fold, cons
     m_header->setCollapseIcon(fold);
     m_expand->setIcon(unfold);
     // the unfold button sits where the fold button was: top of a side rail, right end of a bottom rail
-    auto *rail = new QBoxLayout(m_vertical ? QBoxLayout::TopToBottom : QBoxLayout::RightToLeft, m_rail);
+    const auto direction = m_vertical ? QBoxLayout::TopToBottom : QBoxLayout::RightToLeft;
+    if (auto *existing = qobject_cast<QBoxLayout *>(m_rail->layout())) {
+        existing->setDirection(direction); // a dock moved to another edge (routine: inspector left, copy: right)
+        return;
+    }
+    auto *rail = new QBoxLayout(direction, m_rail);
     rail->setContentsMargins(0, 0, 0, 0);
     rail->addWidget(m_expand);
     rail->addStretch();

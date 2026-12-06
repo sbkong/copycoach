@@ -4,14 +4,18 @@
 
 #include "core/score/meiwriter.h"
 #include "generated/settingkeys.h"
+#include "ui/routine/chordballoon.h"
 #include "ui/routine/routinesession.h"
 #include "ui/score/scoredocument.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
 
+#include <QEvent>
+#include <QMouseEvent>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cmath>
 
 namespace cc::ui
@@ -68,7 +72,71 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
             rebuild();
         }
     });
+    m_view->viewport()->setMouseTracking(true); // the balloon follows the pointer without a button held
+    m_view->viewport()->installEventFilter(this);
     rebuild();
+}
+
+bool RoutineScoreStrip::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_view->viewport()) {
+        if (event->type() == QEvent::MouseMove) {
+            hoverAt(dynamic_cast<const QMouseEvent *>(event)->position().toPoint());
+        } else if (event->type() == QEvent::Leave || event->type() == QEvent::Hide) {
+            hideBalloon();
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+/// The chord symbol under the point is "h-<chord id>" (meiwriter); its measure's slot is what the balloon shows,
+/// with the next slot named like the board's old head row.
+void RoutineScoreStrip::hoverAt(QPoint viewportPoint)
+{
+    const std::string id = m_view->hasScore() ? m_view->elementAt(viewportPoint, QStringLiteral("harm")) : "";
+    const int slot = id.empty() ? -1 : slotOfChord(id);
+    const std::optional<QRectF> box = slot < 0 ? std::nullopt : m_view->rectFor(id);
+    if (!box) {
+        hideBalloon();
+        return;
+    }
+    if (m_balloon == nullptr) {
+        m_balloon = new ChordBalloon(*m_theme, *m_settings, window());
+    }
+    const std::vector<Slot> &slotList = m_session->slotList();
+    const Slot &shown = slotList[static_cast<std::size_t>(slot)];
+    const bool hasNext = slotList.size() > 1 && !shown.isScaleRun;
+    const Slot *next =
+        hasNext ? &slotList[static_cast<std::size_t>((slot + 1) % static_cast<int>(slotList.size()))] : nullptr;
+    const QPoint anchor =
+        m_view->viewport()->mapTo(window(), QPoint(static_cast<int>(box->center().x()), static_cast<int>(box->top())));
+    m_balloon->showSlot(shown, next, m_session->tuning(), anchor);
+}
+
+void RoutineScoreStrip::hideBalloon()
+{
+    if (m_balloon != nullptr) {
+        m_balloon->hide();
+    }
+}
+
+const ChordBalloon *RoutineScoreStrip::balloon() const
+{
+    return m_balloon;
+}
+
+int RoutineScoreStrip::slotOfChord(const std::string &elementId) const
+{
+    const model::Score &score = m_view->score();
+    for (std::size_t m = 0; m < score.measures.size(); ++m) {
+        const bool here = std::ranges::any_of(score.measures[m].chords, [&](const model::ChordSymbol &chord) {
+            return elementId == "h-" + chord.id;
+        });
+        if (here) {
+            return m_session->slotOfMeasure(static_cast<int>(m));
+        }
+    }
+    return -1;
 }
 
 void RoutineScoreStrip::setPlayheadTick(std::optional<model::Tick> tick)
@@ -91,6 +159,7 @@ bool RoutineScoreStrip::tabShown() const
 /// names; the strip then takes the engraved height.
 void RoutineScoreStrip::rebuild()
 {
+    hideBalloon(); // the slot it described may be gone
     const model::Score score = m_session->buildScore();
     if (score.measures.empty()) {
         m_view->clear();

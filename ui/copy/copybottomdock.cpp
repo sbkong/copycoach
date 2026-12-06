@@ -81,7 +81,12 @@ void CopyBottomDock::showBeat(const model::Score &score, std::optional<BeatLocat
                                      QString::number(note.fret),
                                      m_theme->color(theme::Token::AccentColorDefault),
                                      DotShape::Circle,
-                                     false});
+                                     false,
+                                     false,
+                                     false,
+                                     {},
+                                     false,
+                                     {}});
     }
     m_fretboard->setScene(std::move(scene));
 }

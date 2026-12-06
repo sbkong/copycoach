@@ -109,13 +109,17 @@ set(CC_UI_SOURCES
     routine/routinerecorder.cpp
     routine/instrumentpanel.h
     routine/instrumentpanel.cpp
-    routine/modulebar.h
-    routine/modulebar.cpp
+    routine/modulehead.h
+    routine/modulehead.cpp
+    routine/todaypanel.h
+    routine/todaypanel.cpp
+    routine/chordballoon.h
+    routine/chordballoon.cpp
+    routine/notelabel.h
+    routine/notelabel.cpp
     routine/settingsegment.h
     routine/settingsegment.cpp
     routine/routinescore.h
-    routine/todaystrip.h
-    routine/todaystrip.cpp
     routine/routinescore.cpp
     routine/inspectorpanel.h
     routine/inspectorpanel.cpp

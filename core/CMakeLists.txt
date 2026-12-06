@@ -138,6 +138,8 @@ set(CC_CORE_SOURCES
     routine/state.cpp
     routine/timer.h
     routine/timer.cpp
+    routine/journal.h
+    routine/journal.cpp
     stats/event.h
     stats/reader.h
     stats/reader.cpp

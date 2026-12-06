@@ -185,9 +185,11 @@ void CopyCoachStyle::drawControl(ControlElement element,
         painter->fillRect(option->rect, m_theme->color(Token::BackgroundCanvasColor));
         return;
     }
-    if (element == CE_ToolButtonLabel && (option->state & State_On) != 0) {
+    if (element == CE_ToolButtonLabel && (option->state & State_On) != 0
+        && (widget == nullptr || qobject_cast<const SegmentFrame *>(widget->parentWidget()) == nullptr)) {
         // the chosen item is an ink fill (selection-color = accent-background-color-default, 2026-12-04), so its
-        // label takes the colour that reads on it instead of the button text colour
+        // label takes the colour that reads on it instead of the button text colour. A segment's chosen button
+        // has no fill (an oval around it, N 칠판 2026-12-05): its label keeps the button text colour.
         if (const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option)) {
             QStyleOptionToolButton onInk = *button;
             onInk.palette.setColor(QPalette::ButtonText, m_theme->color(Token::AccentContentColorOnBackground));

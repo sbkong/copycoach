@@ -197,7 +197,7 @@ void requireOpenChain(const std::vector<Slot> &chain, bool reversed)
     }
 }
 
-/// Step 1: module 02 has eight slots, the stats dock sits under the inspector and is empty.
+/// Step 1: module 02 has eight slots, the stats dock sits under the 오늘 할 것 dock and is empty.
 void step1Module02(Fixture &f, Shell &shell)
 {
     f.session.setModule("02");
@@ -207,9 +207,9 @@ void step1Module02(Fixture &f, Shell &shell)
     QDockWidget *dock = dockOf(shell, panel::Id::DockStats);
     REQUIRE(dock != nullptr);
     REQUIRE_FALSE(dock->isHidden());
-    QDockWidget *inspector = dockOf(shell, panel::Id::DockInspector);
-    REQUIRE(inspector != nullptr);
-    REQUIRE(shell.tabifiedDockWidgets(inspector).contains(dock)); // stats.md section 3: a tab under the inspector
+    QDockWidget *todayDock = dockOf(shell, panel::Id::DockToday);
+    REQUIRE(todayDock != nullptr);
+    REQUIRE(shell.tabifiedDockWidgets(todayDock).contains(dock)); // stats.md section 3: a tab under 오늘 할 것
     auto *panel = shell.findChild<StatsPanel *>();
     REQUIRE(panel != nullptr);
     REQUIRE(panel->isEmptyStateShown());

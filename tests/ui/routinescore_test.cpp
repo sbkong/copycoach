@@ -6,6 +6,7 @@
 #include "core/routine/definition.h"
 #include "core/routine/state.h"
 #include "generated/settingkeys.h"
+#include "ui/routine/chordballoon.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/score/scoredocument.h"
@@ -183,4 +184,51 @@ TEST_CASE("routine score strip: every bar stays on one row and inside the strip'
             }
         }
     }
+}
+
+// User 2026-12-05 (request 4): the fingering that the session-view mockup kept on its module line shows on
+// mouse-over of the score. The pointer on a chord name raises the balloon with that slot's name, roman numeral,
+// string, the upper four and the next chord; off the names it hides; a rebuild hides it too.
+TEST_CASE("routine score strip: the pointer over a chord name raises the chord balloon, off it hides it")
+{
+    Fixture f;
+    RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());
+    strip.resize(stripWidth, 300);
+    strip.show();
+    QTest::qWait(50);
+    ScoreView &view = *strip.view();
+    const model::Score &score = view.score();
+    const std::vector<Slot> &slotList = f.session.slotList();
+    REQUIRE(strip.balloon() == nullptr); // made on first use
+    const auto measure = static_cast<std::size_t>(f.session.measureOfSlot(1));
+    const auto nameBox = view.rectFor("h-" + score.measures[measure].chords.front().id);
+    REQUIRE(nameBox.has_value());
+    const QRectF name = nameBox.value_or(QRectF());
+    strip.hoverAt(name.center().toPoint());
+    REQUIRE(strip.balloon() != nullptr);
+    REQUIRE(strip.balloon()->isVisible());
+    REQUIRE(strip.balloon()->title() == slotList[1].name);
+    REQUIRE(strip.balloon()->detail().contains(slotList[1].roman));
+    REQUIRE(strip.balloon()->detail().contains(slotList[1].rootString));
+    REQUIRE(strip.balloon()->detail().contains(QStringLiteral("다음 ") + slotList[2].name));
+    // its tail points at the name (a bare strip has no room above, so the shell's window keeps it over the board)
+    REQUIRE(strip.balloon()->geometry().left() <= name.center().x());
+    REQUIRE(strip.balloon()->geometry().right() >= name.center().x());
+    // the upper four read as drop 2 once the root is hidden (spec 2.4), as the board's head row did before
+    f.session.setOption("upper", "on");
+    QTest::qWait(20);
+    strip.hoverAt(name.center().toPoint());
+    REQUIRE(strip.balloon()->detail().contains(QStringLiteral("윗 4음 ")));
+    f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("hide"));
+    strip.hoverAt(name.center().toPoint());
+    REQUIRE(strip.balloon()->detail().contains(QStringLiteral("드랍 2 = ")));
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-balloon.png"))));
+    // between the names (a bar's notes) nothing shows; a new score hides it
+    strip.hoverAt(centreOfMeasure(view, score, measure));
+    REQUIRE_FALSE(strip.balloon()->isVisible());
+    strip.hoverAt(name.center().toPoint());
+    REQUIRE(strip.balloon()->isVisible());
+    f.session.setModule("01");
+    REQUIRE_FALSE(strip.balloon()->isVisible());
 }

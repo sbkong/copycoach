@@ -12,8 +12,10 @@
 #include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
+#include <QDate>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLocale>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -157,6 +159,23 @@ QWidget *groupOf(const QWidget *host)
     return host->parentWidget();
 }
 
+QString keyName(theory::PitchClass key)
+{
+    return fromView(theory::flatName(key));
+}
+
+/// A label + segment row inside a group ("지판  (현재) 전체 진행"); `indent` nests it under the row above.
+QHBoxLayout *segmentRow(QVBoxLayout *into, const QString &label, QWidget *segment, const Theme &theme, QWidget *parent)
+{
+    auto *row = new QHBoxLayout();
+    row->setSpacing(theme.spacing(theme::Spacing::Control));
+    row->addWidget(rowLabel(label, theme, parent));
+    row->addWidget(segment);
+    row->addStretch();
+    into->addLayout(row);
+    return row;
+}
+
 } // namespace
 
 InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent)
@@ -165,22 +184,107 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     , m_settings(&settings)
     , m_session(&session)
     , m_layout(new QVBoxLayout(this))
+    , m_headHost(groupHost(m_layout, theme, this, true))
     , m_modeHost(groupHost(m_layout, theme, this, true))
     , m_stepsHost(groupHost(m_layout, theme, this, true))
+    , m_playHost(groupHost(m_layout, theme, this, true))
 {
     m_layout->setContentsMargins(0, 0, 0, 0); // the groups carry the gutter; their rules run edge to edge
     m_layout->setSpacing(0);
+    buildHeadGroup();
     buildKeyGrid();
     buildViewGroup();
     m_layout->addStretch();
     buildModeGroup();
     buildStepGroup();
+    buildPlayGroup();
     syncKeys();
     connect(m_settings, &Settings::valueChanged, this, [this](setting::Key) {
         syncRoot();
         syncDrop2();
+        syncView();
     });
     connect(m_session, &RoutineSession::slotsChanged, this, &InspectorPanel::refresh);
+    connect(m_session, &RoutineSession::playbackStyleChanged, this, [this](routine::PlaybackStyle) {
+        syncPlay();
+    });
+}
+
+QString InspectorPanel::titleText() const
+{
+    return m_title->text();
+}
+
+/// The chalkboard's title block (routine-chalk.html): "목요일 루틴", the day's two keys in Title Large with the
+/// current one underlined, "오늘 키 · 지금 G♭", and the plan-back button while the session strays from the plan
+/// (user 2026-11-28: "다시 배정" meant nothing while nothing differed).
+void InspectorPanel::buildHeadGroup()
+{
+    auto *layout = qobject_cast<QVBoxLayout *>(m_headHost->layout());
+    m_title = new QLabel(this);
+    m_title->setFont(m_theme->font(theme::TypeStyle::Title));
+    m_title->setAccessibleName(tr("오늘 루틴"));
+    layout->addWidget(m_title);
+    auto *keys = new QHBoxLayout();
+    keys->setSpacing(m_theme->spacing(theme::Spacing::Control));
+    for (int i = 0; i < 2; ++i) {
+        auto *key = new QLabel(this);
+        key->setFont(m_theme->font(theme::TypeStyle::TitleLarge));
+        key->setAccessibleName(tr("오늘 키 %1").arg(i + 1));
+        keys->addWidget(key);
+        m_todayKeys.push_back(key);
+    }
+    m_keyCaption = rowLabel(QString(), *m_theme, this);
+    keys->addSpacing(m_theme->spacing(theme::Spacing::Unit));
+    keys->addWidget(m_keyCaption, 0, Qt::AlignBottom);
+    keys->addStretch();
+    layout->addLayout(keys);
+    m_reassign = new QToolButton(this);
+    m_reassign->setText(tr("오늘 루틴대로"));
+    m_reassign->setToolTip(tr("키와 선법을 오늘 루틴대로 되돌립니다"));
+    m_reassign->setAccessibleName(tr("오늘 루틴대로 되돌리기"));
+    connect(m_reassign, &QToolButton::clicked, this, &InspectorPanel::reassignRequested);
+    auto *back = new QHBoxLayout();
+    back->addWidget(m_reassign);
+    back->addStretch();
+    layout->addLayout(back);
+    syncHead();
+}
+
+void InspectorPanel::syncHead()
+{
+    const theory::WeekdayPlan &plan = m_session->todayPlan();
+    const QString day = QLocale(QLocale::Korean).dayName(QDate::currentDate().dayOfWeek(), QLocale::LongFormat);
+    m_title->setText(plan.review ? tr("%1 · 복습").arg(day) : tr("%1 루틴").arg(day));
+    const theory::PitchClass current = m_session->state().currentKey;
+    for (std::size_t i = 0; i < m_todayKeys.size(); ++i) {
+        const theory::PitchClass key = plan.keys[i];
+        m_todayKeys[i]->setText(keyName(key));
+        QFont font = m_theme->font(theme::TypeStyle::TitleLarge);
+        font.setUnderline(key == current); // the chalk underline under the key being played
+        m_todayKeys[i]->setFont(font);
+    }
+    m_keyCaption->setText(tr("오늘 키 · 지금 %1").arg(keyName(current)));
+    m_reassign->setVisible(!followsPlan());
+}
+
+/// The same two keys (any order) and, on a non-review day in module 01, the plan's mode.
+bool InspectorPanel::followsPlan() const
+{
+    const theory::WeekdayPlan &plan = m_session->todayPlan();
+    std::vector<theory::PitchClass> keys = m_session->state().keys;
+    std::ranges::sort(keys);
+    std::vector<theory::PitchClass> planned{plan.keys[0], plan.keys[1]};
+    std::ranges::sort(planned);
+    if (keys != planned) {
+        return false;
+    }
+    const routine::ModuleDefinition *module = m_session->module();
+    if (plan.review || module == nullptr || module->id != "01") {
+        return true;
+    }
+    const auto it = m_session->state().options.find("mode");
+    return it != m_session->state().options.end() && it->second == std::to_string(plan.mode);
 }
 
 /// A click on a segment must not rebuild that segment, or its pill snaps instead of sliding (user 2026-12-03).
@@ -201,6 +305,7 @@ void InspectorPanel::refresh()
         syncOptions();
     }
     syncKeys();
+    syncHead();
 }
 
 /// Title (with its "?" when there is help) on one line, the buttons on the next: a row never runs past the
@@ -384,6 +489,30 @@ void InspectorPanel::syncDrop2()
     m_drop2.buttons[1]->setChecked(on);
 }
 
+/// 재생 › 소리: Arp / Chord, from the playback row (user 2026-12-05, request 1: "왼쪽으로 가도 되지 않을까").
+void InspectorPanel::buildPlayGroup()
+{
+    auto *layout = qobject_cast<QVBoxLayout *>(m_playHost->layout());
+    layout->addWidget(groupLabel(tr("재생"), *m_theme, this));
+    auto *host = new SegmentFrame(*m_theme, this);
+    m_arp = host->addButton(tr("Arp"), tr("재생 방식 Arp"));
+    m_chord = host->addButton(tr("Chord"), tr("재생 방식 Chord"));
+    connect(m_arp, &QToolButton::clicked, this, [this] {
+        m_session->setPlaybackStyle(routine::PlaybackStyle::Arp);
+    });
+    connect(m_chord, &QToolButton::clicked, this, [this] {
+        m_session->setPlaybackStyle(routine::PlaybackStyle::Chord);
+    });
+    segmentRow(layout, tr("소리"), host, *m_theme, this);
+    syncPlay();
+}
+
+void InspectorPanel::syncPlay()
+{
+    m_arp->setChecked(m_session->playbackStyle() == routine::PlaybackStyle::Arp);
+    m_chord->setChecked(m_session->playbackStyle() == routine::PlaybackStyle::Chord);
+}
+
 void InspectorPanel::addOptionSegment(const std::string &name, const std::vector<std::string> &values)
 {
     auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
@@ -432,6 +561,8 @@ void InspectorPanel::buildKeyGrid()
         if (std::ranges::find(m_session->todayPlan().keys, key) != m_session->todayPlan().keys.end()) {
             grid->setAlwaysStrong(button); // today's two keys stand out, chosen or not
             button->setToolTip(tr("오늘 루틴의 키"));
+        } else {
+            grid->setFaded(button); // the other ten read lighter (user 2026-12-05 "다른 키는 연하게")
         }
         connect(button, &QToolButton::clicked, this, [this, key] {
             m_session->setCurrentKey(key);
@@ -449,26 +580,108 @@ void InspectorPanel::syncKeys()
     }
 }
 
-/// 보기: the keyboard strip (view.keyboard-strip, which left the board's head, user 2026-11-29) and the score
-/// strip (view.score-strip, user 2026-12-02) on or off.
+/// 보기 (design review 10): everything about how the desk draws, which the board's head row and the score head
+/// carried until 2026-12-06 — 지판 현재/전체 진행 · 라벨 도수/음이름/사용자 (+ 루트 · 3·5·7 · 어퍼) · 색 · 건반 ·
+/// 악보 음표/타브/숨기기.
 void InspectorPanel::buildViewGroup()
 {
     const QWidget *host = groupHost(m_layout, *m_theme, this, false); // the last group: no rule under it
     auto *layout = qobject_cast<QVBoxLayout *>(host->layout());
     layout->addWidget(groupLabel(tr("보기"), *m_theme, this));
-    const auto onOffRow = [this, layout](const QString &label, setting::Key key) {
-        auto *row = new QHBoxLayout();
-        row->addWidget(rowLabel(label, *m_theme, this));
-        row->addWidget(
+    const auto settingRow = [this, layout](const QString &label, const SettingSegment::Spec &spec) {
+        segmentRow(layout, label, new SettingSegment(*m_settings, *m_theme, spec, this), *m_theme, this);
+    };
+    settingRow(tr("지판"),
+               {setting::Key::ViewFretboardWhole,
+                tr("지판"),
+                {{nlohmann::json(false), tr("현재")}, {nlohmann::json(true), tr("전체 진행")}}});
+    addLabelRows(layout);
+    settingRow(tr("색"),
+               {setting::Key::ViewFretboardColor,
+                tr("색"),
+                {{nlohmann::json("chord"), tr("코드")}, {nlohmann::json("degree"), tr("도수")}}});
+    settingRow(tr("건반"),
+               {setting::Key::ViewKeyboardStrip,
+                tr("건반"),
+                {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}});
+    addScoreRow(layout);
+    syncView();
+}
+
+/// 라벨 도수 / 음이름 / 사용자, and under 사용자 one row each for the root, the shell tones and the upper notes
+/// (user 2026-12-05, request 11: "각 항목 음을 음이름, 도수 중 선택").
+void InspectorPanel::addLabelRows(QVBoxLayout *into)
+{
+    auto *label = new SettingSegment(*m_settings,
+                                     *m_theme,
+                                     {setting::Key::ViewFretboardLabel,
+                                      tr("라벨"),
+                                      {{nlohmann::json("degree"), tr("도수")},
+                                       {nlohmann::json("name"), tr("음이름")},
+                                       {nlohmann::json("custom"), tr("사용자")}}},
+                                     this);
+    QHBoxLayout *row = segmentRow(into, tr("라벨"), label, *m_theme, this);
+    row->insertWidget(1, helpButton(tr("라벨"), optionHelp("label"), *m_theme, this));
+    m_labelRows = new QWidget(this);
+    auto *rows = new QVBoxLayout(m_labelRows);
+    rows->setContentsMargins(m_theme->spacing(theme::Spacing::ControlLabel), 0, 0, 0);
+    rows->setSpacing(m_theme->spacing(theme::Spacing::Control));
+    const auto perNote = [this, rows](const QString &title, setting::Key key) {
+        segmentRow(
+            rows,
+            QStringLiteral("└ ") + title,
             new SettingSegment(*m_settings,
                                *m_theme,
-                               {key, label, {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}},
-                               this));
-        row->addStretch();
-        layout->addLayout(row);
+                               {key,
+                                tr("라벨 %1").arg(title),
+                                {{nlohmann::json("name"), tr("음이름")}, {nlohmann::json("degree"), tr("도수")}}},
+                               this),
+            *m_theme,
+            this);
     };
-    onOffRow(tr("건반"), setting::Key::ViewKeyboardStrip);
-    onOffRow(tr("악보"), setting::Key::ViewScoreStrip);
+    perNote(tr("루트"), setting::Key::ViewFretboardLabelRoot);
+    perNote(tr("3·5·7"), setting::Key::ViewFretboardLabelShell);
+    perNote(tr("어퍼"), setting::Key::ViewFretboardLabelUpper);
+    into->addWidget(m_labelRows);
+}
+
+/// 악보 음표 / 타브 / 숨기기 (user 2026-12-05, request 2): one choice over two settings, view.routine-staff and
+/// view.score-strip, so hiding the strip is a third position rather than a second switch.
+void InspectorPanel::addScoreRow(QVBoxLayout *into)
+{
+    auto *host = new SegmentFrame(*m_theme, this);
+    m_scoreNotation = host->addButton(tr("음표"), tr("악보 음표"));
+    m_scoreTab = host->addButton(tr("타브"), tr("악보 타브"));
+    m_scoreHidden = host->addButton(tr("숨기기"), tr("악보 숨기기"));
+    const auto choose = [this](const char *staff) {
+        if (staff != nullptr) {
+            m_settings->setValue(setting::Key::ViewRoutineStaff, QString(QLatin1String(staff)));
+        }
+        m_settings->setValue(setting::Key::ViewScoreStrip, nlohmann::json(staff != nullptr));
+    };
+    connect(m_scoreNotation, &QToolButton::clicked, this, [choose] {
+        choose("notation");
+    });
+    connect(m_scoreTab, &QToolButton::clicked, this, [choose] {
+        choose("tab");
+    });
+    connect(m_scoreHidden, &QToolButton::clicked, this, [choose] {
+        choose(nullptr);
+    });
+    segmentRow(into, tr("악보"), host, *m_theme, this);
+}
+
+void InspectorPanel::syncView()
+{
+    if (m_labelRows == nullptr) {
+        return; // still building
+    }
+    m_labelRows->setVisible(m_settings->stringValue(setting::Key::ViewFretboardLabel) == QStringLiteral("custom"));
+    const bool shown = m_settings->boolValue(setting::Key::ViewScoreStrip);
+    const bool tab = m_settings->stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab");
+    m_scoreNotation->setChecked(shown && !tab);
+    m_scoreTab->setChecked(shown && tab);
+    m_scoreHidden->setChecked(!shown);
 }
 
 } // namespace cc::ui

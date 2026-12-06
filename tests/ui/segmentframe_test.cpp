@@ -55,13 +55,15 @@ TEST_CASE("segment frame: a dragged pill springs to the nearest button, short of
     frame.addButton(QStringLiteral("Chord"), QStringLiteral("Chord"));
     const QToolButton *last = frame.addButton(QStringLiteral("Free"), QStringLiteral("Free"));
     for (QToolButton *button : frame.buttons()) {
-        button->setMinimumWidth(80); // centres 80 px apart: the midpoint to the next button is 40 px out
+        button->setMinimumWidth(80); // plus the oval's reach between them: the midpoint is pitch / 2 out
     }
     first->setChecked(true);
     frame.show();
     QTest::qWait(20);
     const int duration = theme.motion(theme::Motion::DurationNormal); // a drag lands with the spring
     const QPoint start = first->rect().center();
+    const int pitch = frame.buttons()[1]->geometry().center().x() - first->geometry().center().x();
+    REQUIRE(pitch > 60);
 
     // Fast but short of the midpoint: 30 px in 10 ms, let go -> back to Arp (no momentum, user 2026-12-04).
     QTest::mousePress(first, Qt::LeftButton, {}, start);
@@ -76,14 +78,34 @@ TEST_CASE("segment frame: a dragged pill springs to the nearest button, short of
     REQUIRE(frame.highlightRect() == pillOf(first));
 
     // Past the midpoint to the last button (two segments on): the pill goes to Free.
+    const QPoint far = start + QPoint((2 * pitch) - 20, 0);
     QTest::mousePress(first, Qt::LeftButton, {}, start);
     QTest::qWait(5);
-    QTest::mouseMove(first, start + QPoint(60, 0));
+    QTest::mouseMove(first, start + QPoint(pitch, 0));
     QTest::qWait(5);
-    QTest::mouseMove(first, start + QPoint(130, 0));
-    QTest::mouseRelease(first, Qt::LeftButton, {}, start + QPoint(130, 0));
+    QTest::mouseMove(first, far);
+    QTest::mouseRelease(first, Qt::LeftButton, {}, far);
     QTest::qWait(duration + 100);
     REQUIRE(last->isChecked());
     REQUIRE_FALSE(first->isChecked());
     REQUIRE(frame.highlightRect() == pillOf(last));
+}
+
+TEST_CASE("segment frame: a faded button reads in the secondary ink and the oval reaches past the button")
+{
+    // User 2026-12-05 (N 칠판): the keys that are not today's are lighter; the chosen one is circled, not filled.
+    Theme theme;
+    REQUIRE(theme.load(std::filesystem::path(CC_DATA_DIR) / "ui" / "theme-dark.json"));
+    SegmentFrame frame(theme);
+    const QToolButton *strong = frame.addButton(QStringLiteral("G♭"), QStringLiteral("G♭"));
+    QToolButton *faded = frame.addButton(QStringLiteral("C"), QStringLiteral("C"));
+    frame.setAlwaysStrong(strong);
+    frame.setFaded(faded);
+    REQUIRE(faded->palette().color(QPalette::ButtonText) == theme.color(theme::Token::ContentColorSecondary));
+    REQUIRE(strong->palette().color(QPalette::ButtonText) != theme.color(theme::Token::ContentColorSecondary));
+    REQUIRE(frame.ovalReach() == theme.spacing(theme::Spacing::Control));
+    frame.show();
+    QTest::qWait(20);
+    REQUIRE(faded->geometry().left() >= frame.ovalReach()); // room for the oval's reach at the frame's edge
+    REQUIRE(faded->geometry().left() - strong->geometry().right() >= 2 * frame.ovalReach());
 }

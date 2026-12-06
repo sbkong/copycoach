@@ -1912,6 +1912,13 @@
           "routine",
           "copy"
         ]
+      },
+      {
+        "id": "dock.today",
+        "label": "오늘 할 것",
+        "workspaces": [
+          "routine"
+        ]
       }
     ]
   },
@@ -2035,6 +2042,15 @@
           10,
           10,
           10
+        ]
+      },
+      {
+        "id": "practice.module-enabled",
+        "type": "json",
+        "default": [
+          true,
+          true,
+          true
         ]
       },
       {
@@ -2255,9 +2271,37 @@
         "type": "enum",
         "values": [
           "degree",
-          "name"
+          "name",
+          "custom"
         ],
         "default": "degree"
+      },
+      {
+        "id": "view.fretboard-label-root",
+        "type": "enum",
+        "values": [
+          "name",
+          "degree"
+        ],
+        "default": "name"
+      },
+      {
+        "id": "view.fretboard-label-shell",
+        "type": "enum",
+        "values": [
+          "name",
+          "degree"
+        ],
+        "default": "degree"
+      },
+      {
+        "id": "view.fretboard-label-upper",
+        "type": "enum",
+        "values": [
+          "name",
+          "degree"
+        ],
+        "default": "name"
       },
       {
         "id": "view.fretboard-color",

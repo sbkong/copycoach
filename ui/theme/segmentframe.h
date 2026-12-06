@@ -15,13 +15,14 @@ class QToolButton;
 class QVariantAnimation;
 
 // The one shape every exclusive choice takes (design review 2026-11-29, Fluent "one shape for interactive
-// elements"): a rounded outline around flat buttons, the chosen one filled with the selection colour and set
-// in Body Strong. Replaces the three looks the routine had (auto-raise pairs, a tab bar, loose inspector rows).
-// One frame = one auto-exclusive group, so two frames never uncheck each other. The frame paints the selection
-// pill itself and slides it to a newly checked button like Apple's segmented control (user 2026-12-03
-// "스르륵"): motion.duration-fast with the Windows decelerate curve. The pill can also be dragged (user
-// 2026-12-03): on release it springs to the button nearest to where it was let go, so a drag that stops short of
-// the midpoint falls back. No momentum: a flick carried it past the segment the user meant (user 2026-12-04).
+// elements"): flat text buttons, the chosen one circled like a word on a chalkboard (design review 10, user
+// 2026-12-05 N 칠판: a marker-colour oval, no fill, no frame; Body Strong). Replaces the three looks the routine
+// had (auto-raise pairs, a tab bar, loose inspector rows) and the ink pill of 2026-12-04. One frame = one
+// auto-exclusive group, so two frames never uncheck each other. The frame paints the oval itself and slides it
+// to a newly checked button like Apple's segmented control (user 2026-12-03 "스르륵"): motion.duration-fast with
+// the Windows decelerate curve. The oval can also be dragged (user 2026-12-03): on release it springs to the
+// button nearest to where it was let go, so a drag that stops short of the midpoint falls back. No momentum: a
+// flick carried it past the segment the user meant (user 2026-12-04).
 namespace cc::ui
 {
 
@@ -39,9 +40,13 @@ public:
     QToolButton *addButton(const QString &text, const QString &accessible);
     /// Keeps the button in Body Strong whether or not it is checked (today's keys, user 2026-12-03).
     void setAlwaysStrong(const QToolButton *button);
+    /// Draws the button in the secondary ink (the keys that are not today's, user 2026-12-05 "연하게").
+    void setFaded(QToolButton *button);
     [[nodiscard]] const std::vector<QToolButton *> &buttons() const;
-    /// Where the selection pill is drawn right now: under the checked button, under the pointer, or on its way.
+    /// Where the selection oval is drawn right now: under the checked button, under the pointer, or on its way.
+    /// The rectangle is the button's; the oval painted around it reaches `ovalReach()` past its sides.
     [[nodiscard]] QRectF highlightRect() const;
+    [[nodiscard]] int ovalReach() const;
 
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -54,6 +59,7 @@ private:
     void pressOn(QToolButton *button, const QMouseEvent *event);
     void dragTo(const QMouseEvent *event);
     void release();
+    void applyFaded();
     [[nodiscard]] QToolButton *nearest(QPointF point) const;
 
     const Theme *m_theme;
@@ -63,6 +69,7 @@ private:
     int m_columns = 0;
     std::vector<QToolButton *> m_buttons;
     std::vector<const QToolButton *> m_alwaysStrong;
+    std::vector<QToolButton *> m_faded;
     // A press on the checked button may turn into a drag.
     QToolButton *m_pressed = nullptr;
     QPointF m_pressPos;

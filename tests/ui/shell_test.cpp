@@ -17,13 +17,15 @@
 #include "ui/copy/stemmixer.h"
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/inlinemessage.h"
+#include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
-#include "ui/routine/modulebar.h"
+#include "ui/routine/modulehead.h"
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/statsfullview.h"
+#include "ui/routine/todaypanel.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
 #include "ui/shell/commandpalette.h"
@@ -52,6 +54,7 @@
 #include <QPrinter>
 #include <QStatusBar>
 #include <QTest>
+#include <QToolBar>
 #include <QToolButton>
 #include <QUrl>
 #include <algorithm>
@@ -142,8 +145,7 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     f.actions.action(action::Id::WorkspaceRoutine)->trigger();
     REQUIRE(shell.minimumHeight() == 660);
     const auto docks = shell.findChildren<QDockWidget *>();
-    REQUIRE(docks.size()
-            == 6); // navigator, inspector, stats, audio track, video, stem mixer (no timeline dock since 2026-11-28)
+    REQUIRE(docks.size() == 7); // navigator, inspector, 오늘 할 것 (2026-12-06), stats, audio track, video, stem mixer
     for (const QDockWidget *dock : docks) {
         bool known = false;
         for (const panel::Info &info : panel::infos) {
@@ -283,12 +285,10 @@ TEST_CASE("instrument panel: a position the next slot keeps rings the current do
     }
     INFO("degree labels on rings at slot 1: " << degreeLabels);
     REQUIRE(degreeLabels >= 0);
-    // the head row names the upper four: drop 2 once the root is hidden (spec 2.4); the next chord's preview
-    // dots carry its chord colour (user 2026-11-29: one grey ring for every chord was invisible)
+    // the next chord's preview dots carry its chord colour (user 2026-11-29: one grey ring for every chord was
+    // invisible); the upper four are named by the score balloon since 2026-12-06 (routinescore_test)
     f.session.setOption("upper", "on");
-    REQUIRE(panel.chordDetail().contains(QStringLiteral("윗 4음 ")));
     f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("hide"));
-    REQUIRE(panel.chordDetail().contains(QStringLiteral("드랍 2 = ")));
     const Slot &nextSlot = slotList[1];
     for (const FretDot &dot : panel.fretboard()->scene().dots) {
         if (dot.shape == DotShape::Dashed || dot.shape == DotShape::DashedDiamond) {
@@ -341,21 +341,17 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     QTest::qWait(50);
     f.session.setModule("02");
     QTest::qWait(20);
-    const auto label = [&](const QString &name) -> QLabel * {
-        for (QLabel *l : shell.findChildren<QLabel *>()) {
-            if (l->accessibleName() == name) {
-                return l;
-            }
-        }
-        return nullptr;
-    };
-    auto *modules = shell.findChild<ModuleBar *>(); // the toolbar's left end (user 2026-11-29, 흐름 2)
-    REQUIRE(modules != nullptr);
-    REQUIRE(modules->buttons()[1]->isChecked());
-    REQUIRE(modules->buttons()[1]->text().startsWith(QStringLiteral("쉘 + 드랍 2 · ")));
-    // one sentence stays on screen; the whole text is behind the "?" (user 2026-11-29: no wall of text)
-    REQUIRE(label(QStringLiteral("모듈 설명"))->text() == firstSentence(moduleHelp("02")));
-    REQUIRE(label(QStringLiteral("모듈 설명"))->text().endsWith(QStringLiteral("다.")));
+    // the head row over the board names the current module alone (user 2026-12-06 "현재 진행중인 항목만")
+    auto *head = shell.findChild<ModuleHead *>();
+    REQUIRE(head != nullptr);
+    REQUIRE(head->moduleText() == QStringLiteral("02 쉘 + 드랍 2"));
+    REQUIRE(head->timeText() == QStringLiteral("00:00 / 10분"));
+    // one sentence stays on screen, under the module's item in 오늘 할 것 (request 7); the whole text is behind
+    // the "?" (user 2026-11-29: no wall of text)
+    auto *today = shell.findChild<TodayPanel *>();
+    REQUIRE(today != nullptr);
+    REQUIRE(today->tipText() == firstSentence(moduleHelp("02")));
+    REQUIRE(today->tipText().endsWith(QStringLiteral("다.")));
     QToolButton *modeHelpButton = nullptr; // the mode's line moved to the inspector's 모드 title (흐름 2)
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
         modeHelpButton = b->accessibleName() == QStringLiteral("모드 도움말") ? b : modeHelpButton;
@@ -367,17 +363,17 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     REQUIRE(f.actions.action(action::Id::RoutineChordPrev)->shortcuts().contains(QKeySequence(Qt::Key_Left)));
 }
 
-TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
+TEST_CASE("shell: the today rows and the mode buttons follow the session and drive it")
 {
-    // User 2026-11-28 (option C): module tabs above the fretboard, a mode segment under them, no navigator dock.
+    // User 2026-11-28 (option C): no navigator dock; the module is chosen in the 오늘 할 것 dock since 2026-12-06.
     Fixture f;
     AudioService audio(f.paths, f.settings);
     Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
     shell.show();
     QTest::qWait(50);
-    auto *modules = shell.findChild<ModuleBar *>();
+    auto *modules = shell.findChild<TodayPanel *>();
     REQUIRE(modules != nullptr);
-    REQUIRE(modules->buttons().size() == 3); // 04 라인 left the app 2026-12-05
+    REQUIRE(TodayPanel::moduleCount == 3); // 04 라인 left the app 2026-12-05
     const auto modeButton = [&](const QString &name) -> QToolButton * {
         for (QToolButton *b : shell.findChildren<QToolButton *>()) {
             if (b->accessibleName() == name) {
@@ -389,7 +385,7 @@ TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
     f.session.setModule("02");
     f.session.setMode("secondary-dominant");
     QTest::qWait(20);
-    REQUIRE(modules->buttons()[1]->isChecked());
+    REQUIRE(modules->nameButton(1)->text().startsWith(QStringLiteral("▶ ")));
     REQUIRE(modeButton(QStringLiteral("세컨더리 도미넌트"))->isChecked());
     REQUIRE_FALSE(modeButton(QStringLiteral("다이어토닉 루프"))->isChecked());
     // A click must not rebuild the segment it sits in: the pill slides there (user 2026-12-03). Only a new module
@@ -406,21 +402,22 @@ TEST_CASE("shell: module tabs and mode buttons follow the session and drive it")
     REQUIRE_FALSE(diatonic.isNull());
     REQUIRE(diatonic->isChecked());
     REQUIRE(scale.isNull()); // a new mode brings new steps
-    modules->buttons()[2]->click(); // a click on the module segment
+    modules->nameButton(2)->click(); // a click on the module's name in 오늘 할 것
     REQUIRE(f.session.state().moduleId == "03");
     REQUIRE(f.session.state().modeId == "closed");
     REQUIRE(diatonic.isNull()); // a new module brings new modes
     modeButton(QStringLiteral("오픈"))->click();
     REQUIRE(f.session.state().modeId == "open");
     REQUIRE(modeButton(QStringLiteral("다이어토닉 루프")) == nullptr); // only the current module's modes exist
-    modules->buttons()[0]->click(); // one mode (대각선) is nothing to choose: the group hides (user 2026-11-28)
+    modules->nameButton(0)->click(); // one mode (대각선) is nothing to choose: the group hides (user 2026-11-28)
     QTest::qWait(20);
     REQUIRE_FALSE(modeButton(QStringLiteral("대각선"))->isVisible());
 }
 
-TEST_CASE("shell: today's routine sits under the instrument panel and offers the plan back only when strayed")
+TEST_CASE("shell: today's routine heads the inspector and offers the plan back only when strayed")
 {
     // User 2026-11-28: "다시 배정" meant nothing; now the button appears only when keys or mode differ from today's.
+    // Since 2026-12-06 the title and the day's two keys head the inspector (the chalkboard's left column).
     Fixture f;
     AudioService audio(f.paths, f.settings);
     Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
@@ -443,17 +440,21 @@ TEST_CASE("shell: today's routine sits under the instrument panel and offers the
     QTest::qWait(20);
     REQUIRE(back->isHidden());
     REQUIRE(f.session.state().keys.size() == 2);
-    // the timer lives in the same row (mockup G): its button shows start / pause with the remaining time
+    auto *inspector = shell.findChild<InspectorPanel *>();
+    REQUIRE(inspector != nullptr);
+    REQUIRE(inspector->titleText().endsWith(plan.review ? QStringLiteral(" · 복습") : QStringLiteral(" 루틴")));
+    // the timer chip on the tray (routine-chalk.html): the remaining time, a click starts / pauses
     QToolButton *timerButton = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
         timerButton = b->accessibleName() == QStringLiteral("타이머 시작/일시정지") ? b : timerButton;
     }
     REQUIRE(timerButton != nullptr);
-    REQUIRE(timerButton->text().startsWith(QStringLiteral("시작 · ")));
+    REQUIRE(timerButton->text() == QStringLiteral("10:00"));
+    REQUIRE(timerButton->toolTip() == QStringLiteral("타이머 시작"));
     timerButton->click();
     REQUIRE(shell.timer()->timer().state() == routine::TimerState::Running);
-    REQUIRE(timerButton->text().startsWith(QStringLiteral("일시정지 · ")));
-    // Arp / Chord moved from the timeline dock to the playback row under the timeline
+    REQUIRE(timerButton->toolTip() == QStringLiteral("타이머 일시정지"));
+    // Arp / Chord: the inspector's 재생 group since 2026-12-06 (request 1)
     QToolButton *chord = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
         chord = b->accessibleName() == QStringLiteral("재생 방식 Chord") ? b : chord;
@@ -461,28 +462,48 @@ TEST_CASE("shell: today's routine sits under the instrument panel and offers the
     REQUIRE(chord != nullptr);
     chord->click();
     REQUIRE(f.session.playbackStyle() == routine::PlaybackStyle::Chord);
-    // 음표 / 타브 (user 2026-11-29): the pair writes view.routine-staff, the strip follows, the action flips it
+    // 음표 / 타브 / 숨기기 (user 2026-11-29, 2026-12-05 request 2): one choice over view.routine-staff and
+    // view.score-strip; the strip follows, the action flips the staff
     QToolButton *tab = nullptr;
+    QToolButton *hidden = nullptr;
+    QToolButton *notation = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
         tab = b->accessibleName() == QStringLiteral("악보 타브") ? b : tab;
+        hidden = b->accessibleName() == QStringLiteral("악보 숨기기") ? b : hidden;
+        notation = b->accessibleName() == QStringLiteral("악보 음표") ? b : notation;
     }
     REQUIRE(tab != nullptr);
+    REQUIRE(hidden != nullptr);
     auto *strip = shell.findChild<RoutineScoreStrip *>();
     REQUIRE(strip != nullptr);
     REQUIRE_FALSE(strip->tabShown());
+    REQUIRE(notation->isChecked());
     tab->click();
     REQUIRE(f.settings.stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab"));
     REQUIRE(strip->tabShown());
     f.actions.action(action::Id::RoutineScoreStaff)->trigger();
     REQUIRE_FALSE(strip->tabShown());
     REQUIRE_FALSE(tab->isChecked());
+    hidden->click();
+    REQUIRE_FALSE(f.settings.boolValue(setting::Key::ViewScoreStrip));
+    REQUIRE(hidden->isChecked());
+    notation->click();
+    REQUIRE(f.settings.boolValue(setting::Key::ViewScoreStrip));
+    REQUIRE_FALSE(strip->tabShown());
+    // the toolbar belongs to the copy workspace; the chalkboard has none (N 칠판 2026-12-06)
+    REQUIRE(shell.findChild<QToolBar *>()->isHidden());
+    f.actions.action(action::Id::WorkspaceCopy)->trigger();
+    QTest::qWait(20);
+    REQUIRE_FALSE(shell.findChild<QToolBar *>()->isHidden());
 }
 
 TEST_CASE("instrument panel: 전체 진행 adds every other voicing faintly with its name, 현재 shows the slot alone")
 {
-    // User 2026-11-29 (mockup C, the original app's screens): the whole progression on one board.
+    // User 2026-11-29 (mockup C, the original app's screens): the whole progression on one board. The switch
+    // is the inspector's 보기 › 지판 row since 2026-12-06.
     Fixture f;
     InstrumentPanel panel(f.theme, f.settings, f.session);
+    const InspectorPanel inspector(f.theme, f.settings, f.session);
     f.session.setSelectedSlot(0);
     const auto faint = [&] {
         return std::ranges::count_if(panel.fretboard()->scene().dots, &FretDot::faint);
@@ -491,7 +512,7 @@ TEST_CASE("instrument panel: 전체 진행 adds every other voicing faintly with
     REQUIRE(panel.fretboard()->scene().names.empty());
     QToolButton *whole = nullptr;
     QToolButton *current = nullptr;
-    for (QToolButton *b : panel.findChildren<QToolButton *>()) {
+    for (QToolButton *b : inspector.findChildren<QToolButton *>()) {
         whole = b->accessibleName() == QStringLiteral("지판 전체 진행") ? b : whole;
         current = b->accessibleName() == QStringLiteral("지판 현재") ? b : current;
     }
@@ -594,7 +615,7 @@ TEST_CASE("shell: play starts at the selected chord, stop goes to bar one, Ctrl+
     QTest::qWait(50);
     f.session.setSelectedSlot(3);
     QTest::qWait(60);
-    REQUIRE(audio.positionTicks() == 3 * 4 * theory::ticksPerQuarter); // 4/4, one bar per slot
+    REQUIRE(audio.positionTicks() == std::int64_t{3} * 4 * theory::ticksPerQuarter); // 4/4, one bar per slot
     f.actions.action(action::Id::TransportStop)->trigger();
     QTest::qWait(60);
     REQUIRE_FALSE(audio.isPlaying());

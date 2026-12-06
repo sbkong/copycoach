@@ -3,7 +3,7 @@
  "theme": "dark",
  "alpha-format": "#RRGGBBAA (CSS order; convert to #AARRGGBB for QColor)",
  "sources": [
-  "Radix Colors 3.0.0 sand / amber / tomato / grass (MIT; see radix/SOURCES.md; 2026-12-04)",
+  "Radix Colors 3.0.0 jade / amber / tomato / grass / crimson (MIT; see radix/SOURCES.md; 2026-12-06 N 칠판, neutral sand until then)",
   "Shape (radii, island gaps): JetBrains IntelliJ theme Islands Dark (intellij-community, Apache-2.0; see jetbrains/SOURCES.md)",
   "Okabe-Ito (Wilke, Fundamentals of Data Visualization, Table 19.1)",
   "Spectrum token tiers (primitive/semantic/component)",
@@ -13,18 +13,18 @@
   "Desk materials: desk_materials.json (ivory/ebony keyboard, felt; score paper and ink per theme; palette-report.md section 7, 2026-12-02)"
  ],
  "primitive": {
-  "rx-sand-1": "#111110",
-  "rx-sand-2": "#191918",
-  "rx-sand-3": "#222221",
-  "rx-sand-4": "#2a2a28",
-  "rx-sand-5": "#31312e",
-  "rx-sand-6": "#3b3a37",
-  "rx-sand-7": "#494844",
-  "rx-sand-8": "#62605b",
-  "rx-sand-9": "#6f6d66",
-  "rx-sand-10": "#7c7b74",
-  "rx-sand-11": "#b5b3ad",
-  "rx-sand-12": "#eeeeec",
+  "rx-jade-1": "#0d1512",
+  "rx-jade-2": "#121c18",
+  "rx-jade-3": "#0f2e22",
+  "rx-jade-4": "#0b3b2c",
+  "rx-jade-5": "#114837",
+  "rx-jade-6": "#1b5745",
+  "rx-jade-7": "#246854",
+  "rx-jade-8": "#2a7e68",
+  "rx-jade-9": "#29a383",
+  "rx-jade-10": "#27b08b",
+  "rx-jade-11": "#1fd8a4",
+  "rx-jade-12": "#adf0d4",
   "rx-amber-1": "#16120c",
   "rx-amber-2": "#1d180f",
   "rx-amber-3": "#302008",
@@ -61,6 +61,18 @@
   "rx-grass-10": "#53b365",
   "rx-grass-11": "#71d083",
   "rx-grass-12": "#c2f0c2",
+  "rx-crimson-1": "#191114",
+  "rx-crimson-2": "#201318",
+  "rx-crimson-3": "#381525",
+  "rx-crimson-4": "#4d122f",
+  "rx-crimson-5": "#5c1839",
+  "rx-crimson-6": "#6d2545",
+  "rx-crimson-7": "#873356",
+  "rx-crimson-8": "#b0436e",
+  "rx-crimson-9": "#e93d82",
+  "rx-crimson-10": "#ee518a",
+  "rx-crimson-11": "#ff92ad",
+  "rx-crimson-12": "#fdd3e8",
   "label-ink-dark": "#111111",
   "label-ink-light": "#ffffff",
   "okabe-orange": "#E69F00",
@@ -73,76 +85,76 @@
  },
  "semantic": {
   "background-canvas-color": {
-   "$alias": "rx-sand-2",
-   "$from": "Radix Colors 3.0.0 sand-2 (dark)"
+   "$alias": "rx-jade-2",
+   "$from": "Radix Colors 3.0.0 jade-2 (dark)"
   },
   "background-layer-1-color": {
-   "$alias": "rx-sand-2",
-   "$from": "Radix Colors 3.0.0 sand-2 (dark)"
+   "$alias": "rx-jade-2",
+   "$from": "Radix Colors 3.0.0 jade-2 (dark)"
   },
   "background-content-color": {
-   "$alias": "rx-sand-1",
-   "$from": "Radix Colors 3.0.0 sand-1 (dark)"
+   "$alias": "rx-jade-1",
+   "$from": "Radix Colors 3.0.0 jade-1 (dark)"
   },
   "background-inline-color": {
-   "$alias": "rx-sand-2",
-   "$from": "Radix Colors 3.0.0 sand-2 (dark)"
+   "$alias": "rx-jade-2",
+   "$from": "Radix Colors 3.0.0 jade-2 (dark)"
   },
   "background-layer-2-color": {
-   "$alias": "rx-sand-2",
-   "$from": "Radix Colors 3.0.0 sand-2 (dark)"
+   "$alias": "rx-jade-2",
+   "$from": "Radix Colors 3.0.0 jade-2 (dark)"
   },
   "background-layer-3-color": {
-   "$alias": "rx-sand-3",
-   "$from": "Radix Colors 3.0.0 sand-3 (dark)"
+   "$alias": "rx-jade-3",
+   "$from": "Radix Colors 3.0.0 jade-3 (dark)"
   },
   "background-elevated-color": {
-   "$alias": "rx-sand-3",
-   "$from": "Radix Colors 3.0.0 sand-3 (dark)"
+   "$alias": "rx-jade-3",
+   "$from": "Radix Colors 3.0.0 jade-3 (dark)"
   },
   "background-hover-color": {
-   "$alias": "rx-sand-4",
-   "$from": "Radix Colors 3.0.0 sand-4 (dark)"
+   "$alias": "rx-jade-4",
+   "$from": "Radix Colors 3.0.0 jade-4 (dark)"
   },
   "background-pressed-color": {
-   "$alias": "rx-sand-5",
-   "$from": "Radix Colors 3.0.0 sand-5 (dark)"
+   "$alias": "rx-jade-5",
+   "$from": "Radix Colors 3.0.0 jade-5 (dark)"
   },
   "content-color-default": {
-   "$alias": "rx-sand-12",
-   "$from": "Radix Colors 3.0.0 sand-12 (dark)"
+   "$alias": "rx-jade-12",
+   "$from": "Radix Colors 3.0.0 jade-12 (dark)"
   },
   "content-color-secondary": {
-   "$alias": "rx-sand-11",
-   "$from": "Radix Colors 3.0.0 sand-11 (dark)"
+   "$alias": "rx-jade-11",
+   "$from": "Radix Colors 3.0.0 jade-11 (dark)"
   },
   "content-color-tertiary": {
-   "$alias": "rx-sand-10",
-   "$from": "Radix Colors 3.0.0 sand-10 (dark)"
+   "$alias": "rx-jade-10",
+   "$from": "Radix Colors 3.0.0 jade-10 (dark)"
   },
   "content-color-disabled": {
-   "$alias": "rx-sand-9",
-   "$from": "Radix Colors 3.0.0 sand-9 (dark)"
+   "$alias": "rx-jade-9",
+   "$from": "Radix Colors 3.0.0 jade-9 (dark)"
   },
   "content-color-link": {
    "$alias": "rx-amber-11",
    "$from": "Radix Colors 3.0.0 amber-11 (dark)"
   },
   "icon-color-default": {
-   "$alias": "rx-sand-11",
-   "$from": "Radix Colors 3.0.0 sand-11 (dark)"
+   "$alias": "rx-jade-11",
+   "$from": "Radix Colors 3.0.0 jade-11 (dark)"
   },
   "border-color-default": {
-   "$alias": "rx-sand-6",
-   "$from": "Radix Colors 3.0.0 sand-6 (dark)"
+   "$alias": "rx-jade-6",
+   "$from": "Radix Colors 3.0.0 jade-6 (dark)"
   },
   "border-color-emphasis": {
-   "$alias": "rx-sand-7",
-   "$from": "Radix Colors 3.0.0 sand-7 (dark)"
+   "$alias": "rx-jade-7",
+   "$from": "Radix Colors 3.0.0 jade-7 (dark)"
   },
   "separator-color": {
-   "$alias": "rx-sand-6",
-   "$from": "Radix Colors 3.0.0 sand-6 (dark)"
+   "$alias": "rx-jade-6",
+   "$from": "Radix Colors 3.0.0 jade-6 (dark)"
   },
   "accent-color-default": {
    "$alias": "rx-amber-9",
@@ -153,20 +165,24 @@
    "$from": "Radix Colors 3.0.0 amber-1 (dark)"
   },
   "accent-background-color-default": {
-   "$alias": "rx-sand-12",
-   "$from": "Radix Colors 3.0.0 sand-12 (dark)"
+   "$alias": "rx-jade-12",
+   "$from": "Radix Colors 3.0.0 jade-12 (dark)"
   },
   "accent-content-color-on-background": {
-   "$alias": "rx-sand-1",
-   "$from": "Radix Colors 3.0.0 sand-1 (dark)"
+   "$alias": "rx-jade-1",
+   "$from": "Radix Colors 3.0.0 jade-1 (dark)"
   },
   "accent-background-color-inactive": {
-   "$alias": "rx-sand-5",
-   "$from": "Radix Colors 3.0.0 sand-5 (dark)"
+   "$alias": "rx-jade-5",
+   "$from": "Radix Colors 3.0.0 jade-5 (dark)"
   },
   "focus-color": {
    "$alias": "rx-amber-11",
    "$from": "Radix Colors 3.0.0 amber-11 (dark)"
+  },
+  "marker-color": {
+   "$alias": "rx-crimson-11",
+   "$from": "Radix Colors 3.0.0 crimson-11 (dark)"
   },
   "negative-color-default": {
    "$alias": "rx-tomato-11",
@@ -197,16 +213,16 @@
    "$from": "Radix Colors 3.0.0 grass-3 (dark)"
   },
   "tooltip-background-color": {
-   "$alias": "rx-sand-3",
-   "$from": "Radix Colors 3.0.0 sand-3 (dark)"
+   "$alias": "rx-jade-3",
+   "$from": "Radix Colors 3.0.0 jade-3 (dark)"
   },
   "tooltip-content-color": {
-   "$alias": "rx-sand-12",
-   "$from": "Radix Colors 3.0.0 sand-12 (dark)"
+   "$alias": "rx-jade-12",
+   "$from": "Radix Colors 3.0.0 jade-12 (dark)"
   },
   "overlay-scrim-color": {
-   "$alias": "rx-sand-1",
-   "$from": "Radix Colors 3.0.0 sand-1 (dark)"
+   "$alias": "rx-jade-1",
+   "$from": "Radix Colors 3.0.0 jade-1 (dark)"
   },
   "chord-c-color": {
    "$alias": "okabe-yellow"

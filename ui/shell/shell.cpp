@@ -13,14 +13,14 @@
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
-#include "ui/routine/modulebar.h"
+#include "ui/routine/modulehead.h"
 #include "ui/routine/routinerecorder.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/statsmodel.h"
 #include "ui/routine/statspanel.h"
-#include "ui/routine/todaystrip.h"
+#include "ui/routine/todaypanel.h"
 #include "ui/score/scoreeditor.h"
 #include "ui/score/scoreview.h"
 #include "ui/shell/actionregistry.h"
@@ -45,6 +45,8 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QStyleHints>
+#include <QToolBar>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #ifdef Q_OS_WIN
@@ -64,7 +66,8 @@ constexpr int designWidth = 1280; // ia.md section 1: design 1280x720, hard mini
 constexpr int designHeight = 720;
 constexpr int hardMinimumHeight = 660;
 constexpr int navigatorWidth = 220;
-constexpr int inspectorWidth = 260;
+constexpr int inspectorWidth = 300; // 300 since 2026-12-06: two mode names side by side with their ovals
+constexpr int todayWidth = 280; // 오늘 할 것: a module row (check · name · elapsed · minutes) side by side
 constexpr double largeFontScale = 1.15; // qpalette.md section 4: font-size large = whole ramp x1.15
 
 QString fromView(std::string_view view)
@@ -94,12 +97,17 @@ QScrollArea *scrollable(QWidget *panel, QWidget *parent)
     return area;
 }
 
-Qt::DockWidgetArea areaFor(panel::Id id)
+/// Where a panel docks by default. The routine is the chalkboard's three columns (design review 10, N 칠판):
+/// settings on the left, the board in the middle, 오늘 할 것 on the right; the copy workspace keeps its inspector
+/// on the right.
+Qt::DockWidgetArea areaFor(panel::Id id, workspace::Id workspace)
 {
     switch (id) {
     case panel::Id::DockNavigator:
         return Qt::LeftDockWidgetArea;
     case panel::Id::DockInspector:
+        return workspace == workspace::Id::Routine ? Qt::LeftDockWidgetArea : Qt::RightDockWidgetArea;
+    case panel::Id::DockToday:
     case panel::Id::DockStats:
     case panel::Id::DockVideo:
     case panel::Id::DockStemMixer:
@@ -196,17 +204,25 @@ void Shell::buildWorkspaces()
     m_instrument = new InstrumentPanel(*m_theme, *m_settings, *m_session, this);
     m_routineScore = new RoutineScoreStrip(*m_theme, *m_settings, *m_session, m_paths->verovioDir(), this);
     // The routine central widget reads top to bottom the way a practice goes (user 2026-11-28, mockup G; 흐름 2
-    // 2026-11-29): today + timer, the fretboard, the score strip (the timeline as a line of music), the playback
-    // row, all on one content layer ruled edge to edge (선 2, 2026-12-03). The module segment is on the toolbar.
-    const TimerActions timerActions{m_actions->action(action::Id::RoutineTimerToggle),
-                                    m_actions->action(action::Id::RoutineTimerReset)};
-    auto *today = new TodayStrip(*m_theme, *m_session, *m_timer, timerActions, this);
-    connect(today, &TodayStrip::reassignRequested, this, [this] {
+    // 2026-11-29): the module head, the fretboard, the score strip (the timeline as a line of music), the
+    // playback tray, all on one content layer ruled edge to edge (선 2, 2026-12-03). Settings are the inspector
+    // dock on the left, 오늘 할 것 and the journal the dock on the right (design review 10, N 칠판 2026-12-06).
+    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildRoutineCentral(), {}};
+    auto *inspector = new InspectorPanel(*m_theme, *m_settings, *m_session, this);
+    connect(inspector, &InspectorPanel::reassignRequested, this, [this] {
         m_actions->action(action::Id::RoutineTodayReassign)->trigger();
     });
-    Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildRoutineCentral(today), {}};
-    routine.panels[panel::Id::DockInspector] =
-        scrollable(new InspectorPanel(*m_theme, *m_settings, *m_session, this), this); // the dock stacks both
+    routine.panels[panel::Id::DockInspector] = scrollable(inspector, this); // the dock stacks both
+    m_today = new TodayPanel(*m_theme,
+                             TodaySources{m_settings,
+                                          m_session,
+                                          m_timer,
+                                          m_statsModel,
+                                          m_paths->userDir,
+                                          m_actions->action(action::Id::ViewStatsFull)},
+                             this);
+    connect(m_today, &TodayPanel::journalError, this, &Shell::showStatus);
+    routine.panels[panel::Id::DockToday] = scrollable(m_today, this);
     routine.panels[panel::Id::DockStats] = new StatsPanel(*m_theme, *m_statsModel, *m_timer, this);
     m_workspaces.push_back(std::move(routine));
     buildCopyWorkspace();
@@ -242,15 +258,15 @@ void Shell::buildCopyWorkspace()
     m_workspaces.push_back(std::move(copy));
 }
 
-/// Today row · rule · instrument panel · score block (rule · "악보" head · strip) · rule · playback row. The
-/// rules run the full width (선 2): no outer margin here, every row keeps its own side gutter.
-QWidget *Shell::buildRoutineCentral(QWidget *today)
+/// Module head · rule · instrument panel · score block (rule · strip) · rule · playback tray. The rules run the
+/// full width (선 2): no outer margin here, every row keeps its own side gutter.
+QWidget *Shell::buildRoutineCentral()
 {
     auto *routineCentral = new ContentLayer(*m_theme, this);
     auto *routineLayout = new QVBoxLayout(routineCentral);
     routineLayout->setContentsMargins(0, 0, 0, 0);
     routineLayout->setSpacing(0);
-    routineLayout->addWidget(today);
+    routineLayout->addWidget(new ModuleHead(*m_theme, *m_session, *m_timer, routineCentral));
     routineLayout->addWidget(makeDivider(*m_theme, routineCentral));
     routineLayout->addWidget(m_instrument, 1);
     routineLayout->addWidget(buildScoreBlock(routineCentral));
@@ -259,8 +275,8 @@ QWidget *Shell::buildRoutineCentral(QWidget *today)
     return routineCentral;
 }
 
-/// Rule, "악보" head and the strip as one block, shown or hidden together (view.score-strip, user 2026-12-02
-/// "악보도 켜고 끌 수 있게": like the keyboard strip, from the inspector's 보기 group, the 보기 menu or Ctrl+J).
+/// Rule and the strip as one block, shown or hidden together (view.score-strip, user 2026-12-02 "악보도 켜고
+/// 끌 수 있게": from the inspector's 보기 › 악보 숨기기, the 보기 menu or Ctrl+J). 음표 / 타브 is the inspector's too.
 QWidget *Shell::buildScoreBlock(QWidget *parent)
 {
     auto *block = new QWidget(parent);
@@ -269,7 +285,7 @@ QWidget *Shell::buildScoreBlock(QWidget *parent)
     layout->setContentsMargins(0, 0, 0, edge);
     layout->setSpacing(0);
     layout->addWidget(makeDivider(*m_theme, block));
-    layout->addWidget(buildScoreHead());
+    layout->addSpacing(edge);
     auto *scoreRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
     scoreRow->setContentsMargins(edge, 0, edge, 0);
     scoreRow->addWidget(m_routineScore);
@@ -312,6 +328,7 @@ void Shell::buildDocks()
         }
         addDock(id, stack);
     }
+    placeDocks(workspace::Id::Routine); // the first workspace shown; switchTo re-places when no layout is saved
 }
 
 void Shell::setDockVisible(panel::Id id, bool visible)
@@ -336,11 +353,10 @@ void Shell::addDock(panel::Id id, QStackedWidget *stack)
         dock->widget()->setMinimumWidth(navigatorWidth);
     } else if (id == panel::Id::DockInspector) {
         dock->widget()->setMinimumWidth(inspectorWidth);
+    } else if (id == panel::Id::DockToday) {
+        dock->widget()->setMinimumWidth(todayWidth);
     }
-    placeDock(id, dock);
-    auto *frame = qobject_cast<PanelFrame *>(dock->widget());
-    const auto [fold, unfold] = foldIconsFor(areaFor(id));
-    frame->setCollapsible(areaFor(id), m_icons->icon(fold), m_icons->icon(unfold));
+    addDockWidget(areaFor(id, workspace::Id::Routine), dock);
     connect(dock, &QDockWidget::visibilityChanged, this, [this](bool) {
         syncDockActions();
     });
@@ -348,14 +364,27 @@ void Shell::addDock(panel::Id id, QStackedWidget *stack)
     m_dockStacks[id] = stack;
 }
 
-/// Default placement: the stats dock is a tab under the inspector (stats.md section 3); the rest by area.
-void Shell::placeDock(panel::Id id, QDockWidget *dock)
+/// Every dock the workspace owns to its default edge, the fold chevrons pointing at that edge, and the stats
+/// dock as a tab under 오늘 할 것 (routine) or the inspector (copy) — stats.md section 3.
+void Shell::placeDocks(workspace::Id id)
 {
-    addDockWidget(areaFor(id), dock);
-    const auto inspector = m_docks.find(panel::Id::DockInspector);
-    if (id == panel::Id::DockStats && inspector != m_docks.end()) {
-        tabifyDockWidget(inspector->second, dock);
-        inspector->second->raise();
+    const Workspace &ws = workspace(id);
+    for (auto &[panelId, dock] : m_docks) {
+        if (!ws.panels.contains(panelId)) {
+            continue;
+        }
+        const Qt::DockWidgetArea area = areaFor(panelId, id);
+        addDockWidget(area, dock);
+        const auto [fold, unfold] = foldIconsFor(area);
+        if (auto *frame = qobject_cast<PanelFrame *>(dock->widget())) {
+            frame->setCollapsible(area, m_icons->icon(fold), m_icons->icon(unfold));
+        }
+    }
+    const auto host = m_docks.find(id == workspace::Id::Routine ? panel::Id::DockToday : panel::Id::DockInspector);
+    const auto stats = m_docks.find(panel::Id::DockStats);
+    if (host != m_docks.end() && stats != m_docks.end()) {
+        tabifyDockWidget(host->second, stats->second);
+        host->second->raise();
     }
 }
 
@@ -382,26 +411,13 @@ void Shell::switchTo(workspace::Id id)
     m_active = id;
     const Workspace &ws = workspace(id);
     m_central->setCurrentWidget(ws.central);
-    for (auto &[panelId, stack] : m_dockStacks) {
-        const auto it = ws.panels.find(panelId);
-        const bool owned = it != ws.panels.end();
-        if (owned) {
-            stack->setCurrentWidget(it->second);
-        }
-        m_docks[panelId]->setVisible(owned);
-    }
-    restoreLayout(id);
-    for (auto &[panelId, stack] : m_dockStacks) { // a saved layout may re-show a dock this workspace lacks
-        if (!ws.panels.contains(panelId)) {
-            m_docks[panelId]->hide();
-        }
-    }
+    showWorkspaceDocks(ws);
     updateVideoDock(); // hidden for projects without video, whatever the layout says
     for (const Workspace &each : m_workspaces) {
         m_actions->action(each.switchAction)->setChecked(each.id == id);
     }
-    if (m_moduleBarAction != nullptr) {
-        m_moduleBarAction->setVisible(id == workspace::Id::Routine); // the copy toolbar has no modules
+    if (m_toolbar != nullptr) {
+        m_toolbar->setVisible(id == workspace::Id::Copy); // the chalkboard has no toolbar (N 칠판 2026-12-06)
     }
     if (m_modeMenu != nullptr) { // the menu title says which mode this is (user 2026-11-29)
         m_modeMenu->setTitle(tr("모드: %1(&M)").arg(id == workspace::Id::Copy ? tr("카피") : tr("루틴")));
@@ -415,6 +431,28 @@ void Shell::switchTo(workspace::Id id)
     }
     markUnimplemented();
     syncDockActions();
+}
+
+void Shell::showWorkspaceDocks(const Workspace &ws)
+{
+    for (auto &[panelId, stack] : m_dockStacks) {
+        const auto it = ws.panels.find(panelId);
+        const bool owned = it != ws.panels.end();
+        if (owned) {
+            stack->setCurrentWidget(it->second);
+        }
+        m_docks[panelId]->setVisible(owned);
+    }
+    if (m_settings->layoutState(ws.id).isEmpty()) {
+        placeDocks(ws.id); // the workspace's own arrangement, not the one the last workspace left behind
+    } else {
+        restoreLayout(ws.id);
+    }
+    for (auto &[panelId, stack] : m_dockStacks) { // a saved layout may re-show a dock this workspace lacks
+        if (!ws.panels.contains(panelId)) {
+            m_docks[panelId]->hide();
+        }
+    }
 }
 
 workspace::Id Shell::activeWorkspace() const
@@ -542,10 +580,9 @@ void Shell::resetLayout()
     for (const Workspace &ws : m_workspaces) {
         m_settings->setLayoutState(ws.id, QByteArray());
     }
+    placeDocks(m_active);
     for (auto &[id, dock] : m_docks) {
-        removeDockWidget(dock);
-        placeDock(id, dock);
-        dock->show();
+        dock->setVisible(workspace(m_active).panels.contains(id));
     }
     switchTo(m_active);
 }
@@ -560,6 +597,9 @@ void Shell::closeEvent(QCloseEvent *event)
     // since the last minute tick and the stop itself are lost on a normal exit (stats.md section 4).
     if (m_timer->timer().state() == routine::TimerState::Running) {
         m_timer->toggle();
+    }
+    if (m_today != nullptr) {
+        m_today->saveNow(); // a journal line typed in the last half second
     }
     saveLayout();
     QMainWindow::closeEvent(event);
