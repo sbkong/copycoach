@@ -5,10 +5,14 @@
 #include <QDate>
 #include <QWidget>
 
-// The two painters of the full stats view (stats.md section 3 "기록 전체 보기", user 2026-11-29; chalkboard
-// look 2026-12-06, routine-chalk-3.html): a month calendar of line-drawn cells with a marker ✓ (a day that
-// counts) or ◐ (some practice), and a bar chart of the last 14 days in marker ink, today in accent. Both read
-// colours only through Theme and the numbers only through StatsModel.
+#include <filesystem>
+#include <optional>
+
+// The month calendar of the full stats view (stats.md section 3 "기록 전체 보기", user 2026-11-29; chalkboard
+// look 2026-12-06, routine-chalk-3.html). Since 2026-12-06 night the cells are a heatmap like GitHub's: the
+// marker ink at four strengths by the day's minutes against the month's busiest day; hovering a day shows its
+// minutes and that day's journal (memo and the three review lines). Colours only through Theme, numbers only
+// through StatsModel, the journal through core/routine/journal.
 namespace cc::ui
 {
 
@@ -21,25 +25,34 @@ class CalendarView final : public QWidget
 public:
     static constexpr int columns = 7; // Sunday first
     static constexpr int rows = 6; // enough for any month
+    static constexpr int levels = 4; // heat steps above "nothing"
 
     CalendarView(const Theme &theme, const StatsModel &model, QWidget *parent = nullptr);
 
+    /// The user folder whose journal/<day>.json files the tooltips read; none = minutes only.
+    void setJournalDir(std::filesystem::path userDir);
     /// The month shown; any day of it will do.
     void setMonth(QDate dayInMonth);
     [[nodiscard]] QDate month() const;
     [[nodiscard]] int minutesOn(QDate day) const;
-    /// "✓" when the day counts (stats.min-day-minutes), "◐" with less, empty with nothing.
-    [[nodiscard]] QString markOn(QDate day) const;
+    /// 0 for a day without practice, else 1..levels: ceil(levels x seconds / the month's busiest day).
+    [[nodiscard]] int levelOn(QDate day) const;
+    /// "12월 6일 · 10분" and, under it, the day's journal lines when there are any.
+    [[nodiscard]] QString tooltipFor(QDate day) const;
+    /// The day drawn at a widget point, if any.
+    [[nodiscard]] std::optional<QDate> dayAt(QPoint point) const;
     /// Days of the shown month with any practice, and their minutes together (the header's "N일 연습 · N분").
     [[nodiscard]] int practisedDays() const;
     [[nodiscard]] int monthMinutes() const;
     [[nodiscard]] QSize sizeHint() const override;
 
 protected:
+    bool event(QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
 
 private:
     [[nodiscard]] int headerHeight() const;
+    [[nodiscard]] int busiestSeconds() const;
     [[nodiscard]] QRectF cellRect(int row, int column) const;
     void paintHeader(QPainter &painter) const;
     void paintCell(QPainter &painter, QDate day, const QRectF &box) const;
@@ -47,26 +60,7 @@ private:
     const Theme *m_theme;
     const StatsModel *m_model;
     QDate m_first; // first day of the shown month
-};
-
-class DaysChartView final : public QWidget
-{
-    Q_OBJECT
-public:
-    static constexpr int days = 14; // today included
-
-    DaysChartView(const Theme &theme, const StatsModel &model, QWidget *parent = nullptr);
-
-    /// Top of the scale in minutes: the busiest day, at least one.
-    [[nodiscard]] int scaleMinutes() const;
-    [[nodiscard]] QSize sizeHint() const override;
-
-protected:
-    void paintEvent(QPaintEvent *event) override;
-
-private:
-    const Theme *m_theme;
-    const StatsModel *m_model;
+    std::filesystem::path m_journalDir;
 };
 
 } // namespace cc::ui

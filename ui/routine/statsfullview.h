@@ -6,6 +6,7 @@
 
 #include <QWidget>
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -28,7 +29,6 @@ namespace cc::ui
 {
 
 class CalendarView;
-class DaysChartView;
 class StatsModel;
 class Theme;
 
@@ -36,13 +36,14 @@ class StatsFullView final : public QWidget
 {
     Q_OBJECT
 public:
+    /// `userDir` is where journal/<day>.json lives, for the calendar's tooltips.
     StatsFullView(const Theme &theme,
                   const StatsModel &model,
                   const routine::RoutineDefinition &definition,
+                  std::filesystem::path userDir,
                   QWidget *parent = nullptr);
 
     [[nodiscard]] CalendarView *calendar() const;
-    [[nodiscard]] DaysChartView *chart() const;
     /// The text of one list section by its title ("최근 연습" ...), for tests.
     [[nodiscard]] QString listText(const QString &title) const;
 
@@ -83,7 +84,6 @@ private:
     QVBoxLayout *m_layout; // of m_content
     std::vector<Tile> m_tiles;
     CalendarView *m_calendar = nullptr;
-    DaysChartView *m_chart = nullptr;
     QLabel *m_monthLabel = nullptr;
     QLabel *m_monthSummary = nullptr;
     std::vector<ListSection> m_lists;

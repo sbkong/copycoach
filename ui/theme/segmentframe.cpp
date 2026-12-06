@@ -28,35 +28,26 @@ constexpr int borderPx = 1;
 constexpr qreal halfPixel = 0.5;
 constexpr qreal ovalPenWidth = 2.2; // the marker stroke (routine-chalk.html: 2 px)
 
-// The oval as a hand draws it (user 2026-12-06 "손으로 그린 타원 느낌"): the pen starts at the lower left,
-// goes round once and a little past the start, wobbles a pixel in and out on the way, and the whole thing
-// leans a touch to the left. The wobble is a fixed function of the angle and the button's index, so the
-// shape is the same every paint and differs from button to button like separate strokes would.
+// The oval as a hand draws it in one clean stroke (user 2026-12-06 "손으로 그린 타원 느낌", then "쭈글쭈글한
+// 원을 원하진 않았음"): the pen starts at the lower left, goes round once and a little past the start with the
+// tail drifting inward, and the whole thing leans a touch to the left. No wobble along the way.
 constexpr int ovalSteps = 64;
-constexpr qreal ovalTurns = 1.07; // the pen overlaps its start by this much of a turn
+constexpr qreal ovalTurns = 1.05; // the pen overlaps its start by this much of a turn
 constexpr qreal ovalStartAngle = 3.6; // radians: lower left
-constexpr qreal ovalWobblePx = 1.0;
-constexpr qreal ovalWobbleFinePx = 0.6;
-constexpr qreal ovalTailDriftPx = 1.4; // the overlapping tail drifts this far inward
+constexpr qreal ovalTailDriftPx = 1.2; // the overlapping tail drifts this far inward
 constexpr qreal ovalTiltRadians = -0.035;
 
-QPainterPath chalkOval(const QRectF &rect, int seed)
+QPainterPath chalkOval(const QRectF &rect)
 {
     const QPointF centre = rect.center();
     const qreal rx = rect.width() / 2;
     const qreal ry = rect.height() / 2;
-    const qreal phase = seed * 1.7;
-    const qreal phaseFine = seed * 2.9;
     QPainterPath path;
     for (int i = 0; i <= ovalSteps; ++i) {
         const qreal turn = ovalTurns * i / ovalSteps;
         const qreal angle = (2 * std::numbers::pi * turn) + ovalStartAngle;
-        qreal wobble =
-            (ovalWobblePx * std::sin((3 * angle) + phase)) + (ovalWobbleFinePx * std::sin((5 * angle) + phaseFine));
-        if (turn > 1) {
-            wobble -= ovalTailDriftPx * (turn - 1) / (ovalTurns - 1);
-        }
-        const QPointF p((rx + wobble) * std::cos(angle), (ry + wobble) * std::sin(angle));
+        const qreal drift = turn > 1 ? ovalTailDriftPx * (turn - 1) / (ovalTurns - 1) : 0.0;
+        const QPointF p((rx - drift) * std::cos(angle), (ry - drift) * std::sin(angle));
         const QPointF tilted((p.x() * std::cos(ovalTiltRadians)) - (p.y() * std::sin(ovalTiltRadians)),
                              (p.x() * std::sin(ovalTiltRadians)) + (p.y() * std::cos(ovalTiltRadians)));
         if (i == 0) {
@@ -374,20 +365,15 @@ void SegmentFrame::paintEvent(QPaintEvent * /*event*/)
         return;
     }
     const qreal reach = ovalReach();
-    int seed = 0;
-    for (std::size_t i = 0; i < m_buttons.size(); ++i) {
-        seed = m_buttons[i]->isChecked() ? static_cast<int>(i) : seed;
-    }
-    painter.drawPath(chalkOval(m_pill.adjusted(-reach, halfPixel, reach, -halfPixel), seed));
+    painter.drawPath(chalkOval(m_pill.adjusted(-reach, halfPixel, reach, -halfPixel)));
 }
 
 void SegmentFrame::paintChecked(QPainter &painter) const
 {
     const qreal reach = ovalReach();
-    for (std::size_t i = 0; i < m_buttons.size(); ++i) {
-        if (m_buttons[i]->isChecked()) {
-            painter.drawPath(
-                chalkOval(pillFor(m_buttons[i]).adjusted(-reach, halfPixel, reach, -halfPixel), static_cast<int>(i)));
+    for (const QToolButton *button : m_buttons) {
+        if (button->isChecked()) {
+            painter.drawPath(chalkOval(pillFor(button).adjusted(-reach, halfPixel, reach, -halfPixel)));
         }
     }
 }

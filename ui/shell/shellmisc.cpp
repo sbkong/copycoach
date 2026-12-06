@@ -195,7 +195,8 @@ void Shell::showStatsFull()
     if (m_statsDialog == nullptr) {
         m_statsDialog = new QDialog(this);
         m_statsDialog->setWindowTitle(tr("연습 기록"));
-        auto *view = new StatsFullView(*m_theme, *m_statsModel, m_session->definition(), m_statsDialog);
+        auto *view =
+            new StatsFullView(*m_theme, *m_statsModel, m_session->definition(), m_paths->userDir, m_statsDialog);
         connect(view, &StatsFullView::clearRequested, this, &Shell::clearRecords);
         auto *layout = new QVBoxLayout(m_statsDialog);
         layout->setContentsMargins(0, 0, 0, 0);

@@ -12,6 +12,7 @@
 #include "ui/theme/theme.h"
 
 #include <QDateTime>
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
@@ -50,6 +51,11 @@ QLabel *sectionTitle(const QString &text, const Theme &theme, QWidget *parent)
     return label;
 }
 
+QString monthText(QDate month)
+{
+    return QStringLiteral("%1년 %2월").arg(month.year()).arg(month.month());
+}
+
 QLabel *secondaryLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
@@ -78,6 +84,7 @@ QString keysText(const std::vector<std::string> &keys)
 StatsFullView::StatsFullView(const Theme &theme,
                              const StatsModel &model,
                              const routine::RoutineDefinition &definition,
+                             std::filesystem::path userDir,
                              QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)
@@ -102,6 +109,7 @@ StatsFullView::StatsFullView(const Theme &theme,
     m_layout->addWidget(heading);
     buildTiles();
     buildCalendar();
+    m_calendar->setJournalDir(std::move(userDir));
     buildLists();
     connect(m_model, &StatsModel::changed, this, &StatsFullView::sync);
     connect(m_theme, &Theme::changed, this, &StatsFullView::applyTheme);
@@ -112,11 +120,6 @@ StatsFullView::StatsFullView(const Theme &theme,
 CalendarView *StatsFullView::calendar() const
 {
     return m_calendar;
-}
-
-DaysChartView *StatsFullView::chart() const
-{
-    return m_chart;
 }
 
 QString StatsFullView::listText(const QString &title) const
@@ -145,7 +148,7 @@ void StatsFullView::buildTiles()
     m_layout->addLayout(row);
 }
 
-/// "연습 달력": the month header, the grid and, under its own title, the 14-day chart.
+/// "연습 달력": the month header and the heatmap grid (the 14-day chart went 2026-12-06: the heat says it).
 void StatsFullView::buildCalendar()
 {
     QVBoxLayout *layout = m_layout;
@@ -154,10 +157,6 @@ void StatsFullView::buildCalendar()
     m_calendar = new CalendarView(*m_theme, *m_model, m_content);
     layout->addLayout(buildMonthHeader());
     layout->addWidget(m_calendar);
-    layout->addWidget(sectionTitle(tr("최근 14일"), *m_theme, m_content));
-    layout->addWidget(makeDivider(*m_theme, m_content));
-    m_chart = new DaysChartView(*m_theme, *m_model, m_content);
-    layout->addWidget(m_chart);
 }
 
 /// Month buttons, the month, "이번 달", and the month's total at the right.
@@ -171,6 +170,10 @@ QLayout *StatsFullView::buildMonthHeader()
     m_monthLabel = new QLabel(m_content);
     m_monthLabel->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
     m_monthLabel->setAccessibleName(tr("달력 월"));
+    // as wide as the longest month name, so the arrows stay put from month to month (user 2026-12-06 "간격 유지")
+    m_monthLabel->setFixedWidth(QFontMetrics(m_monthLabel->font()).horizontalAdvance(monthText(QDate(2026, 12, 1)))
+                                + m_theme->spacing(theme::Spacing::Control));
+    m_monthLabel->setAlignment(Qt::AlignCenter);
     header->addWidget(m_monthLabel);
     auto *next = new QToolButton(m_content);
     next->setText(tr(">"));
@@ -249,7 +252,7 @@ void StatsFullView::syncTiles()
 void StatsFullView::syncCalendarHeader()
 {
     const QDate month = m_calendar->month();
-    m_monthLabel->setText(tr("%1년 %2월").arg(month.year()).arg(month.month()));
+    m_monthLabel->setText(monthText(month));
     m_monthSummary->setText(tr("%1일 연습 · %2분").arg(m_calendar->practisedDays()).arg(m_calendar->monthMinutes()));
 }
 
@@ -413,7 +416,6 @@ void StatsFullView::applyTheme()
 {
     syncLists();
     m_calendar->update();
-    m_chart->update();
 }
 
 } // namespace cc::ui

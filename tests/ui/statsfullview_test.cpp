@@ -3,6 +3,7 @@
 // The full stats view (stats.md section 3, user's sample 2026-11-29): tiles, calendar, chart and lists from a
 // seeded store; the empty state without one; month navigation.
 #include "core/routine/definition.h"
+#include "core/routine/journal.h"
 #include "core/routine/state.h"
 #include "core/stats/sqlitestore.h"
 #include "ui/routine/routinesession.h"
@@ -81,7 +82,7 @@ TEST_CASE("stats full view: without records every tile is zero, the lists show t
 {
     const Fixture f;
     const StatsModel model(nullptr, f.settings, f.timer);
-    StatsFullView view(f.theme, model, f.session.definition());
+    StatsFullView view(f.theme, model, f.session.definition(), f.userDir);
     view.show();
     QTest::qWait(20);
     REQUIRE(childNamed<QLabel>(&view, QStringLiteral("오늘"))->text() == QStringLiteral("0분"));
@@ -95,7 +96,18 @@ TEST_CASE("stats full view: without records every tile is zero, the lists show t
     const QDate today = QDate::currentDate();
     REQUIRE(view.calendar()->month() == QDate(today.year(), today.month(), 1));
     REQUIRE(childNamed<QLabel>(&view, QStringLiteral("이번 달 요약"))->text() == QStringLiteral("0일 연습 · 0분"));
-    REQUIRE(view.chart()->scaleMinutes() == 1); // the sample's "1분" scale on an empty chart
+    REQUIRE(view.calendar()->levelOn(today) == 0);
+    // the month arrows stay where they are whatever the month's name (user 2026-12-06 "간격 유지")
+    QToolButton *next = childNamed<QToolButton>(&view, QStringLiteral("다음 달"));
+    QToolButton *previous = childNamed<QToolButton>(&view, QStringLiteral("이전 달"));
+    const int nextX = next->x();
+    for (int i = 0; i < 11; ++i) {
+        previous->click();
+    }
+    QTest::qWait(20);
+    REQUIRE(childNamed<QLabel>(&view, QStringLiteral("달력 월"))->text()
+            != QStringLiteral("%1년 12월").arg(today.year()));
+    REQUIRE(next->x() == nextX);
 }
 
 TEST_CASE("stats full view: a seeded store fills the tiles, the calendar, the chart and the four lists")
@@ -109,7 +121,7 @@ TEST_CASE("stats full view: a seeded store fills the tiles, the calendar, the ch
     store.record(start("01", "diagonal", {"G"}));
     store.record(stop("01", 120));
     const StatsModel model(&store, f.settings, f.timer);
-    StatsFullView view(f.theme, model, f.session.definition());
+    StatsFullView view(f.theme, model, f.session.definition(), f.userDir);
     view.show();
     QTest::qWait(20);
 
@@ -120,7 +132,20 @@ TEST_CASE("stats full view: a seeded store fills the tiles, the calendar, the ch
     REQUIRE(view.calendar()->minutesOn(QDate::currentDate()) == 10);
     REQUIRE(view.calendar()->practisedDays() == 1);
     REQUIRE(childNamed<QLabel>(&view, QStringLiteral("이번 달 요약"))->text() == QStringLiteral("1일 연습 · 10분"));
-    REQUIRE(view.chart()->scaleMinutes() == 10);
+    // heat: today is the month's busiest day, so the top level; a hover text carries the minutes and the journal
+    REQUIRE(view.calendar()->levelOn(QDate::currentDate()) == CalendarView::levels);
+    routine::PracticeJournal journal;
+    journal.memo = "Fmaj7 3도 손가락 늦음";
+    journal.next = "템포 66";
+    const std::string today = QDate::currentDate().toString(Qt::ISODate).toStdString();
+    REQUIRE(routine::saveJournal(routine::journalPath(f.userDir, today), journal));
+    const QString tip = view.calendar()->tooltipFor(QDate::currentDate());
+    REQUIRE(tip.startsWith(
+        QStringLiteral("%1월 %2일 · 10분").arg(QDate::currentDate().month()).arg(QDate::currentDate().day())));
+    REQUIRE(tip.contains(QStringLiteral("메모: Fmaj7 3도 손가락 늦음")));
+    REQUIRE(tip.contains(QStringLiteral("다음에: 템포 66")));
+    REQUIRE_FALSE(tip.contains(QStringLiteral("잘된 것")));
+    REQUIRE(std::filesystem::remove(routine::journalPath(f.userDir, today)));
 
     const QString perModule = view.listText(QStringLiteral("연습 종류별"));
     REQUIRE(perModule.contains(QStringLiteral("스케일 · 2분 · 1회 · 20 %")));
