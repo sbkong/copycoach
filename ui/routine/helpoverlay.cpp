@@ -106,6 +106,7 @@ void HelpOverlay::buildFigure(QVBoxLayout *into)
 
 void HelpOverlay::buildButtons(QVBoxLayout *into)
 {
+    into->addWidget(makeDivider(*m_theme, this)); // a rule between the figure and the controls (user 2026-12-07)
     auto *row = new QHBoxLayout();
     row->setSpacing(m_theme->spacing(theme::Spacing::Control));
     m_listen = new QToolButton(this);

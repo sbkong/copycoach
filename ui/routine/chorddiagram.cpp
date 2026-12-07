@@ -21,7 +21,8 @@ constexpr int windowFrets = 4; // frets shown from the lowest fretted note
 constexpr int dotRadius = 7;
 constexpr int stringGap = 15;
 constexpr int topPad = 4;
-constexpr int bottomPad = 14; // the fret-number row
+constexpr int bottomPad =
+    22; // the fret-number row, clear below the lowest string's dot (user 2026-12-07: it was covered)
 constexpr int leftPad = 10;
 constexpr int rightPad = 6;
 constexpr int cellTarget = 22; // the width stretches with the number of frets, so a scale form is not squeezed
@@ -104,26 +105,38 @@ QSize ChordDiagram::minimumSizeHint() const
     return sizeHint(); // the board keeps its size: a strip of diagrams must not squeeze them flat
 }
 
-/// Strings, frets (a thick nut at fret 0) and the fret numbers under the board.
+bool ChordDiagram::isPlayed(int string) const
+{
+    return std::ranges::any_of(m_dots, [string](const DiagramDot &dot) {
+        return dot.position.string == string;
+    });
+}
+
+/// The frets (a thick nut at fret 0), the strings (a played string solid, an unused one a faint dashed line so the
+/// shape reads as a real fingering) and the fret numbers below the board.
 void ChordDiagram::paintBoard(QPainter &painter, const Geometry &geom) const
 {
     const QColor line = m_theme->color(theme::Token::BorderColorEmphasis);
-    painter.setPen(QPen(line, 1.0));
-    for (int string = 1; string <= strings; ++string) {
-        painter.drawLine(QPointF(geom.fretX(m_firstFret), Geometry::stringY(string)),
-                         QPointF(geom.fretX(m_lastFret), Geometry::stringY(string)));
-    }
+    const QColor faint = m_theme->color(theme::Token::BorderColorDefault);
     for (int fret = m_firstFret; fret <= m_lastFret; ++fret) {
         painter.setPen(QPen(line, fret == 0 ? 2.5 : 1.0));
         painter.drawLine(QPointF(geom.fretX(fret), Geometry::stringY(1) - 6),
                          QPointF(geom.fretX(fret), Geometry::stringY(strings) + 6));
     }
+    for (int string = 1; string <= strings; ++string) {
+        QPen pen(isPlayed(string) ? line : faint, 1.0);
+        pen.setStyle(isPlayed(string) ? Qt::SolidLine : Qt::DashLine); // an unused string: dashed (user 2026-12-07)
+        painter.setPen(pen);
+        painter.drawLine(QPointF(geom.fretX(m_firstFret), Geometry::stringY(string)),
+                         QPointF(geom.fretX(m_lastFret), Geometry::stringY(string)));
+    }
     QFont numbers = m_theme->font(theme::TypeStyle::Caption);
     numbers.setPointSizeF(numbers.pointSizeF() - 2);
     painter.setFont(numbers);
     painter.setPen(m_theme->color(theme::Token::ContentColorSecondary));
+    const qreal numberY = Geometry::stringY(strings) + dotRadius + 2; // below the lowest string's dot
     for (int fret = m_firstFret + 1; fret <= m_lastFret; ++fret) {
-        painter.drawText(QRectF(geom.fretX(fret - 1), Geometry::stringY(strings) + 2, geom.cellW, bottomPad - 2),
+        painter.drawText(QRectF(geom.fretX(fret - 1), numberY, geom.cellW, bottomPad - dotRadius - 2),
                          Qt::AlignCenter,
                          QString::number(fret));
     }

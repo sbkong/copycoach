@@ -50,6 +50,7 @@ private:
     struct Geometry;
     void computeWindow();
     void paintBoard(QPainter &painter, const Geometry &geom) const;
+    [[nodiscard]] bool isPlayed(int string) const;
 
     const Theme *m_theme;
     std::vector<DiagramDot> m_dots;
