@@ -108,6 +108,12 @@ const std::map<std::string, QString> &modeTexts()
         {"diagonal",
          QStringLiteral("루트를 6번줄에 잡으면 미파솔라, 5번줄에 잡으면 시도레로 시작합니다. 두 폼을 합치면 지판 "
                         "전체입니다. 선법이 바뀌어도 운지는 같고 시작음만 다릅니다.")},
+        {"vertical",
+         QStringLiteral("루트 프렛 한 칸 아래부터 네 칸 안에서 여섯 줄을 다 칩니다(손가락 하나에 프렛 하나). 포지션을 "
+                        "옮기지 않고 한 키의 음을 전부 보는 연습입니다.")},
+        {"horizontal",
+         QStringLiteral("루트 줄 한 줄에서 0프렛부터 22프렛까지 스케일 음만 칩니다. 줄 하나 위에서 온음·반음 간격을 "
+                        "눈과 손에 익힙니다.")},
         {"diatonic-loop",
          QStringLiteral("한 키의 다이어토닉 코드 일곱 개를 5도권으로 한 바퀴 돕니다. 스탠다드 진행 대부분이 이 안에 "
                         "있습니다(Autumn Leaves, Fly Me to the Moon). 코드마다 토닉인지 넌토닉인지 소리 내어 말하면서 "

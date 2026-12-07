@@ -156,7 +156,14 @@ RoutineDefinition builtInRoutineDefinition()
                          10,
                          {ModeDefinition{"diagonal",
                                          "대각선",
+                                         {{"root_on", {"5A", "6E"}}, {"mode", {"1", "2", "3", "4", "5", "6", "7"}}}},
+                          ModeDefinition{"vertical",
+                                         "수직",
+                                         {{"root_on", {"5A", "6E"}}, {"mode", {"1", "2", "3", "4", "5", "6", "7"}}}},
+                          ModeDefinition{"horizontal",
+                                         "수평",
                                          {{"root_on", {"5A", "6E"}}, {"mode", {"1", "2", "3", "4", "5", "6", "7"}}}}}},
+        // 01: three fingering patterns over the same options (user 2026-12-07; routine-spec.md section 3.1)
         ModuleDefinition{
             "02",
             "쉘 + 드롭 2",

@@ -36,7 +36,6 @@ ScoreTabPage::ScoreTabPage(const Theme &theme, Settings &settings, QWidget *pare
     , m_notation(new QComboBox(this))
     , m_instrumentMode(new QComboBox(this))
     , m_followCursor(new QCheckBox(tr("재생 시 커서 추적"), this))
-    , m_fingeringPreset(new QComboBox(this))
 {
     auto *layout = new QVBoxLayout(this);
     auto *heading = new QLabel(tr("악보·TAB"), this);
@@ -50,7 +49,6 @@ ScoreTabPage::ScoreTabPage(const Theme &theme, Settings &settings, QWidget *pare
     bindEnumCombo(m_tuning, setting::Key::ScoreDefaultTuning);
     bindEnumCombo(m_notation, setting::Key::ScoreNotation);
     bindEnumCombo(m_instrumentMode, setting::Key::ScoreInstrumentMode);
-    bindEnumCombo(m_fingeringPreset, setting::Key::ScoreFingeringPreset);
     connect(m_capo, &QSpinBox::valueChanged, this, [this](int fret) {
         if (!m_syncing) {
             m_settings->setValue(setting::Key::ScoreDefaultCapo, nlohmann::json(fret));
@@ -88,12 +86,6 @@ void ScoreTabPage::buildForm(QFormLayout *form)
     form->addRow(tr("지판·건반"), m_instrumentMode);
     m_followCursor->setAccessibleName(tr("커서 추적"));
     form->addRow(QString(), m_followCursor);
-    m_fingeringPreset->addItem(tr("수직"), QStringLiteral("vertical"));
-    m_fingeringPreset->addItem(tr("수평"), QStringLiteral("horizontal"));
-    m_fingeringPreset->addItem(tr("대각선"), QStringLiteral("diagonal"));
-    m_fingeringPreset->setAccessibleName(tr("운지 패턴"));
-    form->addRow(tr("운지 패턴"), m_fingeringPreset);
-    form->addRow(QString(), new QLabel(tr("음 예측(회색 음표)에 적용하는 운지 패턴입니다."), this));
 }
 
 void ScoreTabPage::bindEnumCombo(QComboBox *combo, setting::Key key)
@@ -113,7 +105,6 @@ void ScoreTabPage::syncFromSettings()
     selectData(m_notation, m_settings->stringValue(setting::Key::ScoreNotation));
     selectData(m_instrumentMode, m_settings->stringValue(setting::Key::ScoreInstrumentMode));
     m_followCursor->setChecked(m_settings->boolValue(setting::Key::ScoreFollowCursor));
-    selectData(m_fingeringPreset, m_settings->stringValue(setting::Key::ScoreFingeringPreset));
     m_syncing = false;
 }
 
@@ -123,8 +114,7 @@ void ScoreTabPage::restoreDefaults()
                                    setting::Key::ScoreDefaultCapo,
                                    setting::Key::ScoreNotation,
                                    setting::Key::ScoreInstrumentMode,
-                                   setting::Key::ScoreFollowCursor,
-                                   setting::Key::ScoreFingeringPreset}) {
+                                   setting::Key::ScoreFollowCursor}) {
         m_settings->setValue(key, Settings::defaultValue(key));
     }
 }

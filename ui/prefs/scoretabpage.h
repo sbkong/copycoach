@@ -11,8 +11,9 @@ class QFormLayout;
 class QSpinBox;
 
 // Preferences > 악보·탭 (ia.md section 7): the defaults a new track or project starts from (tuning, capo,
-// notation, instrument view mode, cursor follow, fingering preset). Applies immediately; per-song values
-// live in the track inspector.
+// notation, instrument view mode, cursor follow). The fingering preset row left for the scale module's 운지 패턴
+// (user 2026-12-07; score.fingering-preset stays a stored value for note prediction). Applies immediately; per-song
+// values live in the track inspector.
 namespace cc::ui
 {
 
@@ -38,7 +39,6 @@ private:
     QComboBox *m_notation;
     QComboBox *m_instrumentMode;
     QCheckBox *m_followCursor;
-    QComboBox *m_fingeringPreset;
     bool m_syncing = false;
 };
 

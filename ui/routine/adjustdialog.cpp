@@ -198,7 +198,7 @@ void AdjustDialog::buildModes(Block &block, QVBoxLayout *into, const routine::Mo
     for (const routine::ModeDefinition &mode : module.modes) {
         addModeButton(block, module.id, mode);
     }
-    addRow(into, tr("모드"), block.modes, *m_theme, this);
+    addRow(into, module.id == scaleModuleId ? tr("운지 패턴") : tr("모드"), block.modes, *m_theme, this);
 }
 
 void AdjustDialog::addModeButton(Block &block, const std::string &moduleId, const routine::ModeDefinition &mode)

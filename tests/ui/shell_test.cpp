@@ -455,9 +455,12 @@ TEST_CASE("shell: the today rows and the mode buttons follow the session and dri
     modeButton(QStringLiteral("오픈"))->click();
     REQUIRE(f.session.state().modeId == "open");
     REQUIRE(modeButton(QStringLiteral("다이어토닉 루프")) == nullptr); // only the current module's modes exist
-    modules->nameButton(0)->click(); // one mode (대각선) is nothing to choose: the group hides (user 2026-11-28)
+    modules->nameButton(0)->click(); // the scale's 운지 패턴: 대각선 · 수직 · 수평 (user 2026-12-07)
     QTest::qWait(20);
-    REQUIRE_FALSE(modeButton(QStringLiteral("대각선"))->isVisible());
+    REQUIRE(modeButton(QStringLiteral("대각선"))->isVisible());
+    REQUIRE(modeButton(QStringLiteral("수직")) != nullptr);
+    REQUIRE(modeButton(QStringLiteral("수평")) != nullptr);
+    REQUIRE(f.session.state().modeId == "diagonal"); // the routine's own form stays the default
 }
 
 TEST_CASE("shell: today's routine heads the inspector and offers the plan back only when strayed")

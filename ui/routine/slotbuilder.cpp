@@ -244,6 +244,19 @@ QString modeName(int mode)
     return QString::fromUtf8(names[static_cast<std::size_t>(mode - 1)]);
 }
 
+/// The scale module's fingering pattern = its mode id (user 2026-12-07): 수직 · 수평 · 대각선.
+std::vector<theory::ScaleNote>
+scaleForm(const std::string &modeId, theory::PitchClass parent, theory::RootString rootOn, const theory::Tuning &tuning)
+{
+    if (modeId == "vertical") {
+        return theory::verticalMajorForm(parent, rootOn, tuning);
+    }
+    if (modeId == "horizontal") {
+        return theory::horizontalMajorForm(parent, rootOn, tuning);
+    }
+    return theory::diagonalMajorForm(parent, rootOn, tuning);
+}
+
 std::vector<Slot> scaleSlots(const routine::RoutineState &state, const theory::Tuning &tuning)
 {
     const int mode = std::clamp(option(state, "mode", "1").toInt(), 1, theory::modeCount);
@@ -254,7 +267,7 @@ std::vector<Slot> scaleSlots(const routine::RoutineState &state, const theory::T
     slot.name = keyLabel(state.currentKey) + QLatin1Char(' ') + modeName(mode);
     slot.chordColor = Token::ChordCColor;
     slot.isScaleRun = true;
-    for (const theory::ScaleNote &note : theory::diagonalMajorForm(parent, rootOn, tuning)) {
+    for (const theory::ScaleNote &note : scaleForm(state.modeId, parent, rootOn, tuning)) {
         const int degree = theory::modeDegreeOf(note.parentDegree, mode);
         const theory::PitchClass pitch = tuning.pitchClassAt(note.position);
         slot.notes.push_back(SlotNote{note.position,

@@ -230,10 +230,11 @@ void InspectorPanel::buildModeGroup()
     auto *host = qobject_cast<QVBoxLayout *>(m_modeHost->layout());
     const routine::ModeDefinition *mode = m_session->mode();
     m_modeHelp = nullptr;
+    const QString title = module->id == scaleModuleId ? tr("운지 패턴") : tr("모드"); // 수직 · 수평 · 대각선
     if (mode != nullptr) { // the line that sat under the mode buttons above the board until 2026-11-29
-        m_modeHelp = helpButton(tr("모드"), modeHelp(mode->id), *m_theme, this);
+        m_modeHelp = helpButton(title, modeHelp(mode->id), *m_theme, this);
     }
-    addGroupTitle(host, tr("모드"), m_modeHelp, *m_theme, this);
+    addGroupTitle(host, title, m_modeHelp, *m_theme, this);
     std::vector<std::string> values;
     std::vector<QString> labels;
     for (const routine::ModeDefinition &each : module->modes) {

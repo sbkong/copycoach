@@ -127,3 +127,91 @@ TEST_CASE("scale: modes map to a parent major and label degrees from the practis
     REQUIRE(modeDegreeOf(6, 7) == 7);
     REQUIRE(modeDegreeOf(3, 1) == 3);
 }
+
+// User 2026-12-07: the two other fingering patterns (routine-spec.md section 3.2 rules 5-6).
+TEST_CASE("scale: the vertical form is one four-fret position and the horizontal form one string")
+{
+    const Tuning &tuning = standardTuning();
+    SECTION("C major examples confirmed by the user")
+    {
+        const auto fiveA = verticalMajorForm(0, RootString::Five, tuning);
+        const std::set<std::pair<int, int>> expectedFiveA{{6, 3},
+                                                          {6, 5},
+                                                          {5, 2},
+                                                          {5, 3},
+                                                          {5, 5},
+                                                          {4, 2},
+                                                          {4, 3},
+                                                          {4, 5},
+                                                          {3, 2},
+                                                          {3, 4},
+                                                          {3, 5},
+                                                          {2, 3},
+                                                          {2, 5},
+                                                          {1, 3},
+                                                          {1, 5}};
+        REQUIRE(positionsOf(fiveA) == expectedFiveA);
+        const auto sixE = verticalMajorForm(0, RootString::Six, tuning);
+        REQUIRE(sixE.size() == 17);
+        REQUIRE(positionsOf(sixE).contains({6, 7}));
+        REQUIRE(positionsOf(sixE).contains({1, 10}));
+        const auto along = horizontalMajorForm(0, RootString::Six, tuning);
+        const std::set<std::pair<int, int>> expectedAlong{{6, 0},
+                                                          {6, 1},
+                                                          {6, 3},
+                                                          {6, 5},
+                                                          {6, 7},
+                                                          {6, 8},
+                                                          {6, 10},
+                                                          {6, 12},
+                                                          {6, 13},
+                                                          {6, 15},
+                                                          {6, 17},
+                                                          {6, 19},
+                                                          {6, 20},
+                                                          {6, 22}};
+        REQUIRE(positionsOf(along) == expectedAlong);
+        REQUIRE(horizontalMajorForm(0, RootString::Five, tuning).size() == 14);
+        // E major with the root on the open 6th string: the open position, B once (open B, not G string fret 4)
+        const auto open = verticalMajorForm(4, RootString::Six, tuning);
+        REQUIRE(open.size() == 17);
+        REQUIRE(positionsOf(open).contains({2, 0}));
+        REQUIRE_FALSE(positionsOf(open).contains({3, 4}));
+        REQUIRE(positionsOf(open).contains({1, 4}));
+    }
+    SECTION("12 keys x 2 root strings: window, order, open position for a root on fret 0")
+    {
+        for (int key = 0; key < 12; ++key) {
+            for (const RootString rootOn : {RootString::Five, RootString::Six}) {
+                INFO("key " << key << " rootOn " << static_cast<int>(rootOn));
+                const auto vertical = verticalMajorForm(key, rootOn, tuning);
+                REQUIRE(vertical.size() >= 15);
+                REQUIRE(vertical.size() <= 17);
+                int lowest = 24;
+                int highest = 0;
+                Midi previous = -1;
+                for (const ScaleNote &n : vertical) {
+                    REQUIRE(tuning.pitchAt(n.position) > previous);
+                    previous = tuning.pitchAt(n.position);
+                    REQUIRE(tuning.pitchClassAt(n.position) == degreePitchClass(key, n.parentDegree));
+                    lowest = std::min(lowest, n.position.fret);
+                    highest = std::max(highest, n.position.fret);
+                }
+                REQUIRE(highest - lowest <= (lowest == 0 ? 4 : 3)); // the open position spans one more fret
+                REQUIRE(lowest >= 0);
+                const auto horizontal = horizontalMajorForm(key, rootOn, tuning);
+                REQUIRE(horizontal.size() >= 13);
+                previous = -1;
+                std::set<int> degrees;
+                for (const ScaleNote &n : horizontal) {
+                    REQUIRE(n.position.string == static_cast<int>(rootOn));
+                    REQUIRE(n.position.fret <= horizontalFretLimit);
+                    REQUIRE(tuning.pitchAt(n.position) > previous);
+                    previous = tuning.pitchAt(n.position);
+                    degrees.insert(n.parentDegree);
+                }
+                REQUIRE(degrees.size() == 7);
+            }
+        }
+    }
+}
