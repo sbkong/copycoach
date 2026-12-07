@@ -131,8 +131,10 @@ set(CC_UI_SOURCES
     routine/inspectorpanel.cpp
     routine/routinehelp.h
     routine/routinehelp.cpp
-    routine/helpwindow.h
-    routine/helpwindow.cpp
+    routine/chorddiagram.h
+    routine/chorddiagram.cpp
+    routine/helpoverlay.h
+    routine/helpoverlay.cpp
     routine/statsmodel.h
     routine/statsmodel.cpp
     routine/statspanel.h

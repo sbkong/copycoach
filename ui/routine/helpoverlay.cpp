@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 sbkong
-#include "ui/routine/helpwindow.h"
+#include "ui/routine/helpoverlay.h"
 
 #include "generated/settingkeys.h"
-#include "ui/fretboard/fretboardview.h"
+#include "ui/routine/chorddiagram.h"
 #include "ui/routine/notelabel.h"
 #include "ui/routine/routinesession.h"
 #include "ui/shell/settings.h"
@@ -28,8 +28,8 @@ namespace cc::ui
 namespace
 {
 
-constexpr int windowWidth = 560; // the mockup's width; the texts wrap, the board follows
-constexpr int photoWidth = 520;
+constexpr int cardWidth = 600; // the mockup's width; the diagram strip scrolls when the progression is long
+constexpr int photoWidth = 540;
 constexpr std::array<const char *, 2> photoExtensions{".png", ".jpg"};
 
 QLabel *paragraph(const QString &text, const Theme &theme, QWidget *parent)
@@ -41,41 +41,19 @@ QLabel *paragraph(const QString &text, const Theme &theme, QWidget *parent)
     return label;
 }
 
-/// The example's root display: drop 2 hides the roots, everything else shows them.
 RootDisplay rootDisplayOf(const HelpTopic &topic)
 {
     return topic.example && topic.example->rootHidden ? RootDisplay::Hide : RootDisplay::Show;
 }
 
-/// One dot of the board: the shown slot's note in its own colour, a later slot's note faint in the chord colour.
-FretDot dotFor(const SlotNote &note, const QColor &fill, const QString &label, bool shown)
-{
-    FretDot dot;
-    dot.position = note.position;
-    dot.label = label;
-    dot.fill = fill;
-    dot.shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-    dot.emphasized = shown && note.altered;
-    dot.faint = !shown;
-    return dot;
-}
-
-/// The fret under a chord's name: its root, else its lowest note.
-int rootFretOf(const Slot &slot)
-{
-    const auto root = std::ranges::find_if(slot.notes, &SlotNote::isRoot);
-    const SlotNote &note = root == slot.notes.end() ? slot.notes.front() : *root;
-    return note.position.fret;
-}
-
 } // namespace
 
-HelpWindow::HelpWindow(const Theme &theme,
-                       const Settings &settings,
-                       const RoutineSession &session,
-                       std::filesystem::path photoDir,
-                       QWidget *parent)
-    : QDialog(parent)
+HelpOverlay::HelpOverlay(const Theme &theme,
+                         const Settings &settings,
+                         const RoutineSession &session,
+                         std::filesystem::path photoDir,
+                         QWidget *parent)
+    : QFrame(parent, Qt::Popup | Qt::FramelessWindowHint)
     , m_theme(&theme)
     , m_settings(&settings)
     , m_session(&session)
@@ -84,50 +62,49 @@ HelpWindow::HelpWindow(const Theme &theme,
     , m_title(new QLabel(this))
     , m_paragraphs(new QVBoxLayout())
 {
-    setWindowTitle(tr("도움말"));
-    setModal(false);
+    setFrameShape(QFrame::Box); // a plain card; the content layer's emphasis border frames it
+    bindInk(this, QPalette::Window, theme::Token::BackgroundContentColor, theme);
+    bindInk(this, QPalette::WindowText, theme::Token::ContentColorDefault, theme);
+    setAutoFillBackground(true);
     auto *layout = new QVBoxLayout(this);
     const int edge = theme.spacing(theme::Spacing::SurfaceEdge);
     layout->setContentsMargins(edge, edge, edge, edge);
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
+    auto *head = new QHBoxLayout(); // title and crumb on one line (user 2026-12-07: denser than the window sample)
+    m_title->setFont(theme.font(theme::TypeStyle::Subtitle));
+    m_title->setAccessibleName(tr("도움말 제목"));
+    bindInk(m_title, QPalette::WindowText, theme::Token::ContentColorDefault, theme); // the primary ink, bold Subtitle
+    head->addWidget(m_title);
+    head->addStretch();
     m_crumb->setFont(theme.font(theme::TypeStyle::Caption));
     bindInk(m_crumb, QPalette::WindowText, theme::Token::ContentColorSecondary, theme);
-    layout->addWidget(m_crumb);
-    m_title->setFont(theme.font(theme::TypeStyle::Title));
-    m_title->setAccessibleName(tr("도움말 제목"));
-    layout->addWidget(m_title);
+    head->addWidget(m_crumb);
+    layout->addLayout(head);
     layout->addWidget(makeTitleRule(theme, this));
     m_paragraphs->setSpacing(theme.spacing(theme::Spacing::Unit));
     layout->addLayout(m_paragraphs);
     buildFigure(layout);
     buildButtons(layout);
-    layout->addStretch();
-    resize(windowWidth, sizeHint().height());
+    setFixedWidth(cardWidth);
 }
 
-/// The board with its caption and, under it, the photo (both hidden until a topic needs them).
-void HelpWindow::buildFigure(QVBoxLayout *into)
+void HelpOverlay::buildFigure(QVBoxLayout *into)
 {
     m_figure = new QWidget(this);
     auto *figure = new QVBoxLayout(m_figure);
     figure->setContentsMargins(0, 0, 0, 0);
     figure->setSpacing(m_theme->spacing(theme::Spacing::Unit));
-    m_board = new FretboardView(*m_theme, m_figure);
-    m_board->setWood(woodNamed(m_settings->stringValue(setting::Key::AppearanceFretboardWood)));
-    m_board->setMinimumHeight(m_board->sizeHint().height());
-    figure->addWidget(m_board);
-    m_figureCaption = new QLabel(m_figure);
-    m_figureCaption->setFont(m_theme->font(theme::TypeStyle::Caption));
-    bindInk(m_figureCaption, QPalette::WindowText, theme::Token::ContentColorSecondary, *m_theme);
-    figure->addWidget(m_figureCaption);
+    m_strip = new QHBoxLayout();
+    m_strip->setSpacing(0);
+    figure->addLayout(m_strip);
     into->addWidget(m_figure);
     m_photo = new QLabel(this);
     m_photo->setAccessibleName(tr("도움말 사진"));
-    m_photo->setAlignment(Qt::AlignCenter);
+    m_photo->setAlignment(Qt::AlignLeft);
     into->addWidget(m_photo);
 }
 
-void HelpWindow::buildButtons(QVBoxLayout *into)
+void HelpOverlay::buildButtons(QVBoxLayout *into)
 {
     auto *row = new QHBoxLayout();
     row->setSpacing(m_theme->spacing(theme::Spacing::Control));
@@ -137,12 +114,12 @@ void HelpWindow::buildButtons(QVBoxLayout *into)
     m_listen->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_listen->setProperty("accent", true); // the ▶ of the tray (2026-12-06)
     m_listen->setAccessibleName(tr("들어보기"));
-    connect(m_listen, &QToolButton::clicked, this, &HelpWindow::listenRequested);
+    connect(m_listen, &QToolButton::clicked, this, &HelpOverlay::listenRequested);
     row->addWidget(m_listen);
     m_onBoard = new QToolButton(this);
     m_onBoard->setText(tr("지판에서 보기"));
     m_onBoard->setAccessibleName(tr("지판에서 보기"));
-    connect(m_onBoard, &QToolButton::clicked, this, &HelpWindow::showOnBoardRequested);
+    connect(m_onBoard, &QToolButton::clicked, this, &HelpOverlay::showOnBoardRequested);
     row->addWidget(m_onBoard);
     row->addStretch();
     into->addLayout(row);
@@ -151,7 +128,7 @@ void HelpWindow::buildButtons(QVBoxLayout *into)
     into->addLayout(m_related);
 }
 
-bool HelpWindow::showTopic(const std::string &id)
+bool HelpOverlay::showTopic(const std::string &id)
 {
     const auto topic = helpTopic(id);
     if (!topic) {
@@ -159,15 +136,29 @@ bool HelpWindow::showTopic(const std::string &id)
     }
     m_topic = *topic;
     m_crumb->setText(m_topic.crumb);
-    m_title->setText(m_topic.title);
+    m_title->setText(m_topic.title.section(QLatin1Char(':'), 0, 0)); // the name; the crumb carries the context
     fillParagraphs();
     fillFigure();
     fillPhoto();
     fillRelated();
+    adjustSize();
     return true;
 }
 
-void HelpWindow::fillParagraphs()
+void HelpOverlay::popUpOver(QWidget *host)
+{
+    adjustSize();
+    const QWidget *over = host != nullptr ? host : parentWidget();
+    if (over != nullptr) {
+        const QPoint centre = over->mapToGlobal(over->rect().center());
+        move(centre.x() - (width() / 2), centre.y() - (height() / 2));
+    }
+    show();
+    raise();
+    setFocus(Qt::OtherFocusReason);
+}
+
+void HelpOverlay::fillParagraphs()
 {
     while (QLayoutItem *item = m_paragraphs->takeAt(0)) {
         delete item->widget();
@@ -178,8 +169,7 @@ void HelpWindow::fillParagraphs()
     }
 }
 
-/// The example run in the session's current key, the topic's slots of it.
-std::vector<Slot> HelpWindow::buildExample() const
+std::vector<Slot> HelpOverlay::buildExample() const
 {
     std::vector<Slot> shown;
     if (!m_topic.example) {
@@ -200,8 +190,42 @@ std::vector<Slot> HelpWindow::buildExample() const
     return shown;
 }
 
-void HelpWindow::fillFigure()
+/// One chord diagram: the slot's dots that the root display leaves on, coloured by the label/colour settings
+/// (plain theme colours on the chart, not the wood's set), with the chord name above.
+void HelpOverlay::addDiagram(const Slot &slot)
 {
+    const bool byDegree = m_settings->stringValue(setting::Key::ViewFretboardColor) == QStringLiteral("degree");
+    const RootDisplay display = rootDisplayOf(m_topic);
+    std::vector<DiagramDot> dots;
+    for (const SlotNote &note : slot.notes) {
+        if (!noteShown(note, display)) {
+            continue;
+        }
+        const theme::Token token = byDegree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor;
+        dots.push_back(DiagramDot{note.position, noteLabel(note, *m_settings), m_theme->color(token)});
+    }
+    auto *column = new QWidget(m_figure);
+    auto *layout = new QVBoxLayout(column);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(2);
+    auto *name = new QLabel(slot.name, column);
+    name->setFont(m_theme->font(theme::TypeStyle::BodyStrong));
+    name->setAlignment(Qt::AlignCenter);
+    layout->addWidget(name);
+    auto *diagram = new ChordDiagram(*m_theme, column);
+    diagram->setDots(std::move(dots));
+    layout->addWidget(diagram);
+    m_strip->addWidget(column);
+    m_diagrams.push_back(diagram);
+}
+
+void HelpOverlay::fillFigure()
+{
+    while (QLayoutItem *item = m_strip->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    m_diagrams.clear();
     m_slots = buildExample();
     const bool shown = !m_slots.empty();
     m_figure->setVisible(shown);
@@ -210,51 +234,19 @@ void HelpWindow::fillFigure()
     if (!shown) {
         return;
     }
-    m_board->setWood(woodNamed(m_settings->stringValue(setting::Key::AppearanceFretboardWood)));
-    m_board->setScene(sceneFor(m_slots));
-    QStringList names;
-    for (const Slot &slot : m_slots) {
-        names.push_back(slot.name);
-    }
-    m_figureCaption->setText(names.join(QStringLiteral(" → ")));
-}
-
-/// The first slot solid in its own colours, the later ones faint in their chord colour with the name under the
-/// board at the root (the whole-progression picture of the central board, without the lines).
-void HelpWindow::appendSlotDots(FretboardScene &scene, const Slot &slot, bool shown) const
-{
-    const bool dark = FretboardView::isDarkWood(m_board->wood());
-    const bool byDegree = m_settings->stringValue(setting::Key::ViewFretboardColor) == QStringLiteral("degree");
-    const RootDisplay display = rootDisplayOf(m_topic);
-    const QColor chord = m_theme->onBoard(slot.chordColor, dark);
-    for (const SlotNote &note : slot.notes) {
-        if (!noteShown(note, display)) {
-            continue;
-        }
-        const theme::Token token = byDegree || note.kind == DotKind::Scale ? note.degreeColor : slot.chordColor;
-        const QColor fill = shown ? m_theme->onBoard(token, dark) : chord;
-        scene.dots.push_back(dotFor(note, fill, noteLabel(note, *m_settings), shown));
-    }
-}
-
-FretboardScene HelpWindow::sceneFor(const std::vector<Slot> &shownSlots) const
-{
-    FretboardScene scene;
-    const bool dark = FretboardView::isDarkWood(m_board->wood());
-    for (std::size_t i = shownSlots.size(); i-- > 0;) { // later slots first: the shown one paints on top
-        const Slot &slot = shownSlots[i];
-        const bool shown = i == 0;
-        appendSlotDots(scene, slot, shown);
-        if (shownSlots.size() > 1 && !slot.isScaleRun && !slot.notes.empty()) {
-            const QColor chord = m_theme->onBoard(slot.chordColor, dark);
-            scene.names.push_back(FretName{rootFretOf(slot), static_cast<int>(i % 2), slot.name, chord, shown});
+    for (std::size_t i = 0; i < m_slots.size(); ++i) {
+        addDiagram(m_slots[i]);
+        if (i + 1 < m_slots.size()) { // an arrow between the boards: the shape moves to the next chord
+            auto *arrow = new QLabel(QStringLiteral("→"), m_figure);
+            arrow->setAlignment(Qt::AlignCenter);
+            bindInk(arrow, QPalette::WindowText, theme::Token::ContentColorSecondary, *m_theme);
+            m_strip->addWidget(arrow);
         }
     }
-    return scene;
+    m_strip->addStretch();
 }
 
-/// data/help/<topic>.png or .jpg, scaled to the window's width; no file = no photo row (user 2026-12-07).
-void HelpWindow::fillPhoto()
+void HelpOverlay::fillPhoto()
 {
     for (const char *extension : photoExtensions) {
         const std::filesystem::path file = m_photoDir / (m_topic.id + extension);
@@ -269,8 +261,7 @@ void HelpWindow::fillPhoto()
     m_photo->hide();
 }
 
-/// "관련:" and a flat button per related topic, each opening it in this window.
-void HelpWindow::fillRelated()
+void HelpOverlay::fillRelated()
 {
     while (QLayoutItem *item = m_related->takeAt(0)) {
         delete item->widget();
@@ -294,43 +285,44 @@ void HelpWindow::fillRelated()
         link->setAccessibleName(tr("관련 %1").arg(QString::fromStdString(id)));
         connect(link, &QToolButton::clicked, this, [this, id] {
             showTopic(id);
+            popUpOver(parentWidget());
         });
         m_related->addWidget(link);
     }
     m_related->addStretch();
 }
 
-const std::string &HelpWindow::topicId() const
+const std::string &HelpOverlay::topicId() const
 {
     return m_topic.id;
 }
 
-const std::vector<Slot> &HelpWindow::exampleSlots() const
+const std::vector<Slot> &HelpOverlay::exampleSlots() const
 {
     return m_slots;
 }
 
-const HelpTopic &HelpWindow::topic() const
+const HelpTopic &HelpOverlay::topic() const
 {
     return m_topic;
 }
 
-FretboardView *HelpWindow::board() const
+const std::vector<ChordDiagram *> &HelpOverlay::diagrams() const
 {
-    return m_board;
+    return m_diagrams;
 }
 
-QLabel *HelpWindow::photo() const
+QLabel *HelpOverlay::photo() const
 {
     return m_photo;
 }
 
-QToolButton *HelpWindow::listenButton() const
+QToolButton *HelpOverlay::listenButton() const
 {
     return m_listen;
 }
 
-QToolButton *HelpWindow::boardButton() const
+QToolButton *HelpOverlay::boardButton() const
 {
     return m_onBoard;
 }

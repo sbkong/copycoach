@@ -69,7 +69,7 @@ class InlineMessage;
 class InstrumentPanel;
 class ModuleHead;
 class TodayPanel;
-class HelpWindow;
+class HelpOverlay;
 class JobService;
 class JobsChip;
 class RoutineSession;
@@ -153,7 +153,7 @@ private:
     /// view.stats-full: the full stats view (stats.md section 3) in a modeless window over the shell; Esc closes
     /// it, triggering again brings it to the front (user 2026-11-29: a popup, not the central widget).
     void showStatsFull();
-    /// A "?" (inspector or routine dock): the topic in the one modeless help window (user 2026-12-07).
+    /// A "?" (inspector or routine dock): the topic in the one help overlay over the routine screen (2026-12-07).
     void showHelp(const QString &topic);
     void listenHelpExample();
     void showHelpExampleOnBoard();
@@ -356,7 +356,7 @@ private:
     RoutineTimerController *m_timer = nullptr;
     StatsModel *m_statsModel = nullptr;
     QDialog *m_statsDialog = nullptr;
-    HelpWindow *m_helpWindow = nullptr;
+    HelpOverlay *m_helpOverlay = nullptr;
     QLabel *m_todayLabel = nullptr;
     CommandPalette *m_palette = nullptr;
     RoutineScoreStrip *m_routineScore = nullptr;

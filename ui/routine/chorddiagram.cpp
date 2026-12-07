@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 sbkong
+#include "ui/routine/chorddiagram.h"
+
+#include "ui/theme/theme.h"
+
+#include <QFontMetrics>
+#include <QPainter>
+
+#include <algorithm>
+
+namespace cc::ui
+{
+
+namespace
+{
+
+constexpr int strings = 6;
+constexpr int minFrets = 4; // the window is at least this many frets wide, so a two-fret voicing is not cramped
+constexpr int windowFrets = 4; // frets shown from the lowest fretted note
+constexpr int dotRadius = 7;
+constexpr int stringGap = 15;
+constexpr int topPad = 4;
+constexpr int bottomPad = 14; // the fret-number row
+constexpr int leftPad = 10;
+constexpr int rightPad = 6;
+constexpr int cellTarget = 22; // the width stretches with the number of frets, so a scale form is not squeezed
+
+} // namespace
+
+ChordDiagram::ChordDiagram(const Theme &theme, QWidget *parent)
+    : QWidget(parent)
+    , m_theme(&theme)
+{
+}
+
+void ChordDiagram::computeWindow()
+{
+    int low = 0;
+    bool anyFretted = false;
+    for (const DiagramDot &dot : m_dots) {
+        if (dot.position.fret > 0) {
+            low = anyFretted ? std::min(low, dot.position.fret) : dot.position.fret;
+            anyFretted = true;
+        }
+    }
+    int high = 0;
+    for (const DiagramDot &dot : m_dots) {
+        high = std::max(high, dot.position.fret);
+    }
+    m_firstFret = anyFretted ? std::max(low - 1, 0) : 0; // one fret of air before the voicing, or the nut
+    m_lastFret = std::max({high, m_firstFret + windowFrets, m_firstFret + minFrets});
+}
+
+void ChordDiagram::setDots(std::vector<DiagramDot> dots)
+{
+    m_dots = std::move(dots);
+    computeWindow();
+    updateGeometry();
+    update();
+}
+
+const std::vector<DiagramDot> &ChordDiagram::dots() const
+{
+    return m_dots;
+}
+
+int ChordDiagram::firstFret() const
+{
+    return m_firstFret;
+}
+
+int ChordDiagram::lastFret() const
+{
+    return m_lastFret;
+}
+
+/// The board's pixel geometry for the current size and fret window.
+struct ChordDiagram::Geometry {
+    int firstFret;
+    qreal cellW;
+    [[nodiscard]] qreal fretX(int fret) const
+    {
+        return leftPad + ((fret - firstFret) * cellW);
+    }
+    [[nodiscard]] qreal cellX(int fret) const
+    {
+        return fretX(fret) + (cellW / 2.0);
+    }
+    [[nodiscard]] static qreal stringY(int string)
+    {
+        return topPad + 8 + ((string - 1) * stringGap);
+    }
+};
+
+QSize ChordDiagram::sizeHint() const
+{
+    const int cols = std::max(m_lastFret - m_firstFret, 1);
+    return {leftPad + rightPad + (cols * cellTarget), topPad + ((strings - 1) * stringGap) + bottomPad + 4};
+}
+
+QSize ChordDiagram::minimumSizeHint() const
+{
+    return sizeHint(); // the board keeps its size: a strip of diagrams must not squeeze them flat
+}
+
+/// Strings, frets (a thick nut at fret 0) and the fret numbers under the board.
+void ChordDiagram::paintBoard(QPainter &painter, const Geometry &geom) const
+{
+    const QColor line = m_theme->color(theme::Token::BorderColorEmphasis);
+    painter.setPen(QPen(line, 1.0));
+    for (int string = 1; string <= strings; ++string) {
+        painter.drawLine(QPointF(geom.fretX(m_firstFret), Geometry::stringY(string)),
+                         QPointF(geom.fretX(m_lastFret), Geometry::stringY(string)));
+    }
+    for (int fret = m_firstFret; fret <= m_lastFret; ++fret) {
+        painter.setPen(QPen(line, fret == 0 ? 2.5 : 1.0));
+        painter.drawLine(QPointF(geom.fretX(fret), Geometry::stringY(1) - 6),
+                         QPointF(geom.fretX(fret), Geometry::stringY(strings) + 6));
+    }
+    QFont numbers = m_theme->font(theme::TypeStyle::Caption);
+    numbers.setPointSizeF(numbers.pointSizeF() - 2);
+    painter.setFont(numbers);
+    painter.setPen(m_theme->color(theme::Token::ContentColorSecondary));
+    for (int fret = m_firstFret + 1; fret <= m_lastFret; ++fret) {
+        painter.drawText(QRectF(geom.fretX(fret - 1), Geometry::stringY(strings) + 2, geom.cellW, bottomPad - 2),
+                         Qt::AlignCenter,
+                         QString::number(fret));
+    }
+}
+
+void ChordDiagram::paintEvent(QPaintEvent * /*event*/)
+{
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    const int cols = std::max(m_lastFret - m_firstFret, 1);
+    const Geometry geom{m_firstFret, (width() - leftPad - rightPad) / static_cast<qreal>(cols)};
+    paintBoard(painter, geom);
+    QFont dotFont = m_theme->font(theme::TypeStyle::Caption, true);
+    dotFont.setPointSizeF(dotFont.pointSizeF() - 1);
+    for (const DiagramDot &dot : m_dots) {
+        const qreal cx = dot.position.fret == 0 ? geom.fretX(0) : geom.cellX(dot.position.fret);
+        const qreal cy = Geometry::stringY(dot.position.string);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(dot.fill);
+        painter.drawEllipse(QPointF(cx, cy), dotRadius, dotRadius);
+        painter.setFont(dotFont);
+        painter.setPen(m_theme->color(theme::Token::BackgroundContentColor));
+        painter.drawText(QRectF(cx - dotRadius, cy - dotRadius, 2.0 * dotRadius, 2.0 * dotRadius),
+                         Qt::AlignCenter,
+                         dot.label);
+    }
+}
+
+} // namespace cc::ui

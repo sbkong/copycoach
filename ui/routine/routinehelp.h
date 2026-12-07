@@ -15,7 +15,7 @@ class QToolButton;
 class QWidget;
 
 // Short help for the routine (user 2026-11-27: "?" next to each option; since 2026-12-06 the module text is
-// behind the "?" next to its name in 오늘 할 것; since 2026-12-07 every "?" opens the help window, HelpWindow,
+// behind the "?" next to its name in 오늘 할 것; since 2026-12-07 every "?" opens the help overlay, HelpOverlay,
 // which adds the topic's example drawn on a board, a photo when there is one, and the related topics). The wording
 // condenses routine-spec.md sections 2 to 4 and the lecture excerpts in routine-tips.md; nothing here is a rule of its
 // own. Tone: docs/ui/writing.md rules 10-12 (9차 2026-12-06: plain explanatory "~합니다" with an example in parentheses

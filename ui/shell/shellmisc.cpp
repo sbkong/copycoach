@@ -13,7 +13,7 @@
 #include "ui/prefs/inlinemessage.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/adjustdialog.h"
-#include "ui/routine/helpwindow.h"
+#include "ui/routine/helpoverlay.h"
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/statsfullview.h"
@@ -214,17 +214,15 @@ void Shell::showStatsFull()
 
 void Shell::showHelp(const QString &topic)
 {
-    if (m_helpWindow == nullptr) {
-        m_helpWindow = new HelpWindow(*m_theme, *m_settings, *m_session, m_paths->dataDir / "help", this);
-        connect(m_helpWindow, &HelpWindow::listenRequested, this, &Shell::listenHelpExample);
-        connect(m_helpWindow, &HelpWindow::showOnBoardRequested, this, &Shell::showHelpExampleOnBoard);
+    if (m_helpOverlay == nullptr) {
+        m_helpOverlay = new HelpOverlay(*m_theme, *m_settings, *m_session, m_paths->dataDir / "help", this);
+        connect(m_helpOverlay, &HelpOverlay::listenRequested, this, &Shell::listenHelpExample);
+        connect(m_helpOverlay, &HelpOverlay::showOnBoardRequested, this, &Shell::showHelpExampleOnBoard);
     }
-    if (!m_helpWindow->showTopic(topic.toStdString())) {
+    if (!m_helpOverlay->showTopic(topic.toStdString())) {
         return;
     }
-    m_helpWindow->show();
-    m_helpWindow->raise();
-    m_helpWindow->activateWindow();
+    m_helpOverlay->popUpOver(this);
 }
 
 namespace
@@ -284,16 +282,16 @@ void Shell::listenHelpExample()
 {
     constexpr int runStepMs = 250;
     constexpr int chordStepMs = 900;
-    const auto &example = m_helpWindow->topic().example;
+    const auto &example = m_helpOverlay->topic().example;
     const RootDisplay display = example && example->rootHidden ? RootDisplay::Hide : RootDisplay::Show;
-    const std::vector<Slot> &shown = m_helpWindow->exampleSlots();
+    const std::vector<Slot> &shown = m_helpOverlay->exampleSlots();
     m_audio->preview(previewSteps(shown, display, m_session->tuning()), anyRun(shown) ? runStepMs : chordStepMs);
 }
 
 /// [지판에서 보기]: the example's module, mode and options onto the session, its first slot selected.
 void Shell::showHelpExampleOnBoard()
 {
-    const auto &example = m_helpWindow->topic().example;
+    const auto &example = m_helpOverlay->topic().example;
     if (!example) {
         return;
     }
