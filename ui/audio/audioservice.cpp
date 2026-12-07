@@ -11,6 +11,7 @@
 
 #include <QLoggingCategory>
 
+#include <algorithm>
 #include <utility>
 
 namespace cc::ui
@@ -422,6 +423,31 @@ void AudioService::clickNote(int midi)
     soundNote(audio::guitarChannel, midi, clickLengthMs);
 }
 
+/// One preview step: a common tone between two chords keeps ringing (user 2026-12-07) — stopping and restarting it
+/// left the released voice beating against the new one, a tremolo. So only release notes the next step drops, and
+/// only strike notes it adds; a note on both steps is left untouched.
+void AudioService::previewTick()
+{
+    const std::vector<int> next =
+        m_previewAt < m_previewSteps.size() ? m_previewSteps[m_previewAt] : std::vector<int>{};
+    for (const int midi : m_previewSounding) {
+        if (std::ranges::find(next, midi) == next.end()) {
+            static_cast<void>(post(command(CommandType::NoteOff, audio::guitarChannel, midi)));
+        }
+    }
+    for (const int midi : next) {
+        if (std::ranges::find(m_previewSounding, midi) == m_previewSounding.end()) {
+            static_cast<void>(post(command(CommandType::NoteOn, audio::guitarChannel, midi, clickVelocity)));
+        }
+    }
+    m_previewSounding = next;
+    if (next.empty()) {
+        m_previewTimer.stop();
+        return;
+    }
+    ++m_previewAt;
+}
+
 void AudioService::preview(std::vector<std::vector<int>> steps, int stepMs)
 {
     stopPreview();
@@ -431,24 +457,9 @@ void AudioService::preview(std::vector<std::vector<int>> steps, int stepMs)
         return;
     }
     m_previewTimer.setInterval(stepMs);
-    const auto step = [this] {
-        for (const int midi : m_previewSounding) {
-            static_cast<void>(post(command(CommandType::NoteOff, audio::guitarChannel, midi)));
-        }
-        m_previewSounding.clear();
-        if (m_previewAt >= m_previewSteps.size()) {
-            m_previewTimer.stop();
-            return;
-        }
-        for (const int midi : m_previewSteps[m_previewAt]) {
-            static_cast<void>(post(command(CommandType::NoteOn, audio::guitarChannel, midi, clickVelocity)));
-            m_previewSounding.push_back(midi);
-        }
-        ++m_previewAt;
-    };
     disconnect(&m_previewTimer, nullptr, this, nullptr);
-    connect(&m_previewTimer, &QTimer::timeout, this, step);
-    step();
+    connect(&m_previewTimer, &QTimer::timeout, this, &AudioService::previewTick);
+    previewTick();
     m_previewTimer.start();
 }
 

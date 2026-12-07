@@ -142,6 +142,7 @@ private:
     void handleEvent(const audio::Event &event);
     void applyLoop();
     void soundNote(int channel, int midi, int lengthMs);
+    void previewTick(); // one step of preview(), the help overlay's 들어보기
     [[nodiscard]] bool post(const audio::Command &command);
     void releaseSwapped(const void *resource);
 
