@@ -107,25 +107,8 @@ constexpr std::array playMenu{Id::TransportPlayPause,
                               Id::TransportRecord,
                               separator,
                               Id::TransportPanic};
-constexpr std::array routineMenu{Id::RoutineModuleN,
-                                 separator,
-                                 Id::RoutineTodayAdjust,
-                                 Id::RoutineTodayReassign,
-                                 separator,
-                                 Id::RoutineTimerToggle,
-                                 Id::RoutineTimerReset};
-constexpr std::array copyMenu{Id::CopyStageN,
-                              separator,
-                              Id::CopyStemSeparate,
-                              Id::CopySectionAdd,
-                              Id::CopySectionRemove,
-                              Id::CopySyncPointAdd,
-                              Id::CopyPredictBeats,
-                              Id::CopyPredictToggle,
-                              Id::CopyPredictAccept,
-                              Id::CopyPredictKey,
-                              Id::CopyPredictNotes,
-                              Id::CopyPredictChords};
+// No 루틴 / 카피 menus (user 2026-12-07): every routine and copy action is on the screen, and the command palette
+// lists them all with their shortcuts, so a menu that only repeats them earns no space in the bar.
 constexpr std::array settingsMenu{Id::AppPreferences, Id::AppKeymapEditor, separator, Id::ViewResetLayout};
 constexpr std::array helpMenu{Id::HelpManual, Id::HelpShortcuts, separator, Id::HelpAbout};
 
@@ -134,14 +117,12 @@ struct MenuSpec {
     std::span<const Id> items;
 };
 
-constexpr std::array<MenuSpec, 9> menus{{
+constexpr std::array<MenuSpec, 7> menus{{
     {"파일(&F)", fileMenu},
     {"모드(&M)", modeMenu},
     {"편집(&E)", editMenu},
     {"보기(&V)", viewMenu},
     {"재생(&P)", playMenu},
-    {"루틴(&R)", routineMenu},
-    {"카피(&C)", copyMenu},
     {"설정(&S)", settingsMenu},
     {"도움말(&H)", helpMenu},
 }};

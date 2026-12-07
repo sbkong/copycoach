@@ -141,7 +141,7 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     shell.show();
     QTest::qWait(50);
 
-    REQUIRE(shell.menuBar()->actions().size() == 9); // 모드 (the workspace switch, user 2026-11-29) joined the eight
+    REQUIRE(shell.menuBar()->actions().size() == 7); // 파일 모드 편집 보기 재생 설정 도움말 (루틴·카피 메뉴 삭제, user 2026-12-07)
     REQUIRE(shell.menuBar()->actions()[1]->text() == QStringLiteral("모드: 루틴(&M)")); // the title names the mode
     f.actions.action(action::Id::WorkspaceCopy)->trigger();
     REQUIRE(shell.menuBar()->actions()[1]->text() == QStringLiteral("모드: 카피(&M)"));
