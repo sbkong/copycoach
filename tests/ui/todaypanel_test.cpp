@@ -21,6 +21,7 @@
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QTest>
+#include <QTextDocument>
 #include <QToolButton>
 
 #include <filesystem>
@@ -126,10 +127,18 @@ TEST_CASE("today panel: the journal is saved after a pause in typing and read ba
         REQUIRE(fields.size() == 4); // 메모 · 잘된 것 · 아쉬운 것 · 다음에 할 것: the same box (user 2026-12-07)
         REQUIRE(memo != nullptr);
         REQUIRE(next != nullptr);
-        REQUIRE(memo->height() == next->height());
+        REQUIRE(memo->height() == next->height()); // two lines each while empty
         REQUIRE(memo->toPlainText().isEmpty());
         memo->setPlainText(QStringLiteral("Fmaj7 → Bm7b5 자리 3도 손가락 늦음"));
         next->setPlainText(QStringLiteral("♩ 66부터"));
+        const int twoLines = next->height();
+        memo->appendPlainText(QStringLiteral("둘째 줄"));
+        memo->appendPlainText(QStringLiteral("셋째 줄"));
+        QTest::qWait(20);
+        REQUIRE(memo->height() > twoLines); // the box grows with its lines (user 2026-12-07)
+        memo->setPlainText(QStringLiteral("Fmaj7 → Bm7b5 자리 3도 손가락 늦음"));
+        QTest::qWait(20);
+        REQUIRE(memo->height() == twoLines); // and shrinks back, never under two lines
         REQUIRE_FALSE(std::filesystem::exists(panel.journalPath())); // not yet: 0.6 s after the last keystroke
         QTest::qWait(800);
         REQUIRE(std::filesystem::exists(panel.journalPath()));

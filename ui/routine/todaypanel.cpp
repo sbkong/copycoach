@@ -15,6 +15,7 @@
 #include "ui/theme/ink.h"
 #include "ui/theme/theme.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QCheckBox>
 #include <QDate>
@@ -23,9 +24,11 @@
 #include <QMenu>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QTextDocument>
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <chrono>
 
 namespace cc::ui
@@ -38,7 +41,8 @@ constexpr int secondsPerMinute = 60;
 constexpr std::array minuteChoices{5, 10, 15, 20, 30, 45, 60}; // the menu; 환경설정 › 연습 takes any 1..120
 constexpr qreal underlinePenWidth = 1.5;
 constexpr int saveDelayMs = 600; // like the copy inspector's memo: one write per pause in typing
-constexpr int journalMinLines = 2; // every journal field: the same box, at least two lines, sharing the dock's height
+constexpr int journalLines = 2; // every journal field starts two lines high and grows with its text (user 2026-12-07)
+constexpr int journalMaxLines = 6; // then it scrolls
 
 QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, bool tabular, QWidget *parent)
 {
@@ -143,9 +147,8 @@ TodayPanel::TodayPanel(const Theme &theme, const TodaySources &sources, QWidget 
     layout->setSpacing(0);
     buildList(layout, sources.adjust);
     QVBoxLayout *journal = group(layout, theme, this);
-    // the journal takes the dock's remaining height: its four boxes share it equally (user 2026-12-07)
-    journal->parentWidget()->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     buildJournal(journal, sources.statsFull);
+    layout->addStretch(); // the boxes grow with their text, not with the dock (user 2026-12-07 "너무 커")
     connectSources();
     loadJournal();
     syncRows();
@@ -303,16 +306,23 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
     into->addWidget(m_memo); // a framed, filled field (user 2026-12-06: the bare dashed line read as no field)
 }
 
-/// One journal box, the same for the memo and the three review fields (user 2026-12-07): at least two lines, and
-/// the four grow together with the dock (at 720 px they are about three lines each).
+/// One journal box, the same for the memo and the three review fields (user 2026-12-07): two lines, and as many as
+/// the text takes up to journalMaxLines (the plain-text layout's document height counts wrapped lines).
 QPlainTextEdit *TodayPanel::journalField(const QString &placeholder, const QString &name)
 {
     auto *edit = new QPlainTextEdit(this);
     edit->setPlaceholderText(placeholder);
     edit->setAccessibleName(name);
-    edit->setMinimumHeight((QFontMetrics(edit->font()).lineSpacing() * journalMinLines)
-                           + (2 * m_theme->spacing(theme::Spacing::Control)));
-    edit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    const auto fit = [this, edit] {
+        const int lines =
+            std::clamp(static_cast<int>(edit->document()->size().height()), journalLines, journalMaxLines);
+        edit->setFixedHeight((QFontMetrics(edit->font()).lineSpacing() * lines)
+                             + (2 * m_theme->spacing(theme::Spacing::Control)));
+    };
+    fit();
+    // textChanged comes after the layout counted the lines; the layout's own signal covers rewraps on resize
+    connect(edit, &QPlainTextEdit::textChanged, this, fit);
+    connect(edit->document()->documentLayout(), &QAbstractTextDocumentLayout::documentSizeChanged, this, fit);
     connect(edit, &QPlainTextEdit::textChanged, this, &TodayPanel::scheduleSave);
     return edit;
 }
