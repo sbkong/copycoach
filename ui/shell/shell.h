@@ -69,6 +69,7 @@ class InlineMessage;
 class InstrumentPanel;
 class ModuleHead;
 class TodayPanel;
+class HelpWindow;
 class JobService;
 class JobsChip;
 class RoutineSession;
@@ -152,6 +153,10 @@ private:
     /// view.stats-full: the full stats view (stats.md section 3) in a modeless window over the shell; Esc closes
     /// it, triggering again brings it to the front (user 2026-11-29: a popup, not the central widget).
     void showStatsFull();
+    /// A "?" (inspector or routine dock): the topic in the one modeless help window (user 2026-12-07).
+    void showHelp(const QString &topic);
+    void listenHelpExample();
+    void showHelpExampleOnBoard();
     void showAdjustDialog();
     /// 기록 모두 지우기: asks (the loss dialog), then clears the store and refreshes the models.
     void clearRecords();
@@ -351,6 +356,7 @@ private:
     RoutineTimerController *m_timer = nullptr;
     StatsModel *m_statsModel = nullptr;
     QDialog *m_statsDialog = nullptr;
+    HelpWindow *m_helpWindow = nullptr;
     QLabel *m_todayLabel = nullptr;
     CommandPalette *m_palette = nullptr;
     RoutineScoreStrip *m_routineScore = nullptr;

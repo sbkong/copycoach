@@ -422,6 +422,46 @@ void AudioService::clickNote(int midi)
     soundNote(audio::guitarChannel, midi, clickLengthMs);
 }
 
+void AudioService::preview(std::vector<std::vector<int>> steps, int stepMs)
+{
+    stopPreview();
+    m_previewSteps = std::move(steps);
+    m_previewAt = 0;
+    if (m_previewSteps.empty()) {
+        return;
+    }
+    m_previewTimer.setInterval(stepMs);
+    const auto step = [this] {
+        for (const int midi : m_previewSounding) {
+            static_cast<void>(post(command(CommandType::NoteOff, audio::guitarChannel, midi)));
+        }
+        m_previewSounding.clear();
+        if (m_previewAt >= m_previewSteps.size()) {
+            m_previewTimer.stop();
+            return;
+        }
+        for (const int midi : m_previewSteps[m_previewAt]) {
+            static_cast<void>(post(command(CommandType::NoteOn, audio::guitarChannel, midi, clickVelocity)));
+            m_previewSounding.push_back(midi);
+        }
+        ++m_previewAt;
+    };
+    disconnect(&m_previewTimer, nullptr, this, nullptr);
+    connect(&m_previewTimer, &QTimer::timeout, this, step);
+    step();
+    m_previewTimer.start();
+}
+
+void AudioService::stopPreview()
+{
+    m_previewTimer.stop();
+    for (const int midi : m_previewSounding) {
+        static_cast<void>(post(command(CommandType::NoteOff, audio::guitarChannel, midi)));
+    }
+    m_previewSounding.clear();
+    m_previewSteps.clear();
+}
+
 void AudioService::clickPianoNote(int midi)
 {
     soundNote(audio::pianoChannel, midi, clickLengthMs);

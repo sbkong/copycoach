@@ -79,6 +79,10 @@ public:
     /// A fretboard click sounds the guitar, a keyboard click the piano (user 2026-12-06), whatever plays back.
     void clickNote(int midi);
     void clickPianoNote(int midi);
+    /// The help window's [들어보기] (2026-12-07): the steps one after another on the guitar, every note of a step
+    /// together, stepMs apart; a new preview or stopPreview() silences the running one.
+    void preview(std::vector<std::vector<int>> steps, int stepMs);
+    void stopPreview();
     void panic();
 
     // ---- copy workspace: file playback (audio-engine.md section 15). Added beside the routine API above.
@@ -175,6 +179,10 @@ private:
     QTimer m_clickOff;
     int m_clickNote = -1;
     int m_clickChannel = audio::guitarChannel;
+    QTimer m_previewTimer;
+    std::vector<std::vector<int>> m_previewSteps;
+    std::size_t m_previewAt = 0;
+    std::vector<int> m_previewSounding;
     int m_channel = audio::guitarChannel;
     bool m_loop = true;
     bool m_metronome = false;

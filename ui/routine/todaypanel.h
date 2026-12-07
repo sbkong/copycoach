@@ -76,7 +76,7 @@ public:
     [[nodiscard]] QCheckBox *includeBox(int module) const;
     [[nodiscard]] MinutesButton *minutesButton(int module) const;
     [[nodiscard]] QToolButton *nameButton(int module) const;
-    [[nodiscard]] QToolButton *helpButton(int module) const; // its "helpText" property is the module's text
+    [[nodiscard]] QToolButton *helpButton(int module) const; // its "helpTopic" property is the module id
     [[nodiscard]] QString timeText(int module) const;
     [[nodiscard]] const std::filesystem::path &journalPath() const;
     [[nodiscard]] routine::PracticeJournal journal() const; // what the fields hold now
@@ -84,6 +84,8 @@ public:
 
 signals:
     void journalError(const QString &message);
+    /// A "?" was clicked: the shell shows the topic in the help window (2026-12-07).
+    void helpRequested(const QString &topic);
 
 private:
     struct Row {

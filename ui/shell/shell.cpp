@@ -210,6 +210,7 @@ void Shell::buildWorkspaces()
     // dock on the left, 오늘 할 것 and the journal the dock on the right (design review 10, N 칠판 2026-12-06).
     Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildRoutineCentral(), {}};
     auto *inspector = new InspectorPanel(*m_theme, *m_settings, *m_session, this);
+    connect(inspector, &InspectorPanel::helpRequested, this, &Shell::showHelp);
     routine.panels[panel::Id::DockInspector] = scrollable(inspector, this); // the dock stacks both
     m_today = new TodayPanel(*m_theme,
                              TodaySources{m_settings,
@@ -221,6 +222,7 @@ void Shell::buildWorkspaces()
                                           m_actions->action(action::Id::RoutineTodayAdjust)},
                              this);
     connect(m_today, &TodayPanel::journalError, this, &Shell::showStatus);
+    connect(m_today, &TodayPanel::helpRequested, this, &Shell::showHelp);
     routine.panels[panel::Id::DockToday] = scrollable(m_today, this);
     routine.panels[panel::Id::DockStats] = new StatsPanel(*m_theme, *m_statsModel, *m_timer, this);
     m_workspaces.push_back(std::move(routine));

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "generated/settingkeys.h"
+#include "ui/routine/routinehelp.h"
 
 #include <QWidget>
 
@@ -33,6 +34,10 @@ class InspectorPanel final : public QWidget
     Q_OBJECT
 public:
     InspectorPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent = nullptr);
+
+signals:
+    /// A "?" was clicked: the shell shows the topic in the help window (2026-12-07).
+    void helpRequested(const QString &topic);
 
 private:
     struct Segment {
@@ -65,7 +70,8 @@ private:
         std::vector<QString> labels;
         int columns = 0; // 0 = the usual four
     };
-    Segment addSegment(QVBoxLayout *into, const QString &title, const QString &help, const Choices &choices);
+    Segment addSegment(QVBoxLayout *into, const QString &title, const std::string &helpTopic, const Choices &choices);
+    [[nodiscard]] HelpOpener helpOpener(); // emits helpRequested
 
     const Theme *m_theme;
     Settings *m_settings;

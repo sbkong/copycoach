@@ -20,6 +20,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QSignalSpy>
 #include <QTest>
 #include <QTextDocument>
 #include <QToolButton>
@@ -75,6 +76,10 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     REQUIRE(panel.timeText(0).isEmpty());
     REQUIRE(panel.helpButton(1)->property("helpText").toString() == moduleHelp("02"));
     REQUIRE(panel.helpButton(0)->property("helpText").toString() == moduleHelp("01"));
+    QSignalSpy help(&panel, &TodayPanel::helpRequested); // the "?" asks the shell for the help window (2026-12-07)
+    panel.helpButton(0)->click();
+    REQUIRE(help.count() == 1);
+    REQUIRE(help.first().first().toString() == QStringLiteral("01"));
     // a click on a name enters that module
     panel.nameButton(2)->click();
     QTest::qWait(20);

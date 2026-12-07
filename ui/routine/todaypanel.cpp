@@ -240,7 +240,9 @@ void TodayPanel::buildNameColumn(Row &row, QHBoxLayout *line, const QString &id,
         m_session->setModule(moduleId);
     });
     title->addWidget(row.name);
-    row.help = cc::ui::helpButton(name, moduleHelp(id.toStdString()), *m_theme, this);
+    row.help = cc::ui::helpButton(name, id.toStdString(), *m_theme, this, [this](const std::string &topic) {
+        emit helpRequested(QString::fromStdString(topic));
+    });
     row.help->setFixedHeight(rowHeight());
     title->addWidget(row.help);
     title->addStretch();
@@ -295,11 +297,9 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
     auto *memoTitle = new QHBoxLayout();
     memoTitle->setSpacing(m_theme->spacing(theme::Spacing::Unit));
     memoTitle->addWidget(secondary(tr("메모"), *m_theme, this));
-    memoTitle->addWidget(cc::ui::helpButton(tr("메모"),
-                                            tr("연습 중 막히는 구간과 연습 방법을 기록합니다. "
-                                               "예: Fmaj7 3도 손가락 늦음, ♩ 60 → 66."),
-                                            *m_theme,
-                                            this));
+    memoTitle->addWidget(cc::ui::helpButton(tr("메모"), "memo", *m_theme, this, [this](const std::string &topic) {
+        emit helpRequested(QString::fromStdString(topic));
+    }));
     memoTitle->addStretch();
     into->addLayout(memoTitle);
     m_memo = journalField(tr("막히는 구간, 연습 방법, 템포"), tr("연습 메모"));

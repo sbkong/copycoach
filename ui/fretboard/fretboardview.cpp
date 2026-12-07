@@ -166,6 +166,17 @@ qreal FretboardView::Geometry::boardBottom(int strings) const
     return stringY(strings) + (stringY(1) - boardTop());
 }
 
+Wood woodNamed(const QString &settingValue)
+{
+    if (settingValue == QStringLiteral("rosewood")) {
+        return Wood::Rosewood;
+    }
+    if (settingValue == QStringLiteral("maple")) {
+        return Wood::Maple;
+    }
+    return Wood::Ebony;
+}
+
 FretboardView::FretboardView(const Theme &theme, QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)

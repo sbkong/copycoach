@@ -7,11 +7,13 @@
 #include "core/stats/reader.h"
 #include "core/theory/weekdayplan.h"
 #include "core/version.h"
+#include "ui/audio/audioservice.h"
 #include "ui/copy/copystatsmodel.h"
 #include "ui/copy/projectsession.h"
 #include "ui/prefs/inlinemessage.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/adjustdialog.h"
+#include "ui/routine/helpwindow.h"
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/statsfullview.h"
@@ -33,6 +35,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <string>
 
 // The small window-level actions (ia.md section 2 menus): full screen, select all / go to measure in the
@@ -207,6 +210,99 @@ void Shell::showStatsFull()
     m_statsDialog->show();
     m_statsDialog->raise();
     m_statsDialog->activateWindow();
+}
+
+void Shell::showHelp(const QString &topic)
+{
+    if (m_helpWindow == nullptr) {
+        m_helpWindow = new HelpWindow(*m_theme, *m_settings, *m_session, m_paths->dataDir / "help", this);
+        connect(m_helpWindow, &HelpWindow::listenRequested, this, &Shell::listenHelpExample);
+        connect(m_helpWindow, &HelpWindow::showOnBoardRequested, this, &Shell::showHelpExampleOnBoard);
+    }
+    if (!m_helpWindow->showTopic(topic.toStdString())) {
+        return;
+    }
+    m_helpWindow->show();
+    m_helpWindow->raise();
+    m_helpWindow->activateWindow();
+}
+
+namespace
+{
+
+/// The MIDI notes of a slot that the root display leaves on.
+std::vector<int> midisOf(const Slot &slot, RootDisplay display, const theory::Tuning &tuning)
+{
+    std::vector<int> midis;
+    for (const SlotNote &note : slot.notes) {
+        if (noteShown(note, display)) {
+            midis.push_back(tuning.pitchAt(note.position));
+        }
+    }
+    return midis;
+}
+
+/// One slot's preview steps: a scale run is one note per step, a chord is one step of all its notes.
+void appendSteps(std::vector<std::vector<int>> &steps,
+                 const Slot &slot,
+                 RootDisplay display,
+                 const theory::Tuning &tuning)
+{
+    const std::vector<int> midis = midisOf(slot, display, tuning);
+    if (!slot.isScaleRun) {
+        steps.push_back(midis);
+        return;
+    }
+    for (const int midi : midis) {
+        steps.push_back({midi});
+    }
+}
+
+/// The preview steps for the whole example, slot after slot.
+std::vector<std::vector<int>>
+previewSteps(const std::vector<Slot> &run, RootDisplay display, const theory::Tuning &tuning)
+{
+    std::vector<std::vector<int>> steps;
+    for (const Slot &slot : run) {
+        appendSteps(steps, slot, display, tuning);
+    }
+    return steps;
+}
+
+bool anyRun(const std::vector<Slot> &run)
+{
+    return std::ranges::any_of(run, [](const Slot &slot) {
+        return slot.isScaleRun;
+    });
+}
+
+} // namespace
+
+/// [들어보기]: a scale run note by note, chords one after another; the dots that are on (the root display of the
+/// example), on the guitar.
+void Shell::listenHelpExample()
+{
+    constexpr int runStepMs = 250;
+    constexpr int chordStepMs = 900;
+    const auto &example = m_helpWindow->topic().example;
+    const RootDisplay display = example && example->rootHidden ? RootDisplay::Hide : RootDisplay::Show;
+    const std::vector<Slot> &shown = m_helpWindow->exampleSlots();
+    m_audio->preview(previewSteps(shown, display, m_session->tuning()), anyRun(shown) ? runStepMs : chordStepMs);
+}
+
+/// [지판에서 보기]: the example's module, mode and options onto the session, its first slot selected.
+void Shell::showHelpExampleOnBoard()
+{
+    const auto &example = m_helpWindow->topic().example;
+    if (!example) {
+        return;
+    }
+    m_session->setModule(example->moduleId);
+    m_session->setMode(example->modeId);
+    for (const auto &[name, value] : example->options) {
+        m_session->setOption(name, value);
+    }
+    m_session->setSelectedSlot(example->firstSlot);
 }
 
 void Shell::clearRecords()

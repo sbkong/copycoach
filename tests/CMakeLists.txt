@@ -96,6 +96,7 @@ if(CC_BUILD_APP)
         ui/statsfullview_test.cpp
         ui/routinescore_test.cpp
         ui/todaypanel_test.cpp
+        ui/helpwindow_test.cpp
         ui/adjustdialog_test.cpp
         ui/e2e_routine_test.cpp
         ui/palette_test.cpp

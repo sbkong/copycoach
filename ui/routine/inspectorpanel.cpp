@@ -175,7 +175,7 @@ void InspectorPanel::refresh()
     } else if (state.modeId != m_builtMode) {
         syncMode();
         if (m_modeHelp != nullptr && m_session->mode() != nullptr) {
-            setHelpText(m_modeHelp, modeHelp(m_session->mode()->id));
+            setHelpTopic(m_modeHelp, m_session->mode()->id);
         }
         buildStepGroup();
     } else {
@@ -187,16 +187,18 @@ void InspectorPanel::refresh()
 
 /// Title (with its "?" when there is help) on one line, the buttons on the next: a row never runs past the
 /// dock's edge, and the dock scrolls (user 2026-11-27).
-InspectorPanel::Segment
-InspectorPanel::addSegment(QVBoxLayout *into, const QString &title, const QString &help, const Choices &choices)
+InspectorPanel::Segment InspectorPanel::addSegment(QVBoxLayout *into,
+                                                   const QString &title,
+                                                   const std::string &helpTopic,
+                                                   const Choices &choices)
 {
     Segment segment;
     segment.values = choices.values;
     if (!title.isEmpty()) { // the mode group carries its own title row
         auto *titleRow = new QHBoxLayout();
         titleRow->addWidget(rowLabel(title, *m_theme, this));
-        if (!help.isEmpty()) {
-            titleRow->addWidget(helpButton(title, help, *m_theme, this));
+        if (!helpTopic.empty()) {
+            titleRow->addWidget(helpButton(title, helpTopic, *m_theme, this, helpOpener()));
         }
         titleRow->addStretch();
         into->addLayout(titleRow);
@@ -232,7 +234,7 @@ void InspectorPanel::buildModeGroup()
     m_modeHelp = nullptr;
     const QString title = module->id == scaleModuleId ? tr("운지 패턴") : tr("모드"); // 수직 · 수평 · 대각선
     if (mode != nullptr) { // the line that sat under the mode buttons above the board until 2026-11-29
-        m_modeHelp = helpButton(title, modeHelp(mode->id), *m_theme, this);
+        m_modeHelp = helpButton(title, mode->id, *m_theme, this, helpOpener());
     }
     addGroupTitle(host, title, m_modeHelp, *m_theme, this);
     std::vector<std::string> values;
@@ -241,7 +243,8 @@ void InspectorPanel::buildModeGroup()
         values.push_back(each.id);
         labels.push_back(QString::fromStdString(each.name));
     }
-    m_modes = addSegment(host, QString(), QString(), {values, labels}); // side by side, not a list (user 2026-12-03)
+    m_modes =
+        addSegment(host, QString(), std::string(), {values, labels}); // side by side, not a list (user 2026-12-03)
     for (std::size_t i = 0; i < m_modes.buttons.size(); ++i) {
         connect(m_modes.buttons[i], &QToolButton::clicked, this, [this, id = values[i]] {
             m_session->setMode(id);
@@ -301,7 +304,7 @@ void InspectorPanel::buildRootSegment(QVBoxLayout *into)
         values.push_back(v.get<std::string>());
         texts.push_back(labels.at(values.back()));
     }
-    m_root = addSegment(into, tr("루트 강조"), QString(), {values, texts}); // no "?" (user 2026-12-07)
+    m_root = addSegment(into, tr("루트 강조"), std::string(), {values, texts}); // no "?" (user 2026-12-07)
     for (std::size_t i = 0; i < m_root.buttons.size(); ++i) {
         connect(m_root.buttons[i], &QToolButton::clicked, this, [this, value = values[i]] {
             m_settings->setValue(setting::Key::ViewFretboardRoot, nlohmann::json(value));
@@ -325,7 +328,7 @@ void InspectorPanel::addDrop2Segment()
 {
     auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
     const QString title = tr("드롭 2");
-    m_drop2 = addSegment(host, title, optionHelp("drop2"), {{"off", "on"}, {tr("끔"), tr("켬")}});
+    m_drop2 = addSegment(host, title, "drop2", {{"off", "on"}, {tr("끔"), tr("켬")}});
     for (std::size_t i = 0; i < m_drop2.buttons.size(); ++i) {
         QToolButton *button = m_drop2.buttons[i];
         button->setAccessibleName(title + QLatin1Char(' ') + button->text()); // the upper segment has 끔/켬 too
@@ -399,7 +402,7 @@ void InspectorPanel::addOptionSegment(const std::string &name, const std::vector
     }
     // the seven scale modes three per row (user 2026-12-06), every other option four per row
     const int columns = m_session->state().moduleId == scaleModuleId && name == scaleModeOption ? scaleModeColumns : 0;
-    const QString help = name == "root_on" ? QString() : optionHelp(name); // no "?" on 루트 위치 (user 2026-12-07)
+    const std::string help = name == "root_on" ? std::string() : name; // no "?" on 루트 위치 (user 2026-12-07)
     Segment segment = addSegment(host, optionTitle(name), help, {values, labels, columns});
     for (std::size_t i = 0; i < segment.buttons.size(); ++i) {
         connect(segment.buttons[i], &QToolButton::clicked, this, [this, option = name, value = values[i]] {
@@ -501,7 +504,7 @@ void InspectorPanel::addLabelRows(QVBoxLayout *into)
                                        {nlohmann::json("custom"), tr("사용자 지정")}}},
                                      this);
     QHBoxLayout *row = segmentRow(into, tr("라벨"), label, *m_theme, this);
-    row->insertWidget(1, helpButton(tr("라벨"), optionHelp("label"), *m_theme, this));
+    row->insertWidget(1, helpButton(tr("라벨"), "label", *m_theme, this, helpOpener()));
     m_labelRows = new QWidget(this);
     auto *rows = new QVBoxLayout(m_labelRows);
     rows->setContentsMargins(m_theme->spacing(theme::Spacing::ControlLabel), 0, 0, 0);
@@ -572,6 +575,13 @@ void InspectorPanel::syncView()
     m_scoreNotation->setChecked(shown && !tab);
     m_scoreTab->setChecked(shown && tab);
     m_scoreHidden->setChecked(!shown);
+}
+
+HelpOpener InspectorPanel::helpOpener()
+{
+    return [this](const std::string &topic) {
+        emit helpRequested(QString::fromStdString(topic));
+    };
 }
 
 } // namespace cc::ui

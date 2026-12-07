@@ -38,6 +38,9 @@ enum class Wood : std::uint8_t {
     Maple, // the light one: dots take the toned light colour set on it
 };
 
+/// appearance.fretboard-wood ("ebony" / "rosewood" / "maple") -> the wood; anything else is ebony.
+[[nodiscard]] Wood woodNamed(const QString &settingValue);
+
 enum class WoodPart : std::uint8_t {
     Board,
     Shade, // the darker tone at the bottom edge; also the outline that lifts a dot off the strings

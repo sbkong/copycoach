@@ -18,6 +18,7 @@
 #include "ui/copy/stemmixer.h"
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/inlinemessage.h"
+#include "ui/routine/helpwindow.h"
 #include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
 #include "ui/routine/modulehead.h"
@@ -397,6 +398,7 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     // the module's text is behind the "?" right of its name in 오늘 할 것; no sentence on screen (user 2026-12-06)
     auto *today = shell.findChild<TodayPanel *>();
     REQUIRE(today != nullptr);
+    REQUIRE(today->helpButton(1)->property("helpTopic").toString() == QStringLiteral("02"));
     REQUIRE(today->helpButton(1)->property("helpText").toString() == moduleHelp("02"));
     QToolButton *modeHelpButton = nullptr; // the mode's line moved to the inspector's 모드 title (흐름 2)
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
@@ -404,6 +406,20 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     }
     REQUIRE(modeHelpButton != nullptr);
     REQUIRE(modeHelpButton->property("helpText").toString() == modeHelp("diatonic-loop"));
+    // the "?" opens the help window on its topic (user 2026-12-07); another "?" changes the topic in place
+    today->helpButton(1)->click();
+    auto *help = shell.findChild<HelpWindow *>();
+    REQUIRE(help != nullptr);
+    REQUIRE(help->isVisible());
+    REQUIRE(help->topicId() == "02");
+    REQUIRE(help->exampleSlots().size() == 2); // Dm7 → G7
+    modeHelpButton->click();
+    REQUIRE(help->topicId() == "diatonic-loop");
+    REQUIRE(shell.findChildren<HelpWindow *>().size() == 1);
+    help->boardButton()->click(); // the example onto the central board: the session follows it
+    REQUIRE(f.session.state().moduleId == "02");
+    REQUIRE(f.session.state().modeId == "diatonic-loop");
+    help->close();
     // Left / Right walk the chords too (user 2026-11-28), next to the PgUp / PgDown they had.
     REQUIRE(f.actions.action(action::Id::RoutineChordNext)->shortcuts().contains(QKeySequence(Qt::Key_Right)));
     REQUIRE(f.actions.action(action::Id::RoutineChordPrev)->shortcuts().contains(QKeySequence(Qt::Key_Left)));

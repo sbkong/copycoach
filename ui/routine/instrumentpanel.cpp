@@ -66,13 +66,7 @@ namespace
 
 Wood woodOf(const QString &value)
 {
-    if (value == QStringLiteral("rosewood")) {
-        return Wood::Rosewood;
-    }
-    if (value == QStringLiteral("maple")) {
-        return Wood::Maple;
-    }
-    return Wood::Ebony;
+    return woodNamed(value); // shared with the help window's board
 }
 
 } // namespace

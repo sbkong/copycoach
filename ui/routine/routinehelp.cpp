@@ -5,7 +5,6 @@
 #include "ui/theme/icons.h"
 
 #include <QToolButton>
-#include <QWhatsThis>
 
 #include <map>
 
@@ -77,8 +76,147 @@ const std::map<std::string, QString> &displayTexts()
         {"keys",
          QStringLiteral("오늘 연습할 키입니다. 누르면 지판과 악보가 그 키로 바뀝니다. 요일 루틴이 오늘 키 두 개를 "
                         "정합니다. 하루 두 키씩 6일이면 12키 한 바퀴입니다.")},
+        {"memo", QStringLiteral("연습 중 막히는 구간과 연습 방법을 기록합니다. 예: Fmaj7 3도 손가락 늦음, ♩ 60 → 66.")},
     };
     return texts;
+}
+
+/// The window's head and example per topic (user 2026-12-07; mockup routine-help.html). The example runs the
+/// module in the current key; the slot numbers follow the generators (02 in fourths: Cmaj7 Fmaj7 Bm7b5 Em7 Am7
+/// Dm7 G7, so slots 5-6 are the Dm7 → G7 of the text; 03 closed 2-7 up: C Dm Em).
+struct TopicHead {
+    const char *crumb;
+    const char *title;
+    std::optional<HelpExample> example;
+    std::vector<std::string> related;
+};
+
+const std::map<std::string, TopicHead> &topicHeads()
+{
+    using Options = std::map<std::string, std::string>;
+    const Options scale{{"root_on", "5A"}, {"mode", "1"}};
+    const Options loop{{"order", "circle5"}, {"upper", "off"}};
+    const Options loopUpper{{"order", "circle5"}, {"upper", "on"}};
+    const Options closed{{"strings", "123"}, {"inversion", "auto"}, {"cycle", "2-7"}, {"direction", "up"}};
+    static const std::map<std::string, TopicHead> heads{
+        {"01",
+         {"스케일",
+          "스케일: 지판을 가로질러",
+          HelpExample{"01", "diagonal", scale},
+          {"diagonal", "vertical", "horizontal", "root_on"}}},
+        {"diagonal",
+         {"스케일 › 운지 패턴",
+          "대각선 폼: 3음·4음 묶음",
+          HelpExample{"01", "diagonal", scale},
+          {"vertical", "horizontal", "root_on", "mode"}}},
+        {"vertical",
+         {"스케일 › 운지 패턴",
+          "수직 폼: 한 포지션 네 칸",
+          HelpExample{"01", "vertical", scale},
+          {"diagonal", "horizontal", "root_on"}}},
+        {"horizontal",
+         {"스케일 › 운지 패턴",
+          "수평 폼: 한 줄",
+          HelpExample{"01", "horizontal", scale},
+          {"diagonal", "vertical", "root_on"}}},
+        {"mode",
+         {"스케일 › 연습 설정",
+          "선법: 같은 폼, 다른 시작음",
+          HelpExample{"01", "diagonal", {{"root_on", "5A"}, {"mode", "2"}}},
+          {"diagonal", "keys"}}},
+        {"root_on",
+         {"스케일 › 연습 설정",
+          "루트 위치: 5번 줄과 6번 줄",
+          HelpExample{"01", "diagonal", {{"root_on", "6E"}, {"mode", "1"}}},
+          {"diagonal"}}},
+        {"02",
+         {"쉘 + 드롭 2",
+          "쉘 보이싱: 3도와 7도만",
+          HelpExample{"02", "diatonic-loop", loop, 5, 2},
+          {"diatonic-loop", "secondary-dominant", "upper", "drop2"}}},
+        {"diatonic-loop",
+         {"쉘 + 드롭 2 › 모드",
+          "다이어토닉 루프: 5도권 한 바퀴",
+          HelpExample{"02", "diatonic-loop", loop, 0, 3},
+          {"order", "secondary-dominant"}}},
+        {"secondary-dominant",
+         {"쉘 + 드롭 2 › 모드",
+          "세컨더리 도미넌트: 키 밖의 7th",
+          HelpExample{"02", "secondary-dominant", {{"upper", "off"}}, 0, 2},
+          {"upper", "diatonic-loop"}}},
+        {"order",
+         {"쉘 + 드롭 2 › 단계",
+          "순서: 5도권과 스케일",
+          HelpExample{"02", "diatonic-loop", {{"order", "scale"}, {"upper", "off"}}, 0, 3},
+          {"diatonic-loop"}}},
+        {"upper",
+         {"쉘 + 드롭 2 › 단계",
+          "어퍼 스트럭처: 쉘 위의 두 음",
+          HelpExample{"02", "diatonic-loop", loopUpper, 0, 2},
+          {"drop2"}}},
+        {"drop2",
+         {"쉘 + 드롭 2 › 단계",
+          "드롭 2: 루트 없는 네 음",
+          HelpExample{"02", "diatonic-loop", loopUpper, 0, 2, true},
+          {"upper", "root"}}},
+        {"03",
+         {"트라이어드",
+          "트라이어드: 세 줄 위의 사이클",
+          HelpExample{"03", "closed", closed, 0, 3},
+          {"closed", "open", "cycle"}}},
+        {"closed",
+         {"트라이어드 › 모드",
+          "클로즈드: 인접한 세 줄",
+          HelpExample{"03", "closed", closed, 0, 3},
+          {"open", "strings", "inversion"}}},
+        {"open",
+         {"트라이어드 › 모드",
+          "오픈: 가운데 음을 한 옥타브 위로",
+          HelpExample{"03", "open", {{"cycle", "2-7"}, {"direction", "up"}}, 0, 3},
+          {"closed", "cycle"}}},
+        {"strings",
+         {"트라이어드 › 단계",
+          "줄: 세 줄 한 세트",
+          HelpExample{"03",
+                      "closed",
+                      {{"strings", "234"}, {"inversion", "auto"}, {"cycle", "2-7"}, {"direction", "up"}},
+                      0,
+                      3},
+          {"inversion"}}},
+        {"inversion",
+         {"트라이어드 › 단계",
+          "전위: 맨 아래 음",
+          HelpExample{"03",
+                      "closed",
+                      {{"strings", "123"}, {"inversion", "1st"}, {"cycle", "2-7"}, {"direction", "up"}},
+                      0,
+                      3},
+          {"strings"}}},
+        {"cycle",
+         {"트라이어드 › 단계",
+          "사이클: 다음 코드로 가는 음정",
+          HelpExample{"03",
+                      "closed",
+                      {{"strings", "123"}, {"inversion", "auto"}, {"cycle", "3-6"}, {"direction", "up"}},
+                      0,
+                      3},
+          {"direction"}}},
+        {"direction",
+         {"트라이어드 › 단계",
+          "방향: 상행과 하행",
+          HelpExample{"03",
+                      "closed",
+                      {{"strings", "123"}, {"inversion", "auto"}, {"cycle", "2-7"}, {"direction", "down"}},
+                      0,
+                      3},
+          {"cycle"}}},
+        {"label", {"보기", "라벨: 도수와 음이름", std::nullopt, {"color"}}},
+        {"color", {"보기", "색: 코드별과 도수별", std::nullopt, {"label"}}},
+        {"root", {"보기", "루트 강조", std::nullopt, {"drop2"}}},
+        {"keys", {"연습할 키", "연습할 키", std::nullopt, {"mode"}}},
+        {"memo", {"연습 일지", "메모", std::nullopt, {}}},
+    };
+    return heads;
 }
 
 // Module lines: what goes wrong without it, then what the module is (routine-tips.md section 7).
@@ -162,25 +300,49 @@ QString modeHelp(const std::string &modeId)
     return lookup(modeTexts(), modeId);
 }
 
-QToolButton *helpButton(const QString &subject, const QString &text, const Theme &theme, QWidget *parent)
+std::optional<HelpTopic> helpTopic(const std::string &id)
+{
+    const auto head = topicHeads().find(id);
+    if (head == topicHeads().end()) {
+        return std::nullopt;
+    }
+    HelpTopic topic;
+    topic.id = id;
+    topic.crumb = QString::fromUtf8(head->second.crumb);
+    topic.title = QString::fromUtf8(head->second.title);
+    for (const QString &text : {moduleHelp(id), modeHelp(id), optionHelp(id)}) {
+        if (!text.isEmpty()) {
+            topic.paragraphs.push_back(text);
+        }
+    }
+    if (!moduleHelp(id).isEmpty() && head->second.example) { // a module topic: its example mode's line too
+        topic.paragraphs.push_back(modeHelp(head->second.example->modeId));
+    }
+    topic.example = head->second.example;
+    topic.related = head->second.related;
+    return topic;
+}
+
+QToolButton *
+helpButton(const QString &subject, const std::string &topic, const Theme &theme, QWidget *parent, HelpOpener open)
 {
     auto *button = new QToolButton(parent);
     button->setIcon(Icons(theme).icon(QStringLiteral("circle-question-mark")));
     button->setAutoRaise(true);
     button->setToolTip(QStringLiteral("설명"));
     button->setAccessibleName(QStringLiteral("%1 도움말").arg(subject));
-    setHelpText(button, text);
-    QObject::connect(button, &QToolButton::clicked, button, [button] {
-        QWhatsThis::showText(button->mapToGlobal(QPoint(0, button->height())),
-                             button->property("helpText").toString(),
-                             button);
+    setHelpTopic(button, topic);
+    QObject::connect(button, &QToolButton::clicked, button, [button, open = std::move(open)] {
+        open(button->property("helpTopic").toString().toStdString());
     });
     return button;
 }
 
-void setHelpText(QToolButton *button, const QString &text)
+void setHelpTopic(QToolButton *button, const std::string &topic)
 {
-    button->setProperty("helpText", text);
+    button->setProperty("helpTopic", QString::fromStdString(topic));
+    const auto found = helpTopic(topic);
+    button->setProperty("helpText", found && !found->paragraphs.isEmpty() ? found->paragraphs.first() : QString());
 }
 
 QString firstSentence(const QString &text)
