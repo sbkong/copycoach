@@ -368,48 +368,11 @@ QWidget *Shell::buildPlaybackRow()
             button->setFixedSize(target + (2 * control), target);
         }
         layout->addWidget(button);
-        if (id == Id::TransportStop) {
-            layout->addSpacing(edge);
-            buildTimerControls(layout, row);
-            layout->addSpacing(edge);
-        }
     }
     layout->addSpacing(edge);
     buildTempo(layout, row);
     layout->addStretch();
     return row;
-}
-
-/// "06:40" while the segment runs or waits, dimmed when paused or finished (components.md section 2.1); a
-/// click starts or pauses, the 재설정 button next to it goes back to the full segment. Both trigger the
-/// registry actions, so the menu and the shortcuts stay the single source.
-void Shell::buildTimerControls(QBoxLayout *into, QWidget *parent)
-{
-    m_timerButton = new QToolButton(parent);
-    m_timerButton->setFont(m_theme->monoFont(theme::TypeStyle::BodyLargeStrong));
-    m_timerButton->setAccessibleName(tr("타이머 시작/일시정지"));
-    connect(m_timerButton, &QToolButton::clicked, m_actions->action(Id::RoutineTimerToggle), &QAction::trigger);
-    into->addWidget(m_timerButton);
-    m_resetButton = new QToolButton(parent);
-    m_resetButton->setText(tr("재설정"));
-    m_resetButton->setToolTip(tr("타이머를 처음으로 되돌립니다"));
-    m_resetButton->setAccessibleName(tr("타이머 재설정"));
-    m_resetButton->setAutoRaise(true);
-    connect(m_resetButton, &QToolButton::clicked, m_actions->action(Id::RoutineTimerReset), &QAction::trigger);
-    into->addWidget(m_resetButton);
-}
-
-void Shell::syncTimerButton()
-{
-    const routine::TimerState state = m_timer->timer().state();
-    const bool running = state == routine::TimerState::Running;
-    m_timerButton->setText(m_timer->remainingText());
-    m_timerButton->setToolTip(running ? tr("타이머 일시정지") : tr("타이머 시작"));
-    const bool dimmed = state == routine::TimerState::Paused || state == routine::TimerState::Finished;
-    bindInk(m_timerButton,
-            QPalette::ButtonText,
-            dimmed ? theme::Token::ContentColorSecondary : theme::Token::ContentColorDefault,
-            *m_theme);
 }
 
 void Shell::buildTempo(QBoxLayout *into, QWidget *parent)
@@ -862,8 +825,6 @@ void Shell::wireTimerActions()
 {
     connect(m_actions->action(Id::RoutineTimerToggle), &QAction::triggered, m_timer, &RoutineTimerController::toggle);
     connect(m_actions->action(Id::RoutineTimerReset), &QAction::triggered, m_timer, &RoutineTimerController::reset);
-    connect(m_timer, &RoutineTimerController::changed, this, &Shell::syncTimerButton);
-    syncTimerButton();
     connect(m_timer, &RoutineTimerController::segmentFinished, this, [this](int module) {
         showStatus(tr("%1 · %2분 완료").arg(m_timer->moduleLabel(module)).arg(m_timer->lengthSeconds(module) / 60));
         if (!isActiveWindow()) {

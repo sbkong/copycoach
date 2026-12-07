@@ -131,8 +131,6 @@ private:
     void buildMenus();
     void buildToolbar();
     [[nodiscard]] QWidget *buildPlaybackRow(); // the chalk tray: transport · timer · tempo under the score
-    void buildTimerControls(QBoxLayout *into, QWidget *parent); // "06:40" (start / pause) and 재설정
-    void syncTimerButton();
     void buildTempo(QBoxLayout *into, QWidget *parent);
     [[nodiscard]] QWidget *buildScoreBlock(QWidget *parent); // rule + strip, view.score-strip (2026-12-02)
     [[nodiscard]] QWidget *buildRoutineCentral(); // module head · instrument · score · playback, ruled
@@ -350,8 +348,6 @@ private:
     InstrumentPanel *m_instrument = nullptr;
     TodayPanel *m_today = nullptr; // dock.today, routine only (N 칠판 2026-12-06)
     QToolBar *m_toolbar = nullptr; // hidden in the routine workspace: the chalkboard has no toolbar
-    QToolButton *m_timerButton = nullptr; // "06:40" on the tray: start / pause (user 2026-12-05 mockup)
-    QToolButton *m_resetButton = nullptr;
     QMenu *m_modeMenu = nullptr; // "모드: 루틴" = the workspace switch (user 2026-11-29: two clicks, title shows it)
     RoutineTimerController *m_timer = nullptr;
     StatsModel *m_statsModel = nullptr;

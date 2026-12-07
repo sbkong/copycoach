@@ -267,7 +267,12 @@ QWidget *Shell::buildRoutineCentral()
     auto *routineLayout = new QVBoxLayout(routineCentral);
     routineLayout->setContentsMargins(0, 0, 0, 0);
     routineLayout->setSpacing(0);
-    routineLayout->addWidget(new ModuleHead(*m_theme, *m_session, *m_timer, routineCentral));
+    routineLayout->addWidget(new ModuleHead(*m_theme,
+                                            *m_session,
+                                            *m_timer,
+                                            ModuleHead::TimerActions{m_actions->action(action::Id::RoutineTimerToggle),
+                                                                     m_actions->action(action::Id::RoutineTimerReset)},
+                                            routineCentral));
     routineLayout->addWidget(makeDivider(*m_theme, routineCentral));
     routineLayout->addWidget(m_instrument, 1);
     routineLayout->addWidget(buildScoreBlock(routineCentral));

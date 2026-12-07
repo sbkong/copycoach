@@ -141,7 +141,8 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     shell.show();
     QTest::qWait(50);
 
-    REQUIRE(shell.menuBar()->actions().size() == 7); // 파일 모드 편집 보기 재생 설정 도움말 (루틴·카피 메뉴 삭제, user 2026-12-07)
+    REQUIRE(shell.menuBar()->actions().size()
+            == 7); // 파일 모드 편집 보기 재생 설정 도움말 (루틴·카피 메뉴 삭제, user 2026-12-07)
     REQUIRE(shell.menuBar()->actions()[1]->text() == QStringLiteral("모드: 루틴(&M)")); // the title names the mode
     f.actions.action(action::Id::WorkspaceCopy)->trigger();
     REQUIRE(shell.menuBar()->actions()[1]->text() == QStringLiteral("모드: 카피(&M)"));
@@ -508,17 +509,17 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     }
     REQUIRE(adjust != nullptr);
     REQUIRE(adjust->defaultAction() == f.actions.action(action::Id::RoutineTodayAdjust));
-    // the timer chip on the tray (routine-chalk.html): the remaining time, a click starts / pauses
+    // the practice timer is the module head's time now (user 2026-12-07): "00:00 / 10:00", a click starts / pauses
     QToolButton *timerButton = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
-        timerButton = b->accessibleName() == QStringLiteral("타이머 시작/일시정지") ? b : timerButton;
+        timerButton = b->accessibleName() == QStringLiteral("연습 시작/멈춤") ? b : timerButton;
     }
     REQUIRE(timerButton != nullptr);
-    REQUIRE(timerButton->text() == QStringLiteral("10:00"));
-    REQUIRE(timerButton->toolTip() == QStringLiteral("타이머 시작"));
+    REQUIRE(timerButton->text() == QStringLiteral("00:00 / 10:00"));
+    REQUIRE(timerButton->toolTip() == QStringLiteral("연습 시작"));
     timerButton->click();
     REQUIRE(shell.timer()->timer().state() == routine::TimerState::Running);
-    REQUIRE(timerButton->toolTip() == QStringLiteral("타이머 일시정지"));
+    REQUIRE(timerButton->toolTip() == QStringLiteral("연습 멈춤"));
     // Arp / Chord: the inspector's 재생 group since 2026-12-06 (request 1)
     QToolButton *chord = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {

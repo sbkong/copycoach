@@ -3,6 +3,7 @@
 #include "ui/routine/modulehead.h"
 
 #include "core/routine/definition.h"
+#include "core/routine/timer.h"
 #include "core/theory/pitch.h"
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinesession.h"
@@ -10,8 +11,10 @@
 #include "ui/theme/ink.h"
 #include "ui/theme/theme.h"
 
+#include <QAction>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QToolButton>
 
 namespace cc::ui
 {
@@ -31,13 +34,18 @@ QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, b
 
 } // namespace
 
-ModuleHead::ModuleHead(const Theme &theme, RoutineSession &session, RoutineTimerController &timer, QWidget *parent)
+ModuleHead::ModuleHead(const Theme &theme,
+                       RoutineSession &session,
+                       RoutineTimerController &timer,
+                       TimerActions actions,
+                       QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)
     , m_session(&session)
     , m_timer(&timer)
     , m_module(inkLabel(theme, theme::TypeStyle::Subtitle, theme::Token::ContentColorDefault, false, this))
-    , m_time(inkLabel(theme, theme::TypeStyle::Body, theme::Token::ContentColorSecondary, true, this))
+    , m_time(new QToolButton(this))
+    , m_reset(new QToolButton(this))
 {
     auto *layout = new QHBoxLayout(this);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
@@ -45,13 +53,34 @@ ModuleHead::ModuleHead(const Theme &theme, RoutineSession &session, RoutineTimer
     layout->setContentsMargins(edge, control, edge, control); // its own gutter: the rule under it runs full width
     layout->setSpacing(control);
     m_module->setAccessibleName(tr("현재 모듈"));
-    m_time->setAccessibleName(tr("모듈 진행 시간"));
+    buildTimer(theme, actions);
     layout->addWidget(m_module);
     layout->addStretch();
     layout->addWidget(m_time);
+    layout->addWidget(m_reset);
     connect(m_session, &RoutineSession::slotsChanged, this, &ModuleHead::sync);
     connect(m_timer, &RoutineTimerController::changed, this, &ModuleHead::sync);
     sync();
+}
+
+/// The time is a flat toggle (start / pause), 재설정 beside it; both trigger the registry actions (2026-12-07).
+void ModuleHead::buildTimer(const Theme &theme, TimerActions actions)
+{
+    m_time->setFont(theme.font(theme::TypeStyle::Body, true)); // tabular, as the label was, but now a flat toggle
+    m_time->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    m_time->setAutoRaise(true);
+    m_time->setAccessibleName(tr("연습 시작/멈춤"));
+    if (actions.toggle != nullptr) {
+        connect(m_time, &QToolButton::clicked, actions.toggle, &QAction::trigger);
+    }
+    m_reset->setText(tr("재설정"));
+    m_reset->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    m_reset->setAutoRaise(true);
+    m_reset->setToolTip(tr("연습 시간을 처음으로 되돌립니다"));
+    m_reset->setAccessibleName(tr("연습 재설정"));
+    if (actions.reset != nullptr) {
+        connect(m_reset, &QToolButton::clicked, actions.reset, &QAction::trigger);
+    }
 }
 
 QString ModuleHead::moduleText() const
@@ -72,7 +101,7 @@ void ModuleHead::sync()
     const auto at = static_cast<std::size_t>(index);
     if (at >= modules.size()) {
         m_module->clear();
-        m_time->clear();
+        m_time->setText(QString());
         return;
     }
     const routine::ModeDefinition *mode = m_session->mode();
@@ -91,6 +120,13 @@ void ModuleHead::sync()
                         .arg(elapsed / secondsPerMinute, 2, 10, QLatin1Char('0'))
                         .arg(elapsed % secondsPerMinute, 2, 10, QLatin1Char('0'))
                         .arg(m_timer->lengthSeconds(index) / secondsPerMinute, 2, 10, QLatin1Char('0')));
+    const routine::TimerState running = m_timer->timer().state();
+    m_time->setToolTip(running == routine::TimerState::Running ? tr("연습 멈춤") : tr("연습 시작"));
+    const bool dimmed = running == routine::TimerState::Paused || running == routine::TimerState::Finished;
+    bindInk(m_time,
+            QPalette::ButtonText,
+            dimmed ? theme::Token::ContentColorSecondary : theme::Token::ContentColorDefault,
+            *m_theme);
 }
 
 } // namespace cc::ui
