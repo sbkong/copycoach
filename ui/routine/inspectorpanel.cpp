@@ -35,11 +35,6 @@ constexpr const char *scaleModeOption = "mode";
 constexpr int scaleModeColumns = 3;
 constexpr std::array<int, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7}; // C F Bb Eb Ab Db Gb B E A D G
 
-QString fromView(std::string_view view)
-{
-    return QString::fromUtf8(view.data(), static_cast<qsizetype>(view.size()));
-}
-
 /// A group title: Body Strong, the default ink (the dock reads in one size since 2026-11-29).
 QLabel *groupLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
@@ -290,12 +285,13 @@ void InspectorPanel::buildStepGroup()
     syncOptions();
 }
 
-/// 루트 켬 / 끔 / 루트만 (view.fretboard-root): the first step, so it leads the group.
+/// 루트 강조 켬 / 끔 / 루트만 표시 (view.fretboard-root): the first step, so it leads the group.
 void InspectorPanel::buildRootSegment(QVBoxLayout *into)
 {
-    static const std::map<std::string, QString> labels{{"show", tr("켬")}, // one word pair for every switch
-                                                       {"hide", tr("끔")}, // (user 2026-12-06 "켬 끔으로 통일")
-                                                       {"only", tr("루트만")}};
+    static const std::map<std::string, QString> labels{
+        {"show", tr("켬")}, // one word pair for every switch
+        {"hide", tr("끔")}, // (user 2026-12-06 "켬 끔으로 통일")
+        {"only", tr("루트만 표시")}}; // 루트 강조: 켬 / 끔 / 루트만 표시 (user review table 2026-12-07)
     const auto allowed =
         nlohmann::json::parse(setting::info(setting::Key::ViewFretboardRoot).valuesJson, nullptr, false);
     std::vector<std::string> values;
@@ -304,7 +300,7 @@ void InspectorPanel::buildRootSegment(QVBoxLayout *into)
         values.push_back(v.get<std::string>());
         texts.push_back(labels.at(values.back()));
     }
-    m_root = addSegment(into, tr("루트"), QString(), {values, texts}); // no "?" (user 2026-12-07)
+    m_root = addSegment(into, tr("루트 강조"), QString(), {values, texts}); // no "?" (user 2026-12-07)
     for (std::size_t i = 0; i < m_root.buttons.size(); ++i) {
         connect(m_root.buttons[i], &QToolButton::clicked, this, [this, value = values[i]] {
             m_settings->setValue(setting::Key::ViewFretboardRoot, nlohmann::json(value));
@@ -327,7 +323,7 @@ void InspectorPanel::syncRoot()
 void InspectorPanel::addDrop2Segment()
 {
     auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
-    const QString title = tr("드랍 2");
+    const QString title = tr("드롭 2");
     m_drop2 = addSegment(host, title, optionHelp("drop2"), {{"off", "on"}, {tr("끔"), tr("켬")}});
     for (std::size_t i = 0; i < m_drop2.buttons.size(); ++i) {
         QToolButton *button = m_drop2.buttons[i];
@@ -435,7 +431,7 @@ void InspectorPanel::buildKeyGrid()
     grid->setCompact(); // the keys closer together (user 2026-12-06)
     for (int i = 0; i < 12; ++i) {
         const theory::PitchClass key = circleOfFourths[static_cast<std::size_t>(i)];
-        const QString name = fromView(theory::flatName(key));
+        const QString name = keyLabel(key);
         QToolButton *button = grid->addButton(name, tr("키 %1").arg(name));
         if (std::ranges::find(m_session->todayPlan().keys, key) != m_session->todayPlan().keys.end()) {
             grid->setAlwaysStrong(button); // today's two keys stand out, chosen or not

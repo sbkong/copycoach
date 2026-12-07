@@ -254,7 +254,7 @@ constexpr std::array<std::pair<Id, const char *>, 10> toolbarShortLabels{{
     {Id::TransportMetronome, "메트로놈"},
     {Id::TransportRecord, "녹음"},
     {Id::AppCommandPalette, "팔레트"},
-    {Id::ViewStatsFull, "연습 기록"},
+    {Id::ViewStatsFull, "통계"},
     {Id::WorkspaceRoutine, "루틴"},
 }};
 
@@ -294,7 +294,7 @@ void Shell::markCheckable()
         m_actions->action(id)->setCheckable(true);
     }
     const auto &modules = m_session->definition().modules;
-    for (int n = 1; n <= routine::RoutineTimer::moduleCount; ++n) { // 스케일 · 쉘 + 드랍 2 · 트라이어드, not "모듈 1"
+    for (int n = 1; n <= routine::RoutineTimer::moduleCount; ++n) { // 스케일 · 쉘 + 드롭 2 · 트라이어드, not "모듈 1"
         m_actions->action(Id::RoutineModuleN, n)->setCheckable(true);
         if (static_cast<std::size_t>(n) <= modules.size()) {
             m_actions->action(Id::RoutineModuleN, n)

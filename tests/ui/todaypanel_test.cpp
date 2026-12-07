@@ -67,7 +67,7 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     QTest::qWait(20);
     // the current module is bold (no ▶, user 2026-12-06) and carries its elapsed time; names carry no number and
     // each has its "?" with the module's whole text (user 2026-12-06)
-    REQUIRE(panel.nameButton(1)->text() == QStringLiteral("쉘 + 드랍 2"));
+    REQUIRE(panel.nameButton(1)->text() == QStringLiteral("쉘 + 드롭 2"));
     REQUIRE(panel.nameButton(1)->font().bold());
     REQUIRE_FALSE(panel.nameButton(0)->font().bold());
     REQUIRE(panel.nameButton(0)->text() == QStringLiteral("스케일"));
@@ -86,7 +86,7 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     REQUIRE(panel.minutesButton(1)->height() == panel.helpButton(1)->height());
     // minutes: a dashed number with a menu (routine-chalk.html); the same value as 환경설정 › 연습, both ways
     REQUIRE(panel.minutesButton(2)->minutes() == 10);
-    REQUIRE(panel.minutesButton(2)->text() == QStringLiteral("10분"));
+    REQUIRE(panel.minutesButton(2)->text() == QStringLiteral("10:00")); // the clock format (2026-12-07)
     QAction *fifteen = nullptr;
     for (QAction *action : panel.minutesButton(2)->menu()->actions()) {
         fifteen = action->data().toInt() == 15 ? action : fifteen;
@@ -123,7 +123,7 @@ TEST_CASE("today panel: the journal is saved after a pause in typing and read ba
         memo->setPlainText(QStringLiteral("Fmaj7 → Bm7b5 자리 3도 손가락 늦음"));
         QLineEdit *next = nullptr;
         for (QLineEdit *edit : panel.findChildren<QLineEdit *>()) {
-            next = edit->accessibleName() == QStringLiteral("총평 다음 계획") ? edit : next;
+            next = edit->accessibleName() == QStringLiteral("돌아보기 다음에 할 것") ? edit : next;
         }
         REQUIRE(next != nullptr);
         next->setText(QStringLiteral("♩ 66부터"));

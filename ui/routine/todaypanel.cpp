@@ -104,7 +104,7 @@ MinutesButton::MinutesButton(const Theme &theme, QWidget *parent)
 void MinutesButton::setMinutes(int minutes)
 {
     m_minutes = minutes;
-    setText(tr("%1분").arg(minutes));
+    setText(tr("%1:00").arg(minutes, 2, 10, QLatin1Char('0'))); // "10:00", the elapsed clock's format
 }
 
 int MinutesButton::minutes() const
@@ -176,9 +176,9 @@ void TodayPanel::buildList(QVBoxLayout *into, QAction *adjust)
     if (adjust != nullptr) {
         auto *button = new QToolButton(this);
         button->setDefaultAction(adjust);
-        button->setText(tr("조정"));
+        button->setText(tr("편집")); // 편집, not 조정 (user review table 2026-12-07)
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        button->setAccessibleName(tr("루틴 조정"));
+        button->setAccessibleName(tr("루틴 편집"));
         title->addWidget(button);
     }
     list->addLayout(title);
@@ -189,7 +189,7 @@ void TodayPanel::buildList(QVBoxLayout *into, QAction *adjust)
     }
 }
 
-/// [✓] ▶ 쉘 + 드랍 2 ? ............ 03:20 / [10분]
+/// [✓] 쉘 + 드롭 2 ? ............ 03:20 / [10:00]
 ///       다이어토닉 루프
 TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
 {
@@ -214,7 +214,7 @@ TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
     row.elapsed->setFixedHeight(rowHeight());
     row.elapsed->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     line->addWidget(row.elapsed, 0, Qt::AlignTop);
-    line->addSpacing(-m_theme->spacing(theme::Spacing::Unit)); // "03:20 / 10분" reads as one
+    line->addSpacing(-m_theme->spacing(theme::Spacing::Unit)); // "03:20 / 10:00" reads as one
     buildMinutesButton(row, module, id);
     line->addWidget(row.minutes, 0, Qt::AlignTop);
     into->addLayout(line);
@@ -255,7 +255,7 @@ int TodayPanel::rowHeight() const
     return m_theme->spacing(theme::Spacing::TargetMin);
 }
 
-/// "10분" with its menu; the same value as 환경설정 › 연습.
+/// "10:00" with its menu of minutes; the same value as 환경설정 › 연습.
 void TodayPanel::buildMinutesButton(Row &row, int module, const QString &id)
 {
     row.minutes = new MinutesButton(*m_theme, this);
@@ -308,10 +308,10 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
     into->addWidget(m_memo); // a framed, filled field (user 2026-12-06: the bare dashed line read as no field)
 }
 
-/// 총평: what went well, what did not, what to do next time (the forms' three reflection questions).
+/// 돌아보기: what went well, what did not, what to do next time (the forms' three reflection questions).
 void TodayPanel::buildReview(QVBoxLayout *into)
 {
-    into->addWidget(secondary(tr("총평"), *m_theme, this));
+    into->addWidget(secondary(tr("돌아보기"), *m_theme, this)); // softer than 총평 (user review table 2026-12-07)
     const auto line = [this, into](const QString &placeholder, const QString &name) {
         auto *edit = new QLineEdit(this);
         edit->setPlaceholderText(placeholder);
@@ -320,9 +320,9 @@ void TodayPanel::buildReview(QVBoxLayout *into)
         into->addWidget(edit);
         return edit;
     };
-    m_good = line(tr("잘된 것"), tr("총평 잘된 것"));
-    m_bad = line(tr("아쉬운 것"), tr("총평 아쉬운 것"));
-    m_next = line(tr("다음 계획"), tr("총평 다음 계획"));
+    m_good = line(tr("잘된 것"), tr("돌아보기 잘된 것"));
+    m_bad = line(tr("아쉬운 것"), tr("돌아보기 아쉬운 것"));
+    m_next = line(tr("다음에 할 것"), tr("돌아보기 다음에 할 것")); // the shape of 잘된 것 · 아쉬운 것
 }
 
 QCheckBox *TodayPanel::includeBox(int module) const

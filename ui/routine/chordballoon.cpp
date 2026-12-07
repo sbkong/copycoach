@@ -62,7 +62,7 @@ void ChordBalloon::showSlot(const Slot &slot, const Slot *next, const theory::Tu
     if (!slot.upperFour.isEmpty()) {
         const bool rootHidden =
             rootDisplayOf(m_settings->stringValue(setting::Key::ViewFretboardRoot)) == RootDisplay::Hide;
-        detail << (rootHidden ? tr("드랍 2 = %1").arg(slot.upperFour) : tr("윗 4음 %1").arg(slot.upperFour));
+        detail << (rootHidden ? tr("드롭 2 = %1").arg(slot.upperFour) : tr("윗 4음 %1").arg(slot.upperFour));
     }
     if (next != nullptr) {
         detail << tr("다음 %1").arg(next->name);

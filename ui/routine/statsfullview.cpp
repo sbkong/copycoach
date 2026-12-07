@@ -5,6 +5,7 @@
 #include "core/routine/definition.h"
 #include "core/theory/constants.h"
 #include "core/theory/pitch.h"
+#include "ui/routine/optionnames.h"
 #include "ui/routine/statscalendar.h"
 #include "ui/routine/statsmodel.h"
 #include "ui/theme/divider.h"
@@ -74,7 +75,7 @@ QString keysText(const std::vector<std::string> &keys)
 {
     QStringList names;
     for (const std::string &key : keys) {
-        names.push_back(QString::fromStdString(key));
+        names.push_back(keyLabel(key));
     }
     return names.join(QStringLiteral(" · "));
 }
@@ -93,7 +94,7 @@ StatsFullView::StatsFullView(const Theme &theme,
     , m_content(new QWidget(this))
     , m_layout(new QVBoxLayout(m_content))
 {
-    setAccessibleName(tr("연습 기록"));
+    setAccessibleName(tr("통계"));
     auto *outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
     auto *scroll = new QScrollArea(this);
@@ -104,7 +105,7 @@ StatsFullView::StatsFullView(const Theme &theme,
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     m_layout->setContentsMargins(edge, edge, edge, edge);
     m_layout->setSpacing(theme.spacing(theme::Spacing::Control));
-    auto *heading = new QLabel(tr("연습 기록"), m_content);
+    auto *heading = new QLabel(tr("통계"), m_content); // 통계, not 연습 기록: the journal is the 기록 (2026-12-07)
     heading->setFont(theme.font(theme::TypeStyle::Title));
     m_layout->addWidget(heading);
     buildTiles();
@@ -334,7 +335,7 @@ QStringList StatsFullView::suggestionLines() const
             return perModule.second.contains(key);
         };
         if (!std::ranges::any_of(m_model->coverage(), covered)) {
-            missing.push_back(QString::fromStdString(key));
+            missing.push_back(keyLabel(pitchClass));
         }
     }
     if (!missing.isEmpty()) {
@@ -343,7 +344,7 @@ QStringList StatsFullView::suggestionLines() const
     return lines;
 }
 
-/// "쉘 + 드랍 2 · 세컨더리 도미넌트 · 12분 · 2회 · 마지막 11-28", most recent first.
+/// "쉘 + 드롭 2 · 세컨더리 도미넌트 · 12분 · 2회 · 마지막 11-28", most recent first.
 QStringList StatsFullView::perModeLines() const
 {
     struct Entry {
@@ -374,7 +375,7 @@ QStringList StatsFullView::perModeLines() const
     return lines;
 }
 
-/// "11-29 (일) 10:13 · 쉘 + 드랍 2 · 다이어토닉 루프 · 키 C · F · 8분", the latest ten.
+/// "11-29 (일) 10:13 · 쉘 + 드롭 2 · 다이어토닉 루프 · 키 C · F · 8분", the latest ten.
 QStringList StatsFullView::recentLines() const
 {
     const QLocale korean(QLocale::Korean);

@@ -40,11 +40,6 @@ constexpr const char *scaleModuleId = "01";
 constexpr const char *scaleModeOption = "mode";
 constexpr std::array<theory::PitchClass, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7};
 
-QString fromView(std::string_view text)
-{
-    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
-}
-
 QLabel *styled(const QString &text, theme::TypeStyle style, const Theme &theme, bool secondary, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
@@ -115,7 +110,7 @@ AdjustDialog::AdjustDialog(const Theme &theme,
     , m_session(&session)
     , m_timer(&timer)
 {
-    setWindowTitle(tr("루틴 조정"));
+    setWindowTitle(tr("루틴 편집"));
     setMinimumWidth(dialogWidth);
     auto *layout = new QVBoxLayout(this);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
@@ -131,10 +126,10 @@ AdjustDialog::AdjustDialog(const Theme &theme,
     loadFromState();
 }
 
-/// "루틴 조정" and what the dialog does and does not change.
+/// "루틴 편집" and what the dialog does and does not change.
 void AdjustDialog::buildHead(QVBoxLayout *into)
 {
-    into->addWidget(styled(tr("루틴 조정"), theme::TypeStyle::Title, *m_theme, false, this));
+    into->addWidget(styled(tr("루틴 편집"), theme::TypeStyle::Title, *m_theme, false, this));
     into->addWidget(styled(tr("오늘만 적용됩니다. 내일은 요일 루틴으로 돌아갑니다."),
                            theme::TypeStyle::Caption,
                            *m_theme,
@@ -154,8 +149,8 @@ void AdjustDialog::buildKeys(QVBoxLayout *into)
     m_keys = new SegmentFrame(*m_theme, this);
     m_keys->setMaxChecked(keysToday);
     for (const theory::PitchClass key : circleOfFourths) {
-        const QString name = fromView(theory::flatName(key));
-        QToolButton *button = m_keys->addButton(name, tr("조정 키 %1").arg(name));
+        const QString name = keyLabel(key);
+        QToolButton *button = m_keys->addButton(name, tr("편집 키 %1").arg(name));
         button->setProperty("value", static_cast<int>(key));
     }
     into->addWidget(m_keys);
@@ -182,7 +177,7 @@ void AdjustDialog::buildBlockTitle(Block &block, QVBoxLayout *into, const routin
     auto *title = new QHBoxLayout();
     title->setSpacing(m_theme->spacing(theme::Spacing::Control));
     block.include = new QCheckBox(this);
-    block.include->setAccessibleName(tr("조정 포함 %1").arg(id));
+    block.include->setAccessibleName(tr("편집 포함 %1").arg(id));
     block.include->setToolTip(tr("오늘 연습에 포함"));
     title->addWidget(block.include);
     title->addWidget(styled(QString::fromStdString(module.name), theme::TypeStyle::BodyStrong, *m_theme, false, this));
@@ -190,7 +185,7 @@ void AdjustDialog::buildBlockTitle(Block &block, QVBoxLayout *into, const routin
     title->addWidget(styled(tr("분"), theme::TypeStyle::Caption, *m_theme, true, this));
     block.minutes = new QSpinBox(this);
     block.minutes->setRange(1, maxTimerMinutes);
-    block.minutes->setAccessibleName(tr("조정 분 %1").arg(id));
+    block.minutes->setAccessibleName(tr("편집 분 %1").arg(id));
     title->addWidget(block.minutes);
     into->addLayout(title);
     into->addWidget(makeDivider(*m_theme, this));
@@ -212,7 +207,7 @@ void AdjustDialog::buildModes(Block &block, QVBoxLayout *into, const routine::Mo
 void AdjustDialog::addModeButton(Block &block, const std::string &moduleId, const routine::ModeDefinition &mode)
 {
     const QString name = QString::fromStdString(mode.name);
-    QToolButton *button = block.modes->addButton(name, tr("조정 모드 %1").arg(name));
+    QToolButton *button = block.modes->addButton(name, tr("편집 모드 %1").arg(name));
     button->setProperty("value", QString::fromStdString(mode.id));
     connect(button, &QToolButton::toggled, this, [this, moduleId, modeId = mode.id](bool on) {
         if (on) {
@@ -259,7 +254,7 @@ SegmentFrame *AdjustDialog::addOptionRow(Block &block, const std::string &name, 
     }
     for (const std::string &value : values) {
         const QString label = optionLabel(name, value);
-        QToolButton *button = frame->addButton(label, tr("조정 %1 %2").arg(optionTitle(name), label));
+        QToolButton *button = frame->addButton(label, tr("편집 %1 %2").arg(optionTitle(name), label));
         button->setProperty("value", QString::fromStdString(value));
     }
     addRow(layout, optionTitle(name), frame, *m_theme, block.optionsHost);
@@ -280,7 +275,7 @@ void AdjustDialog::buildFooter(QVBoxLayout *into)
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     footer->addWidget(cancel);
     auto *apply = new QPushButton(tr("적용"), this);
-    apply->setAccessibleName(tr("조정 적용"));
+    apply->setAccessibleName(tr("편집 적용"));
     apply->setDefault(true);
     connect(apply, &QPushButton::clicked, this, &QDialog::accept);
     footer->addWidget(apply);

@@ -2,12 +2,15 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
+#include "core/theory/pitch.h"
+
 #include <QString>
 
 #include <string>
+#include <string_view>
 
 // The Korean words for a mode option and its values (routines/default.json keeps machine values). Shared by
-// the inspector and the 오늘 조정 dialog (2026-12-06).
+// the inspector and the 루틴 편집 dialog (2026-12-06).
 namespace cc::ui
 {
 
@@ -15,5 +18,9 @@ namespace cc::ui
 [[nodiscard]] QString optionLabel(const std::string &name, const std::string &value);
 /// "순서", "선법", "사이클" ... for an option name.
 [[nodiscard]] QString optionTitle(const std::string &name);
+/// A key as the screen shows it: "B♭", not "Bb" (user review table 2026-12-07). The data files, the stats and
+/// the chord symbols keep theory::flatName.
+[[nodiscard]] QString keyLabel(theory::PitchClass pitchClass);
+[[nodiscard]] QString keyLabel(std::string_view flatName);
 
 } // namespace cc::ui

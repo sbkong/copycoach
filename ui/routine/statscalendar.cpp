@@ -43,7 +43,7 @@ QString journalLines(const routine::PracticeJournal &journal)
     add(QStringLiteral("메모: "), journal.memo);
     add(QStringLiteral("잘된 것: "), journal.good);
     add(QStringLiteral("아쉬운 것: "), journal.bad);
-    add(QStringLiteral("다음 계획: "), journal.next);
+    add(QStringLiteral("다음에 할 것: "), journal.next);
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -170,7 +170,8 @@ std::optional<QDate> CalendarView::dayAt(QPoint point) const
     return std::nullopt;
 }
 
-/// Hovering a day shows its minutes and journal (user 2026-12-06 "날짜에 마우스 오버 시 메모, 총평을 보고 싶음").
+/// Hovering a day shows its minutes and journal (user 2026-12-06 "날짜에 마우스 오버 시 메모, 총평(지금 돌아보기)을
+/// 보고 싶음").
 bool CalendarView::event(QEvent *event)
 {
     if (event->type() == QEvent::ToolTip) {

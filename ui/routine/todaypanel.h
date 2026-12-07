@@ -44,10 +44,10 @@ struct TodaySources {
     const StatsModel *stats = nullptr;
     std::filesystem::path userDir; // journal/<day>.json lives under it
     QAction *statsFull = nullptr; // the "연습 기록" link; nullptr = no link
-    QAction *adjust = nullptr; // routine.today.adjust behind the [조정] button; nullptr = no button
+    QAction *adjust = nullptr; // routine.today.adjust behind the [편집] button; nullptr = no button
 };
 
-/// "10분" with a dashed marker underline (routine-chalk.html: a number you click, not a box); its menu holds
+/// "10:00" with a dashed marker underline (routine-chalk.html: a number you click, not a box); its menu holds
 /// the usual lengths.
 class MinutesButton final : public QToolButton
 {

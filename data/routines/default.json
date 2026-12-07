@@ -19,7 +19,7 @@
     },
     {
       "id": "02",
-      "name": "쉘 + 드랍 2",
+      "name": "쉘 + 드롭 2",
       "default_minutes": 10,
       "modes": [
         {

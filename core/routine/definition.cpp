@@ -159,7 +159,7 @@ RoutineDefinition builtInRoutineDefinition()
                                          {{"root_on", {"5A", "6E"}}, {"mode", {"1", "2", "3", "4", "5", "6", "7"}}}}}},
         ModuleDefinition{
             "02",
-            "쉘 + 드랍 2",
+            "쉘 + 드롭 2",
             10,
             {ModeDefinition{"diatonic-loop",
                             "다이어토닉 루프",

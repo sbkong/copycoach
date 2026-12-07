@@ -12,6 +12,7 @@
 #include "ui/prefs/inlinemessage.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/adjustdialog.h"
+#include "ui/routine/optionnames.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/statsfullview.h"
 #include "ui/routine/statsmodel.h"
@@ -194,7 +195,7 @@ void Shell::showStatsFull()
 {
     if (m_statsDialog == nullptr) {
         m_statsDialog = new QDialog(this);
-        m_statsDialog->setWindowTitle(tr("연습 기록"));
+        m_statsDialog->setWindowTitle(tr("통계"));
         auto *view =
             new StatsFullView(*m_theme, *m_statsModel, m_session->definition(), m_paths->userDir, m_statsDialog);
         connect(view, &StatsFullView::clearRequested, this, &Shell::clearRecords);
@@ -241,8 +242,7 @@ void Shell::reassignToday()
 {
     m_session->applyTodayPlan();
     const theory::WeekdayPlan &plan = m_session->todayPlan();
-    const QString keys =
-        fromView(theory::flatName(plan.keys[0])) + QStringLiteral(" · ") + fromView(theory::flatName(plan.keys[1]));
+    const QString keys = keyLabel(plan.keys[0]) + QStringLiteral(" · ") + keyLabel(plan.keys[1]);
     showStatus(plan.review ? tr("복습일: 키 %1").arg(keys)
                            : tr("요일 루틴으로: 선법 %1 · 키 %2").arg(plan.mode).arg(keys));
 }

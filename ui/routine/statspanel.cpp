@@ -3,6 +3,7 @@
 #include "ui/routine/statspanel.h"
 
 #include "core/theory/pitch.h"
+#include "ui/routine/optionnames.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/statsmodel.h"
 #include "ui/theme/ink.h"
@@ -30,11 +31,6 @@ constexpr int alphaSteps = 4; // stats.md section 6: accent alpha in four steps
 constexpr double barHeightShare = 0.55; // of the row height
 constexpr double labelShareMax = 0.4; // of the row width: a long module name elides so the bar keeps room
 constexpr int minTrackWidth = 48; // under this the value text goes, never the bar
-
-QString fromView(std::string_view view)
-{
-    return QString::fromUtf8(view.data(), static_cast<qsizetype>(view.size()));
-}
 
 QLabel *groupLabel(const QString &text, const Theme &theme, QWidget *parent)
 {
@@ -225,9 +221,7 @@ void CoverageHeatmapView::paintHeader(QPainter &painter) const
     const int left = labelWidth();
     painter.setPen(m_theme->color(Token::ContentColorSecondary));
     for (int pc = 0; pc < keyCount; ++pc) {
-        painter.drawText(QRect(left + (pc * cell), 0, cell, headerHeight()),
-                         Qt::AlignCenter,
-                         fromView(theory::flatName(pc)));
+        painter.drawText(QRect(left + (pc * cell), 0, cell, headerHeight()), Qt::AlignCenter, keyLabel(pc));
     }
     for (int module = 0; module < StatsModel::moduleCount; ++module) {
         painter.drawText(QRect(0, headerHeight() + (module * cell), left, cell),

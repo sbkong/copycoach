@@ -103,7 +103,7 @@ TEST_CASE("routine session: secondary dominant mode names the turned slots V7/x 
     REQUIRE(session.slotList()[4].notes.size() == 5);
     REQUIRE(session.slotList()[4].notes[3].degreeLabel == QStringLiteral("b13"));
     REQUIRE(session.slotList()[4].notes[4].degreeLabel == QStringLiteral("b9"));
-    REQUIRE(session.slotList()[4].notes[4].noteName == QStringLiteral("Bb"));
+    REQUIRE(session.slotList()[4].notes[4].noteName == QStringLiteral("B♭")); // ♭ on screen (2026-12-07)
     session.setOption("upper", "diatonic");
     REQUIRE(session.slotList()[4].notes[4].degreeLabel == QStringLiteral("9"));
     REQUIRE(session.slotList()[4].notes[4].noteName == QStringLiteral("B"));
@@ -130,10 +130,10 @@ TEST_CASE("routine session: secondary dominant marks the one shell note it chang
         return names;
     };
     const std::vector<Slot> &chords = session.slotList();
-    REQUIRE(alteredNames(chords[0]) == QStringList{QStringLiteral("Bb")}); // C7: the 7
+    REQUIRE(alteredNames(chords[0]) == QStringList{QStringLiteral("B♭")}); // C7: the 7
     REQUIRE(alteredNames(chords[1]).isEmpty()); // Fmaj7 kept
-    REQUIRE(alteredNames(chords[2]) == QStringList{QStringLiteral("Eb")}); // B7: the 3 (flat spelling)
-    REQUIRE(alteredNames(chords[4]) == QStringList{QStringLiteral("Db")}); // A7: the 3, not the b9 tension
+    REQUIRE(alteredNames(chords[2]) == QStringList{QStringLiteral("E♭")}); // B7: the 3 (flat spelling)
+    REQUIRE(alteredNames(chords[4]) == QStringList{QStringLiteral("D♭")}); // A7: the 3, not the b9 tension
     REQUIRE(alteredNames(chords[6]).isEmpty()); // G7 kept
     REQUIRE(alteredNames(chords[7]).isEmpty());
 }

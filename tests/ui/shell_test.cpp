@@ -21,6 +21,7 @@
 #include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
 #include "ui/routine/modulehead.h"
+#include "ui/routine/optionnames.h"
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
@@ -391,9 +392,8 @@ TEST_CASE("shell: the module line sits above the fretboard and the mode line abo
     REQUIRE(head != nullptr);
     // the one line that says module · key mode (user 2026-12-06 evening: out of the inspector, no number)
     REQUIRE(head->moduleText()
-            == QStringLiteral("쉘 + 드랍 2 · %1 다이어토닉 루프")
-                   .arg(fromView(theory::flatName(f.session.state().currentKey))));
-    REQUIRE(head->timeText() == QStringLiteral("00:00 / 10분"));
+            == QStringLiteral("쉘 + 드롭 2 · %1 다이어토닉 루프").arg(keyLabel(f.session.state().currentKey)));
+    REQUIRE(head->timeText() == QStringLiteral("00:00 / 10:00"));
     // the module's text is behind the "?" right of its name in 오늘 할 것; no sentence on screen (user 2026-12-06)
     auto *today = shell.findChild<TodayPanel *>();
     REQUIRE(today != nullptr);
@@ -485,7 +485,7 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     // the [조정] button in 오늘 할 것 carries routine.today.adjust
     QToolButton *adjust = nullptr;
     for (QToolButton *b : shell.findChildren<QToolButton *>()) {
-        adjust = b->accessibleName() == QStringLiteral("루틴 조정") ? b : adjust;
+        adjust = b->accessibleName() == QStringLiteral("루틴 편집") ? b : adjust;
     }
     REQUIRE(adjust != nullptr);
     REQUIRE(adjust->defaultAction() == f.actions.action(action::Id::RoutineTodayAdjust));
@@ -606,20 +606,20 @@ TEST_CASE("shell: the drop 2 switch sets root hidden + upper on and follows eith
     };
     f.session.setModule("01");
     QTest::qWait(20);
-    REQUIRE(button(QStringLiteral("드랍 2 켬")) == nullptr); // module 02 only
+    REQUIRE(button(QStringLiteral("드롭 2 켬")) == nullptr); // module 02 only
     f.session.setModule("02");
     QTest::qWait(20);
-    REQUIRE(button(QStringLiteral("드랍 2 끔"))->isChecked());
-    button(QStringLiteral("드랍 2 켬"))->click();
+    REQUIRE(button(QStringLiteral("드롭 2 끔"))->isChecked());
+    button(QStringLiteral("드롭 2 켬"))->click();
     QTest::qWait(20);
     REQUIRE(f.session.state().options.at("upper") == "on");
     REQUIRE(f.settings.stringValue(setting::Key::ViewFretboardRoot) == QStringLiteral("hide"));
-    REQUIRE(button(QStringLiteral("드랍 2 켬"))->isChecked());
+    REQUIRE(button(QStringLiteral("드롭 2 켬"))->isChecked());
     f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("show")); // one half changed by hand
     QTest::qWait(20);
-    REQUIRE(button(QStringLiteral("드랍 2 끔"))->isChecked());
+    REQUIRE(button(QStringLiteral("드롭 2 끔"))->isChecked());
     REQUIRE(f.session.state().options.at("upper") == "on"); // the switch only reads; it does not undo
-    button(QStringLiteral("드랍 2 끔"))->click();
+    button(QStringLiteral("드롭 2 끔"))->click();
     QTest::qWait(20);
     REQUIRE(f.session.state().options.at("upper") == "off");
 }
@@ -703,7 +703,7 @@ TEST_CASE("shell: workspace switch, panel maximize and routine actions")
     REQUIRE(statsFull != nullptr);
     REQUIRE(statsFull->isVisible());
     REQUIRE(statsFull->window() != &shell);
-    REQUIRE(statsFull->window()->windowTitle() == QStringLiteral("연습 기록"));
+    REQUIRE(statsFull->window()->windowTitle() == QStringLiteral("통계"));
     QTest::keyClick(statsFull->window(), Qt::Key_Escape);
     QTest::qWait(20);
     REQUIRE_FALSE(statsFull->isVisible());

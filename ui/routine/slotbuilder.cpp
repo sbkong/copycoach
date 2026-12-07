@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/slotbuilder.h"
 
+#include "ui/routine/optionnames.h"
+
 #include "core/theory/chord.h"
 #include "core/theory/scaleform.h"
 #include "core/theory/shellvoicing.h"
@@ -24,11 +26,6 @@ namespace
 using theme::Token;
 using theory::ChordQuality;
 using theory::ChordTone;
-
-QString fromView(std::string_view view)
-{
-    return QString::fromUtf8(view.data(), static_cast<qsizetype>(view.size()));
-}
 
 QString option(const routine::RoutineState &state, const char *name, const char *fallback)
 {
@@ -139,12 +136,7 @@ SlotNote chordNote(theory::StringFret position,
 {
     const theory::PitchClass pitch = tuning.pitchClassAt(position);
     const ChordTone tone = toneOf(root, quality, pitch);
-    return SlotNote{position,
-                    toneLabel(tone),
-                    fromView(theory::flatName(pitch)),
-                    kind,
-                    tone == ChordTone::Root,
-                    degreeColorFor(tone)};
+    return SlotNote{position, toneLabel(tone), keyLabel(pitch), kind, tone == ChordTone::Root, degreeColorFor(tone)};
 }
 
 Slot shellSlot(const theory::ShellSlot &shell, const theory::Tuning &tuning)
@@ -259,7 +251,7 @@ std::vector<Slot> scaleSlots(const routine::RoutineState &state, const theory::T
         option(state, "root_on", "5A") == QStringLiteral("6E") ? theory::RootString::Six : theory::RootString::Five;
     const theory::PitchClass parent = theory::parentMajorOf(state.currentKey, mode);
     Slot slot;
-    slot.name = fromView(theory::flatName(state.currentKey)) + QLatin1Char(' ') + modeName(mode);
+    slot.name = keyLabel(state.currentKey) + QLatin1Char(' ') + modeName(mode);
     slot.chordColor = Token::ChordCColor;
     slot.isScaleRun = true;
     for (const theory::ScaleNote &note : theory::diagonalMajorForm(parent, rootOn, tuning)) {
@@ -267,7 +259,7 @@ std::vector<Slot> scaleSlots(const routine::RoutineState &state, const theory::T
         const theory::PitchClass pitch = tuning.pitchClassAt(note.position);
         slot.notes.push_back(SlotNote{note.position,
                                       QString::number(degree),
-                                      fromView(theory::flatName(pitch)),
+                                      keyLabel(pitch),
                                       DotKind::Scale,
                                       degree == 1,
                                       scaleDegreeColor(degree)});

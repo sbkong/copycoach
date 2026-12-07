@@ -57,13 +57,22 @@ QRectF rectOf(ScoreView &view, const std::string &id)
     return rect.value_or(QRectF());
 }
 
+/// The line is drawn at alpha 0.75 over the paper (2026-12-06), so a pixel of it is the colour blended with the
+/// paper: every channel within a quarter of the range.
+bool nearColor(const QColor &pixel, const QColor &color)
+{
+    constexpr int quarter = 64;
+    return std::abs(pixel.red() - color.red()) <= quarter && std::abs(pixel.green() - color.green()) <= quarter
+        && std::abs(pixel.blue() - color.blue()) <= quarter;
+}
+
 /// Counts pixels of the colour in a vertical strip, to find the playhead line.
 int columnOfColor(const QImage &image, const QColor &color)
 {
     for (int x = 0; x < image.width(); ++x) {
         int hits = 0;
         for (int y = 0; y < image.height(); ++y) {
-            if (image.pixelColor(x, y) == color) {
+            if (nearColor(image.pixelColor(x, y), color)) {
                 ++hits;
             }
         }
@@ -132,14 +141,14 @@ TEST_CASE("scoreview: the playhead slides between two beats and the overlays lan
     const QRectF secondRect = rectOf(view, "b-" + second.id);
     const QColor playhead = f.theme.color(theme::Token::PlayheadColor);
 
-    view.setPlayheadTick(first.tick); // on the first beat
+    view.setPlayheadTick(first.tick); // on the first beat: through the middle of its glyph (user 2026-12-06)
     const int atStart = columnOfColor(view.grab().toImage(), playhead);
     REQUIRE(atStart >= 0);
-    REQUIRE(std::abs(atStart - static_cast<int>(firstRect.left())) <= 3);
+    REQUIRE(std::abs(atStart - static_cast<int>(firstRect.center().x())) <= 3);
 
     view.setPlayheadTick((first.tick + second.tick) / 2); // halfway in ticks: halfway in pixels
     const int halfway = columnOfColor(view.grab().toImage(), playhead);
-    const int expected = static_cast<int>((firstRect.left() + secondRect.left()) / 2);
+    const int expected = static_cast<int>((firstRect.center().x() + secondRect.center().x()) / 2);
     REQUIRE(std::abs(halfway - expected) <= 3);
 
     view.setPlayheadTick(std::nullopt);

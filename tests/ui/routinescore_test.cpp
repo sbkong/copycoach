@@ -225,7 +225,7 @@ TEST_CASE("routine score strip: the pointer over a chord name raises the chord b
     REQUIRE(strip.balloon()->detail().contains(QStringLiteral("윗 4음 ")));
     f.settings.setValue(setting::Key::ViewFretboardRoot, nlohmann::json("hide"));
     strip.hoverAt(name.center().toPoint());
-    REQUIRE(strip.balloon()->detail().contains(QStringLiteral("드랍 2 = ")));
+    REQUIRE(strip.balloon()->detail().contains(QStringLiteral("드롭 2 = ")));
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
     REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-balloon.png"))));
     // between the names (a bar's notes) nothing shows; a new score hides it

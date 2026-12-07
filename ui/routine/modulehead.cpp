@@ -64,7 +64,7 @@ QString ModuleHead::timeText() const
     return m_time->text();
 }
 
-/// "쉘 + 드랍 2" · "03:20 / 10분" (the elapsed minutes of this module, whatever its state).
+/// "쉘 + 드롭 2" · "03:20 / 10:00" (the elapsed time of this module against its length, one clock format).
 void ModuleHead::sync()
 {
     const auto &modules = m_session->definition().modules;
@@ -83,16 +83,14 @@ void ModuleHead::sync()
     } else if (mode != nullptr) {
         what = QString::fromStdString(mode->name);
     }
-    const std::string_view key = theory::flatName(m_session->state().currentKey);
-    m_module->setText(QStringLiteral("%1 · %2 %3")
-                          .arg(QString::fromStdString(modules[at].name),
-                               QString::fromUtf8(key.data(), static_cast<qsizetype>(key.size())),
-                               what));
+    m_module->setText(
+        QStringLiteral("%1 · %2 %3")
+            .arg(QString::fromStdString(modules[at].name), keyLabel(m_session->state().currentKey), what));
     const int elapsed = m_timer->timer().elapsedSeconds(index);
-    m_time->setText(tr("%1:%2 / %3분")
+    m_time->setText(tr("%1:%2 / %3:00") // the length in the clock format too (user review table 2026-12-07)
                         .arg(elapsed / secondsPerMinute, 2, 10, QLatin1Char('0'))
                         .arg(elapsed % secondsPerMinute, 2, 10, QLatin1Char('0'))
-                        .arg(m_timer->lengthSeconds(index) / secondsPerMinute));
+                        .arg(m_timer->lengthSeconds(index) / secondsPerMinute, 2, 10, QLatin1Char('0')));
 }
 
 } // namespace cc::ui

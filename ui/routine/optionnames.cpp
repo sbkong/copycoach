@@ -80,4 +80,15 @@ QString optionTitle(const std::string &name)
     return it == titles.end() ? QString::fromStdString(name) : it->second;
 }
 
+QString keyLabel(std::string_view flatName)
+{
+    QString label = QString::fromUtf8(flatName.data(), static_cast<qsizetype>(flatName.size()));
+    return label.replace(QLatin1Char('b'), QStringLiteral("♭")); // the letter names are upper case
+}
+
+QString keyLabel(theory::PitchClass pitchClass)
+{
+    return keyLabel(theory::flatName(pitchClass));
+}
+
 } // namespace cc::ui

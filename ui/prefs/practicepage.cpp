@@ -25,7 +25,7 @@ constexpr int maxCountInBars = 4;
 constexpr int maxTimerMinutes = 120;
 constexpr std::array<const char *, 5> timeSignatures{"4/4", "3/4", "6/8", "2/4", "5/4"};
 constexpr std::array<const char *, 3> timerLabels{"스케일",
-                                                  "쉘 + 드랍 2",
+                                                  "쉘 + 드롭 2",
                                                   "트라이어드"}; // module names, no numbers (user 2026-12-06)
 
 } // namespace
