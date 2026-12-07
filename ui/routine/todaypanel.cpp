@@ -38,7 +38,7 @@ constexpr int secondsPerMinute = 60;
 constexpr std::array minuteChoices{5, 10, 15, 20, 30, 45, 60}; // the menu; 환경설정 › 연습 takes any 1..120
 constexpr qreal underlinePenWidth = 1.5;
 constexpr int saveDelayMs = 600; // like the copy inspector's memo: one write per pause in typing
-constexpr int journalLines = 4; // every journal field: the same four-line box (user 2026-12-07)
+constexpr int journalMinLines = 2; // every journal field: the same box, at least two lines, sharing the dock's height
 
 QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, bool tabular, QWidget *parent)
 {
@@ -143,8 +143,9 @@ TodayPanel::TodayPanel(const Theme &theme, const TodaySources &sources, QWidget 
     layout->setSpacing(0);
     buildList(layout, sources.adjust);
     QVBoxLayout *journal = group(layout, theme, this);
+    // the journal takes the dock's remaining height: its four boxes share it equally (user 2026-12-07)
+    journal->parentWidget()->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     buildJournal(journal, sources.statsFull);
-    layout->addStretch();
     connectSources();
     loadJournal();
     syncRows();
@@ -302,14 +303,16 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
     into->addWidget(m_memo); // a framed, filled field (user 2026-12-06: the bare dashed line read as no field)
 }
 
-/// One journal box: four lines high, the same for the memo and the three review fields (user 2026-12-07).
+/// One journal box, the same for the memo and the three review fields (user 2026-12-07): at least two lines, and
+/// the four grow together with the dock (at 720 px they are about three lines each).
 QPlainTextEdit *TodayPanel::journalField(const QString &placeholder, const QString &name)
 {
     auto *edit = new QPlainTextEdit(this);
     edit->setPlaceholderText(placeholder);
     edit->setAccessibleName(name);
-    edit->setFixedHeight((QFontMetrics(edit->font()).lineSpacing() * journalLines)
-                         + (2 * m_theme->spacing(theme::Spacing::Control)));
+    edit->setMinimumHeight((QFontMetrics(edit->font()).lineSpacing() * journalMinLines)
+                           + (2 * m_theme->spacing(theme::Spacing::Control)));
+    edit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     connect(edit, &QPlainTextEdit::textChanged, this, &TodayPanel::scheduleSave);
     return edit;
 }
