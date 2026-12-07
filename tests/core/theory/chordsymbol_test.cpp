@@ -154,3 +154,15 @@ TEST_CASE("fingering pattern: names round-trip and unknown names are rejected")
     REQUIRE(parseFingeringPattern("diagonal") == FingeringPattern::Diagonal);
     REQUIRE_FALSE(parseFingeringPattern("block"));
 }
+
+// User 2026-12-07: the page prints ♭ and ♯, the model keeps the ASCII the parser and MusicXML use.
+TEST_CASE("chord symbol display: accidentals of the root, the bass and the alterations become ♭ and ♯")
+{
+    REQUIRE(displayChordSymbol("Bbm7b5/Ab") == "B\u266dm7\u266d5/A\u266d");
+    REQUIRE(displayChordSymbol("F#7#9") == "F\u266f7\u266f9");
+    REQUIRE(displayChordSymbol("Cmaj7") == "Cmaj7");
+    REQUIRE(displayChordSymbol("Ebsus4") == "E\u266dsus4");
+    REQUIRE(displayChordSymbol("G7b9b13") == "G7\u266d9\u266d13");
+    REQUIRE(displayChordSymbol("bass") == "bass"); // a b that follows no root or digit
+    REQUIRE(parseChordSymbol(displayChordSymbol("Bbm7b5")).has_value()); // the parser reads ♭ too
+}

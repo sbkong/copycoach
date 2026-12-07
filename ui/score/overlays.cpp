@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/score/overlays.h"
 
+#include "core/theory/chordsymbol.h"
+
 #include "core/model/locate.h"
 #include "ui/theme/theme.h"
 
@@ -151,7 +153,7 @@ public:
         painter.setFont(ctx.theme->font(theme::TypeStyle::BodyStrong));
         for (const model::PredictedItem &item : ctx.session->predictedChords) {
             if (const auto at = chordPoint(ctx, item)) {
-                painter.drawText(*at, QString::fromStdString(item.text));
+                painter.drawText(*at, QString::fromStdString(theory::displayChordSymbol(item.text)));
             }
         }
     }

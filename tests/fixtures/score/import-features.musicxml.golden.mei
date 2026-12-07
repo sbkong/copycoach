@@ -147,7 +147,7 @@
                 <rend fontweight="bold">A</rend>
               </dir>
               <harm xml:id="h-rssrfpbe" staff="1" tstamp="1" place="above">Dm7</harm>
-              <harm xml:id="h-g00947gb" staff="1" tstamp="3" place="above">G7b9</harm>
+              <harm xml:id="h-g00947gb" staff="1" tstamp="3" place="above">G7♭9</harm>
               <tie startid="#ns-08r8fjdp" endid="#ns-vrccbtsg" />
             </measure>
           </section>

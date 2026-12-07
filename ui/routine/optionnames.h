@@ -22,5 +22,7 @@ namespace cc::ui
 /// the chord symbols keep theory::flatName.
 [[nodiscard]] QString keyLabel(theory::PitchClass pitchClass);
 [[nodiscard]] QString keyLabel(std::string_view flatName);
+/// A chord symbol as a chart prints it: theory::displayChordSymbol as a QString ("B♭m7♭5").
+[[nodiscard]] QString chordLabel(std::string_view symbol);
 
 } // namespace cc::ui

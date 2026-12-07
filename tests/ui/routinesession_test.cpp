@@ -157,8 +157,8 @@ TEST_CASE("routine session: the upper four of module 02 is named as in the origi
 
     session.setMode("secondary-dominant");
     session.setOption("upper", "chromatic");
-    REQUIRE(session.slotList()[2].upperFour == QStringLiteral("Am7b5")); // B7(b9 b13) above B
-    REQUIRE(session.slotList()[4].upperFour == QStringLiteral("Gm7b5")); // A7(b9 b13) above A
+    REQUIRE(session.slotList()[2].upperFour == QStringLiteral("Am7\u266d5")); // B7(b9 b13) above B, ♭ on screen
+    REQUIRE(session.slotList()[4].upperFour == QStringLiteral("Gm7\u266d5")); // A7(b9 b13) above A
 }
 
 TEST_CASE("routine session: the root display option is applied to playback (spec section 1)")

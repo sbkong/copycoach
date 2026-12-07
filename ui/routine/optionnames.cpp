@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/optionnames.h"
 
+#include "core/theory/chordsymbol.h"
+
 #include <map>
 
 namespace cc::ui
@@ -89,6 +91,11 @@ QString keyLabel(std::string_view flatName)
 QString keyLabel(theory::PitchClass pitchClass)
 {
     return keyLabel(theory::flatName(pitchClass));
+}
+
+QString chordLabel(std::string_view symbol)
+{
+    return QString::fromStdString(theory::displayChordSymbol(symbol));
 }
 
 } // namespace cc::ui

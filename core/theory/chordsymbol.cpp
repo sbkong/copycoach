@@ -6,6 +6,7 @@
 #include <array>
 #include <cctype>
 #include <string>
+#include <string_view>
 
 namespace cc::theory
 {
@@ -228,6 +229,28 @@ std::optional<ParsedChordSymbol> parseChordSymbol(std::string_view text)
     }
     foldHalfDiminished(chord);
     return chord;
+}
+
+std::string displayChordSymbol(std::string_view text)
+{
+    constexpr std::string_view flat = "\u266d"; // ♭
+    constexpr std::string_view sharp = "\u266f"; // ♯
+    std::string out;
+    out.reserve(text.size() + 4);
+    char previous = '\0';
+    for (const char c : text) {
+        const bool afterRoot = previous >= 'A' && previous <= 'G';
+        const bool afterDigit = std::isdigit(static_cast<unsigned char>(previous)) != 0;
+        if (c == 'b' && (afterRoot || afterDigit)) {
+            out += flat;
+        } else if (c == '#' && (afterRoot || afterDigit)) {
+            out += sharp;
+        } else {
+            out += c;
+        }
+        previous = c;
+    }
+    return out;
 }
 
 } // namespace cc::theory

@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -45,5 +46,9 @@ struct ParsedChordSymbol {
 
 /// nullopt when the text is not a chord symbol the parser knows (trailing junk counts as unknown).
 std::optional<ParsedChordSymbol> parseChordSymbol(std::string_view text);
+
+/// The symbol as a chart prints it (user 2026-12-07): "Bbm7b5/Ab" -> "B♭m7♭5/A♭", "F#7" -> "F♯7". Only a b or #
+/// right after a root letter (A-G, also after "/") or after a digit is an accidental; the stored text stays ASCII.
+std::string displayChordSymbol(std::string_view text);
 
 } // namespace cc::theory

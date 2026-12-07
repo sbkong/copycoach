@@ -142,7 +142,7 @@ SlotNote chordNote(theory::StringFret position,
 Slot shellSlot(const theory::ShellSlot &shell, const theory::Tuning &tuning)
 {
     Slot slot;
-    slot.name = QString::fromStdString(theory::chordName(shell.rootPitchClass, shell.quality));
+    slot.name = chordLabel(theory::chordName(shell.rootPitchClass, shell.quality));
     slot.roman = shell.target == 0 ? romanOf(shell.degree, shell.quality) : secondaryRoman(shell.target);
     slot.rootString = shell.root.string == 6 ? QStringLiteral("6번줄") : QStringLiteral("5번줄"); // root's string
     slot.chordColor = chordColorForDegree(shell.degree);
@@ -175,7 +175,7 @@ QString upperFourOf(const Slot &slot, const theory::Tuning &tuning)
         }
     }
     const std::string name = theory::nameChordOf(pitchClasses);
-    return name.empty() ? names.join(QStringLiteral("\u00b7")) : QString::fromStdString(name);
+    return name.empty() ? names.join(QStringLiteral("\u00b7")) : chordLabel(name);
 }
 
 /// Section 2.5: the shell note a secondary dominant changed is the one outside the key (tensions are not marked).
@@ -316,7 +316,7 @@ std::vector<Slot> triadSlots(const routine::RoutineState &state, const theory::T
     std::vector<Slot> slotList;
     for (const theory::TriadVoicing &triad : sequence) {
         Slot slot;
-        slot.name = QString::fromStdString(theory::chordName(triad.rootPitchClass, triad.quality));
+        slot.name = chordLabel(theory::chordName(triad.rootPitchClass, triad.quality));
         slot.roman = romanOf(triad.degree, triad.quality);
         slot.chordColor = chordColorForDegree(triad.degree);
         for (const theory::StringFret &position : triad.notes) {

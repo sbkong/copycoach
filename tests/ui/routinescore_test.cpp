@@ -307,3 +307,24 @@ TEST_CASE("routine score strip: a click on a note seeks to that note's tick")
     REQUIRE(seeks.count() == 2);
     REQUIRE(seeks.last().first().toLongLong() == score.measureStartTick(1) + beat.tick);
 }
+
+// User 2026-12-07 "코드 기호 ♭": in B♭ the chord names on the staff carry the flat sign (the model keeps "Bb").
+TEST_CASE("routine score strip: a flat key prints its chord symbols with the flat sign (shot)")
+{
+    Fixture f;
+    f.session.setModule("02");
+    f.session.setCurrentKey(10); // B♭
+    RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());
+    strip.resize(stripWidth, 300);
+    strip.show();
+    QTest::qWait(50);
+    const model::Score &score = strip.view()->score();
+    REQUIRE_FALSE(score.measures.empty());
+    REQUIRE_FALSE(score.measures[0].chords.empty());
+    // the strip's model carries the slot's screen name (never saved); the copy model keeps ASCII (meiwriter golden)
+    REQUIRE(score.measures[0].chords[0].text == "B♭maj7");
+    REQUIRE(f.session.slotList()[0].name == QStringLiteral("B♭maj7"));
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-flat-key.png"))));
+}

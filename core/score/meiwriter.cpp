@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "core/score/meiwriter.h"
 
+#include "core/theory/chordsymbol.h"
+
 #include "core/score/meicontext.h"
 #include "core/theory/pitch.h"
 
@@ -196,12 +198,13 @@ void appendControlEvents(const MeasureContext &ctx, const model::Measure &measur
         harm.append_attribute("staff") = 1;
         harm.append_attribute("tstamp") = tstampOf(chord.tick, ctx.meter).c_str();
         harm.append_attribute("place") = "above";
+        const std::string shown = theory::displayChordSymbol(chord.text); // B♭m7♭5 on the page, ASCII in the model
         if (textPercent.empty()) {
-            harm.text().set(chord.text.c_str());
+            harm.text().set(shown.c_str());
         } else {
             pugi::xml_node rend = harm.append_child("rend");
             rend.append_attribute("fontsize") = textPercent.c_str();
-            rend.text().set(chord.text.c_str());
+            rend.text().set(shown.c_str());
         }
     }
     for (const auto &[start, end] : ctx.ties) {
