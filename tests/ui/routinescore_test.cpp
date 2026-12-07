@@ -3,6 +3,7 @@
 // The routine timeline as a line of music (user 2026-11-29, mockup A): the engine's score with one chord symbol
 // per slot, notation or TAB per view.routine-staff, the playhead line on the selected slot while stopped, a
 // click selecting the slot and a double click asking to seek. A screenshot lands in <build>/shots/.
+#include "core/model/locate.h"
 #include "core/routine/definition.h"
 #include "core/routine/state.h"
 #include "core/theory/pitch.h"
@@ -327,4 +328,53 @@ TEST_CASE("routine score strip: a flat key prints its chord symbols with the fla
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
     REQUIRE(shots.mkpath(QStringLiteral(".")));
     REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-flat-key.png"))));
+}
+
+// User 2026-12-07 "마디 끝날 때 멈췄다가 다음 마디에서 시작": the playhead must keep moving across every barline, not
+// freeze at the last beat of a measure (that froze when the next beat was on another system; the strip is one
+// system, so this checks the slide stays monotonic and never plateaus for a whole beat).
+TEST_CASE("routine score strip: the playhead slides across barlines without stalling")
+{
+    Fixture f;
+    f.session.setModule("02");
+    f.session.setPlaybackStyle(routine::PlaybackStyle::Arp);
+    RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());
+    strip.resize(stripWidth, 300);
+    strip.show();
+    QTest::qWait(60);
+    ScoreView &view = *strip.view();
+    const model::Score &score = view.score();
+    const QColor playhead = f.theme.color(theme::Token::PlayheadColor);
+    const auto columnOf = [&](const QImage &img) {
+        for (int x = 0; x < img.width(); ++x) {
+            int hits = 0;
+            for (int y = 0; y < img.height(); ++y) {
+                const QColor p = img.pixelColor(x, y);
+                if (std::abs(p.red() - playhead.red()) <= 64 && std::abs(p.green() - playhead.green()) <= 64
+                    && std::abs(p.blue() - playhead.blue()) <= 64) {
+                    ++hits;
+                }
+            }
+            if (hits > 20) {
+                return x;
+            }
+        }
+        return -1;
+    };
+    const model::Tick total = score.measureStartTick(score.measures.size());
+    const model::Tick step = 160;
+    int prev = -1;
+    int plateau = 0;
+    for (model::Tick t = 0; t < total; t += step) {
+        strip.setPlayheadTick(t);
+        QTest::qWait(3);
+        const int col = columnOf(view.grab().toImage());
+        if (col < 0) {
+            continue;
+        }
+        REQUIRE(col >= prev - 2); // never jumps back across a barline
+        plateau = (prev >= 0 && std::abs(col - prev) <= 1) ? plateau + 1 : 0;
+        REQUIRE(plateau <= 3); // 160-tick steps: a whole-beat freeze would plateau far more than three samples
+        prev = col;
+    }
 }

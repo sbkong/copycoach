@@ -278,7 +278,10 @@ private:
     }
 
     /// The beat's centre, moved toward the next beat's centre by the fraction of the gap played (user
-    /// 2026-12-06: the line stands exactly on the note, playing or stopped).
+    /// 2026-12-06: the line stands exactly on the note, playing or stopped). When the next beat is on another
+    /// system (the score wrapped to a new line) or there is none, it slides to the measure's right edge instead
+    /// of freezing at the beat, so the line reaches the barline and the next line picks up (user 2026-12-07: the
+    /// playhead stopped at every line's last measure).
     static double xBetween(const OverlayContext &ctx,
                            const model::LocatedBeat &located,
                            const QRectF &beatRect,
@@ -290,16 +293,25 @@ private:
             return beatRect.center().x();
         }
         const double fraction = std::clamp(static_cast<double>(playhead - located.startTick) / span, 0.0, 1.0);
+        const double from = beatRect.center().x();
+        return from + ((slideTarget(ctx, located, systemTop, from) - from) * fraction);
+    }
+
+    /// Where the beat slides to over its span: the next beat's centre when it is on the same system, else the
+    /// current measure's right edge (the barline); `fromX` when even that is missing.
+    static double
+    slideTarget(const OverlayContext &ctx, const model::LocatedBeat &located, double systemTop, double fromX)
+    {
         const auto next = model::locateBeat(*ctx.score, located.nextTick, ctx.session->playheadTrack);
-        if (!next || next->startTick != located.nextTick) {
-            return beatRect.center().x();
+        if (next && next->startTick == located.nextTick) {
+            const auto nextRect = beatBox(ctx, *next->beat);
+            const auto nextSystem = measureRect(ctx, next->measure);
+            if (nextRect && nextSystem && nextSystem->top() == systemTop) {
+                return nextRect->center().x();
+            }
         }
-        const auto nextRect = beatBox(ctx, *next->beat);
-        const auto nextSystem = measureRect(ctx, next->measure);
-        if (!nextRect || !nextSystem || nextSystem->top() != systemTop) {
-            return beatRect.center().x();
-        }
-        return beatRect.center().x() + ((nextRect->center().x() - beatRect.center().x()) * fraction);
+        const auto measure = measureRect(ctx, located.measure);
+        return measure ? measure->right() : fromX; // the barline
     }
 };
 
