@@ -7,6 +7,7 @@
 #include "generated/settingkeys.h"
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinetimer.h"
+#include "ui/routine/todaypanel.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/divider.h"
 #include "ui/theme/ink.h"
@@ -18,8 +19,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
+#include <QMenu>
 #include <QPushButton>
-#include <QSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -33,7 +34,6 @@ namespace
 {
 
 constexpr int secondsPerMinute = 60;
-constexpr int maxTimerMinutes = 120; // the same range as 환경설정 › 연습
 constexpr int keysToday = 2;
 constexpr int dialogWidth = 680;
 constexpr const char *scaleModuleId = "01";
@@ -126,15 +126,11 @@ AdjustDialog::AdjustDialog(const Theme &theme,
     loadFromState();
 }
 
-/// "루틴 편집" and what the dialog does and does not change.
+/// "루틴 편집": the title line.
 void AdjustDialog::buildHead(QVBoxLayout *into)
 {
     into->addWidget(styled(tr("루틴 편집"), theme::TypeStyle::Title, *m_theme, false, this));
-    into->addWidget(styled(tr("오늘만 적용됩니다. 내일은 요일 루틴으로 돌아갑니다."),
-                           theme::TypeStyle::Caption,
-                           *m_theme,
-                           true,
-                           this));
+    // no "오늘만 적용됩니다" line (user 2026-12-07): the title alone
 }
 
 /// 키: the twelve keys in fourths, up to two circled; the first checked is today's first key.
@@ -182,10 +178,11 @@ void AdjustDialog::buildBlockTitle(Block &block, QVBoxLayout *into, const routin
     title->addWidget(block.include);
     title->addWidget(styled(QString::fromStdString(module.name), theme::TypeStyle::BodyStrong, *m_theme, false, this));
     title->addStretch();
-    title->addWidget(styled(tr("분"), theme::TypeStyle::Caption, *m_theme, true, this));
-    block.minutes = new QSpinBox(this);
-    block.minutes->setRange(1, maxTimerMinutes);
+    block.minutes = new MinutesButton(*m_theme, this); // the dock's dashed number + menu (user 2026-12-07)
     block.minutes->setAccessibleName(tr("편집 분 %1").arg(id));
+    connect(block.minutes->menu(), &QMenu::triggered, block.minutes, [button = block.minutes](const QAction *action) {
+        button->setMinutes(action->data().toInt());
+    });
     title->addWidget(block.minutes);
     into->addLayout(title);
     into->addWidget(makeDivider(*m_theme, this));
@@ -261,13 +258,13 @@ SegmentFrame *AdjustDialog::addOptionRow(Block &block, const std::string &name, 
     return frame;
 }
 
-/// [요일 루틴으로] ........ [취소] [적용]
+/// [되돌리기] ........ [취소] [적용]
 void AdjustDialog::buildFooter(QVBoxLayout *into)
 {
     auto *footer = new QHBoxLayout();
-    auto *plan = new QPushButton(tr("요일 루틴으로"), this);
-    plan->setAccessibleName(tr("요일 루틴으로"));
-    plan->setToolTip(tr("오늘 요일의 키와 선법"));
+    auto *plan = new QPushButton(tr("되돌리기"), this); // 되돌리기, not 요일 루틴으로 (user 2026-12-07)
+    plan->setAccessibleName(tr("되돌리기"));
+    plan->setToolTip(tr("오늘 요일의 키와 선법으로"));
     connect(plan, &QPushButton::clicked, this, &AdjustDialog::loadPlan);
     footer->addWidget(plan);
     footer->addStretch();
@@ -294,7 +291,7 @@ void AdjustDialog::loadFromState()
     for (std::size_t i = 0; i < m_blocks.size(); ++i) {
         Block &block = m_blocks[i];
         block.include->setChecked(!enabled.is_array() || enabled.size() <= i || enabled[i].get<bool>());
-        block.minutes->setValue(m_timer->lengthSeconds(static_cast<int>(i)) / secondsPerMinute);
+        block.minutes->setMinutes(m_timer->lengthSeconds(static_cast<int>(i)) / secondsPerMinute);
         const std::string modeId = chosenMode(block);
         if (block.modes != nullptr) {
             checkValue(block.modes, QString::fromStdString(modeId)); // builds + loads the options
@@ -418,7 +415,7 @@ void AdjustDialog::writeSettings() const
     nlohmann::json minutes = nlohmann::json::array();
     for (const Block &block : m_blocks) {
         enabled.push_back(block.include->isChecked());
-        minutes.push_back(block.minutes->value());
+        minutes.push_back(block.minutes->minutes());
     }
     m_settings->setValue(setting::Key::PracticeModuleEnabled, enabled);
     m_settings->setValue(setting::Key::PracticeTimerMinutes, minutes);
@@ -452,7 +449,7 @@ QCheckBox *AdjustDialog::includeBox(int module) const
     return m_blocks[static_cast<std::size_t>(module)].include;
 }
 
-QSpinBox *AdjustDialog::minutesBox(int module) const
+MinutesButton *AdjustDialog::minutesBox(int module) const
 {
     return m_blocks[static_cast<std::size_t>(module)].minutes;
 }

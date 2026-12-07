@@ -12,13 +12,12 @@
 
 class QCheckBox;
 class QLabel;
-class QSpinBox;
 class QVBoxLayout;
 
-// 오늘 조정 (user 2026-12-06; mockup routine-chalk-3.html #adjust): one page that sets today's keys (two),
+// 루틴 편집 (user 2026-12-06 as 오늘 조정; mockup routine-chalk-3.html #adjust): one page that sets today's keys (two),
 // and per module whether it is in today (practice.module-enabled), its minutes (practice.timer-minutes), its
-// mode and that mode's options. Module 01's scale mode takes up to two choices, paired with the keys by
-// position (the user's decision: "짝으로"). It holds for today only: on another day the app returns to the
+// mode and that mode's options. Module 01's scale mode is one choice (2026-12-06 night). It holds for today
+// only: on another day the app returns to the
 // weekday plan (RoutineSession::applyTodayPlan). The fourth dialog kind, by the user's request.
 namespace cc::routine
 {
@@ -29,6 +28,7 @@ struct ModuleDefinition;
 namespace cc::ui
 {
 
+class MinutesButton;
 class RoutineTimerController;
 class SegmentFrame;
 class Settings;
@@ -49,10 +49,10 @@ public:
     [[nodiscard]] SegmentFrame *keyFrame() const;
     [[nodiscard]] SegmentFrame *scaleModeFrame() const; // module 01's 선법, or nullptr before it is built
     [[nodiscard]] QCheckBox *includeBox(int module) const;
-    [[nodiscard]] QSpinBox *minutesBox(int module) const;
+    [[nodiscard]] MinutesButton *minutesBox(int module) const;
     [[nodiscard]] SegmentFrame *modeFrame(const std::string &moduleId) const; // nullptr with one mode
     [[nodiscard]] SegmentFrame *optionFrame(const std::string &moduleId, const std::string &name) const;
-    /// [요일 루틴으로]: the plan's keys and scale mode into the controls; the rest stays.
+    /// [되돌리기]: the plan's keys and scale mode into the controls; the rest stays.
     void loadPlan();
     void accept() override; // applies to the session and the settings
 
@@ -60,7 +60,7 @@ private:
     struct Block {
         std::string id;
         QCheckBox *include = nullptr;
-        QSpinBox *minutes = nullptr;
+        MinutesButton *minutes = nullptr; // "10:00" with a dashed underline and its menu, as in the dock
         SegmentFrame *modes = nullptr;
         QWidget *optionsHost = nullptr;
         std::map<std::string, SegmentFrame *> options; // of the mode shown

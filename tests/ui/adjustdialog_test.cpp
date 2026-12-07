@@ -8,6 +8,7 @@
 #include "ui/routine/adjustdialog.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
+#include "ui/routine/todaypanel.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
@@ -17,7 +18,6 @@
 #include <QCheckBox>
 #include <QCoreApplication>
 #include <QDir>
-#include <QSpinBox>
 #include <QTest>
 #include <QToolButton>
 
@@ -82,7 +82,7 @@ TEST_CASE("adjust dialog: two keys and one scale mode for the day reach the sess
     REQUIRE(dialog.scaleModeFrame() != nullptr);
     REQUIRE(dialog.scaleModeFrame()->checkedButtons().size() == 1); // the one "mode" option so far
     REQUIRE(dialog.includeBox(0)->isChecked());
-    REQUIRE(dialog.minutesBox(0)->value() == 10);
+    REQUIRE(dialog.minutesBox(0)->minutes() == 10);
     // G♭ and B; a third key pushes the oldest out
     for (QToolButton *button : dialog.keyFrame()->buttons()) {
         button->setChecked(false);
@@ -97,7 +97,7 @@ TEST_CASE("adjust dialog: two keys and one scale mode for the day reach the sess
     REQUIRE(dialog.adjustment().keys == std::vector<theory::PitchClass>{pitchB, pitchGb});
     buttonValued(dialog.scaleModeFrame(), QStringLiteral("4"))->setChecked(true); // 리디안, one for the day
     REQUIRE(dialog.scaleModeFrame()->checkedButtons().size() == 1);
-    dialog.minutesBox(0)->setValue(15);
+    dialog.minutesBox(0)->setMinutes(15);
     dialog.includeBox(2)->setChecked(false);
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots")); // for eyes, not pixels
     REQUIRE(shots.mkpath(QStringLiteral(".")));
