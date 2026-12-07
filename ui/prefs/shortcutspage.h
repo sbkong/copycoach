@@ -36,7 +36,6 @@ class KeymapModel final : public QAbstractTableModel
 public:
     static constexpr int actionColumn = 0;
     static constexpr int keyColumn = 1;
-    static constexpr int sourceColumn = 2;
     static constexpr int idRole = Qt::UserRole + 1;
     static constexpr int conflictRole = Qt::UserRole + 2;
 
@@ -54,7 +53,6 @@ public:
 
 private:
     void rebuild();
-    [[nodiscard]] QVariant sourceText(const QString &actionId) const;
 
     const ActionRegistry *m_actions;
     const Keymap *m_keymap;

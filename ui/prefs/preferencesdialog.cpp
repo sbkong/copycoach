@@ -65,9 +65,9 @@ PreferencesDialog::PreferencesDialog(const PreferencesContext &context, QWidget 
     addPage(PreferencesPage::AudioDevice,
             tr("오디오 장치"),
             new AudioDevicePage(theme, *context.settings, *context.audio, this));
-    addPage(PreferencesPage::Appearance, tr("외관"), new AppearancePage(theme, *context.settings, this));
+    addPage(PreferencesPage::Appearance, tr("화면"), new AppearancePage(theme, *context.settings, this));
     addPage(PreferencesPage::Practice, tr("연습"), new PracticePage(theme, *context.settings, *context.audio, this));
-    addPage(PreferencesPage::ScoreTab, tr("악보·탭"), new ScoreTabPage(theme, *context.settings, this));
+    addPage(PreferencesPage::ScoreTab, tr("악보·TAB"), new ScoreTabPage(theme, *context.settings, this));
     const std::optional<std::filesystem::path> models =
         context.paths != nullptr ? std::optional(beatThisDir(*context.paths)) : std::nullopt;
     addPage(PreferencesPage::StemSeparation,
@@ -76,8 +76,10 @@ PreferencesDialog::PreferencesDialog(const PreferencesContext &context, QWidget 
     addPage(PreferencesPage::Shortcuts,
             tr("단축키"),
             new ShortcutsPage(theme, *context.actions, *context.keymap, this));
-    addPage(PreferencesPage::Files, tr("저장·파일"), new FilesPage(theme, *context.settings, this));
     const std::filesystem::path userDir = context.paths != nullptr ? context.paths->userDir : std::filesystem::path();
+    addPage(PreferencesPage::Files,
+            tr("저장·파일"),
+            new FilesPage(theme, *context.settings, userDir / "projects", this));
     addPage(PreferencesPage::Stats, tr("기록"), new StatsPage(theme, *context.settings, userDir, this));
     addPage(PreferencesPage::Video, tr("영상"), new VideoPage(theme, *context.settings, this));
     m_list->setCurrentRow(0);

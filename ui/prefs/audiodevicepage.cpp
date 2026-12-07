@@ -27,7 +27,7 @@ namespace
 
 constexpr std::array<std::pair<const char *, const char *>, 3> hostApis{{
     {"asio", "ASIO"},
-    {"wasapi-exclusive", "WASAPI 독점"},
+    {"wasapi-exclusive", "WASAPI 전용"},
     {"wasapi-shared", "WASAPI 공유"},
 }};
 constexpr std::array<int, 4> sampleRates{44100, 48000, 88200, 96000};
@@ -72,8 +72,7 @@ AudioDevicePage::AudioDevicePage(const Theme &theme, Settings &settings, AudioSe
     , m_buffer(new QComboBox(this))
     , m_bufferNote(new QLabel(this))
     , m_latency(new QLabel(this))
-    , m_testTone(new QPushButton(tr("테스트 톤"), this))
-    , m_refresh(new QPushButton(tr("장치 새로고침"), this))
+    , m_testTone(new QPushButton(tr("소리 테스트"), this))
     , m_message(new InlineMessage(theme, this))
 {
     auto *layout = new QVBoxLayout(this);
@@ -104,13 +103,13 @@ void AudioDevicePage::buildSystemRow(QFormLayout *form)
         button->setText(tr(label));
         button->setCheckable(true);
         button->setAutoExclusive(true);
-        button->setAccessibleName(tr("오디오 시스템 %1").arg(tr(label)));
+        button->setAccessibleName(tr("방식 %1").arg(tr(label)));
         connect(button, &QToolButton::clicked, this, &AudioDevicePage::syncRows);
         layout->addWidget(button);
         m_systemButtons.push_back(button);
     }
     layout->addStretch();
-    form->addRow(tr("오디오 시스템"), row);
+    form->addRow(tr("방식"), row);
 }
 
 void AudioDevicePage::buildDeviceRows(QFormLayout *form)
@@ -122,13 +121,17 @@ void AudioDevicePage::buildDeviceRows(QFormLayout *form)
     m_inputRow = rowWidget(this, {m_input});
     form->addRow(tr("입력 장치"), m_inputRow);
     m_output->setAccessibleName(tr("출력 장치"));
-    m_outputRow = rowWidget(this, {m_output, m_refresh});
+    m_outputRow = rowWidget(this, {m_output});
     form->addRow(tr("출력 장치"), m_outputRow);
     connect(m_controlPanel, &QPushButton::clicked, this, &AudioDevicePage::openControlPanel);
-    connect(m_refresh, &QPushButton::clicked, this, [this] {
-        refreshDevices();
-        loadFromSettings();
-    });
+}
+
+/// The device list is read again each time the page comes up: no "새로고침" button (user 2026-12-07).
+void AudioDevicePage::showEvent(QShowEvent *event)
+{
+    PreferencesPageBase::showEvent(event);
+    refreshDevices();
+    loadFromSettings();
 }
 
 void AudioDevicePage::buildFormatRow(QFormLayout *form)

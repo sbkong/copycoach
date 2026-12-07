@@ -7,6 +7,7 @@
 #include "ui/theme/theme.h"
 
 #include <QCheckBox>
+#include <QDir>
 #include <QFormLayout>
 #include <QLabel>
 #include <QSpinBox>
@@ -24,11 +25,17 @@ constexpr int maxRecent = 30;
 
 } // namespace
 
-FilesPage::FilesPage(const Theme &theme, Settings &settings, QWidget *parent)
+FilesPage::FilesPage(const Theme &theme,
+                     Settings &settings,
+                     const std::filesystem::path &defaultProjectDir,
+                     QWidget *parent)
     : PreferencesPageBase(parent)
     , m_settings(&settings)
     , m_autosave(new QSpinBox(this))
-    , m_projectDir(new PathRow(settings, setting::Key::FilesProjectDir, tr("문서 폴더의 CopyCoach"), this))
+    , m_projectDir(new PathRow(settings,
+                               setting::Key::FilesProjectDir,
+                               QDir::toNativeSeparators(QString::fromStdWString(defaultProjectDir.wstring())),
+                               this))
     , m_recentCount(new QSpinBox(this))
     , m_copyMedia(new QCheckBox(tr("불러올 때 프로젝트 폴더로 복사"), this))
 {

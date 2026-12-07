@@ -5,6 +5,8 @@
 #include "generated/settingkeys.h"
 #include "ui/prefs/preferencesdialog.h"
 
+#include <filesystem>
+
 class QCheckBox;
 class QSpinBox;
 
@@ -22,7 +24,11 @@ class FilesPage final : public PreferencesPageBase
 {
     Q_OBJECT
 public:
-    FilesPage(const Theme &theme, Settings &settings, QWidget *parent = nullptr);
+    /// defaultProjectDir = the folder used while the setting is empty (Shell::defaultProjectDir), shown as placeholder.
+    FilesPage(const Theme &theme,
+              Settings &settings,
+              const std::filesystem::path &defaultProjectDir,
+              QWidget *parent = nullptr);
 
     void restoreDefaults() override;
 

@@ -123,17 +123,7 @@ int KeymapModel::rowCount(const QModelIndex &parent) const
 
 int KeymapModel::columnCount(const QModelIndex &parent) const
 {
-    return parent.isValid() ? 0 : 3;
-}
-
-QVariant KeymapModel::sourceText(const QString &actionId) const
-{
-    const action::Info *info = infoOf(actionId);
-    const QString source = info == nullptr ? QString() : fromView(info->source);
-    if (m_keymap->isDefault(actionId)) {
-        return source.isEmpty() ? tr("앱") : source;
-    }
-    return tr("사용자 · 기본 %1").arg(keysText(Keymap::defaultKeys(actionId)));
+    return parent.isValid() ? 0 : 2; // 동작 · 키; no 출처 column (user 2026-12-07)
 }
 
 QVariant KeymapModel::data(const QModelIndex &index, int role) const
@@ -165,8 +155,6 @@ QVariant KeymapModel::data(const QModelIndex &index, int role) const
             : id;
     case keyColumn:
         return keysText(m_keymap->keys(id));
-    case sourceColumn:
-        return sourceText(id);
     default:
         return {};
     }
@@ -182,8 +170,6 @@ QVariant KeymapModel::headerData(int section, Qt::Orientation orientation, int r
         return tr("동작");
     case keyColumn:
         return tr("키");
-    case sourceColumn:
-        return tr("출처");
     default:
         return {};
     }

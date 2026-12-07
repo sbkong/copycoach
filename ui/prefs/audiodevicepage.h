@@ -11,6 +11,7 @@ class QComboBox;
 class QFormLayout;
 class QLabel;
 class QPushButton;
+class QShowEvent;
 class QToolButton;
 
 // Preferences > audio device (PLAN 4-1 screen, mockup M8): host API, driver or input / output devices, sample
@@ -36,6 +37,9 @@ public:
 
     [[nodiscard]] QString hostApi() const;
     [[nodiscard]] bool hasMessage() const;
+
+protected:
+    void showEvent(QShowEvent *event) override;
 
 private:
     void buildSystemRow(QFormLayout *form);
@@ -64,7 +68,6 @@ private:
     QLabel *m_bufferNote;
     QLabel *m_latency;
     QPushButton *m_testTone;
-    QPushButton *m_refresh;
     InlineMessage *m_message;
     QWidget *m_driverRow = nullptr;
     QWidget *m_inputRow = nullptr;

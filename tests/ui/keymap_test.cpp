@@ -10,6 +10,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <QFont>
 #include <QTest>
 #include <filesystem>
 #include <fstream>
@@ -113,7 +114,7 @@ TEST_CASE("shortcuts page: tabs filter by context, assigning a free key saves, a
     QTest::qWait(30);
     const KeymapModel *model = page.model();
     REQUIRE(model->rowCount() > 10); // global tab
-    REQUIRE(model->columnCount() == 3);
+    REQUIRE(model->columnCount() == 2); // 동작 · 키 (no 출처, user 2026-12-07)
 
     page.selectAction(QStringLiteral("routine.chord.next"));
     REQUIRE(page.selectedActionId() == QStringLiteral("routine.chord.next"));
@@ -136,10 +137,10 @@ TEST_CASE("shortcuts page: tabs filter by context, assigning a free key saves, a
     REQUIRE(actions.action(action::Id::RoutineChordNext)->shortcut() == QKeySequence(QStringLiteral("Ctrl+Alt+J")));
     REQUIRE(std::filesystem::exists(dir / "keymap.json"));
     REQUIRE(model
-                ->data(model->index(model->rowOf(QStringLiteral("routine.chord.next")), KeymapModel::sourceColumn),
-                       Qt::DisplayRole)
-                .toString()
-                .startsWith(QStringLiteral("사용자")));
+                ->data(model->index(model->rowOf(QStringLiteral("routine.chord.next")), KeymapModel::keyColumn),
+                       Qt::FontRole)
+                .value<QFont>()
+                .bold());
 
     page.restoreDefaults();
     REQUIRE(keymap.overrideCount() == 0);

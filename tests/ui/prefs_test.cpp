@@ -123,7 +123,7 @@ TEST_CASE("preferences: the audio page applies through the service and shows the
         dialog.page(PreferencesPage::AudioDevice)); // NOLINT(cppcoreguidelines-pro-type-dynamic-cast)
     REQUIRE(page != nullptr);
     REQUIRE(page->hostApi() == QStringLiteral("wasapi-shared"));
-    QToolButton *asio = buttonNamed(page, QStringLiteral("오디오 시스템 ASIO"));
+    QToolButton *asio = buttonNamed(page, QStringLiteral("방식 ASIO"));
     REQUIRE(asio != nullptr);
     asio->click();
     REQUIRE(page->hostApi() == QStringLiteral("asio"));
@@ -196,7 +196,7 @@ TEST_CASE("preferences: the score, separation, files and video pages write their
     PreferencesPageBase *score = dialog.page(PreferencesPage::ScoreTab);
     REQUIRE_FALSE(score->needsApply());
     for (QComboBox *combo : score->findChildren<QComboBox *>()) {
-        if (combo->accessibleName() == QStringLiteral("표기")) {
+        if (combo->accessibleName() == QStringLiteral("악보")) {
             combo->setCurrentIndex(1);
         }
     }

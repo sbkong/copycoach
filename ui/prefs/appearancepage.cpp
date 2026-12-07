@@ -31,7 +31,7 @@ AppearancePage::AppearancePage(const Theme &theme, Settings &settings, QWidget *
     , m_settings(&settings)
 {
     auto *layout = new QVBoxLayout(this);
-    auto *heading = new QLabel(tr("외관"), this);
+    auto *heading = new QLabel(tr("화면"), this);
     heading->setFont(theme.font(theme::TypeStyle::Subtitle));
     layout->addWidget(heading);
     auto *form = new QFormLayout();

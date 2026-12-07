@@ -348,7 +348,7 @@
     {
       "id": "instrument.score-strip",
       "ctx": "global",
-      "label": "악보 줄",
+      "label": "악보",
       "keys": [
         "Ctrl+J"
       ],
@@ -358,7 +358,7 @@
     {
       "id": "instrument.mode",
       "ctx": "global",
-      "label": "입력/연주 모드",
+      "label": "입력 / 연주",
       "keys": [
         "Ctrl+Alt+I"
       ],
@@ -428,7 +428,7 @@
     {
       "id": "view.dock.navigator",
       "ctx": "global",
-      "label": "탐색 도크",
+      "label": "탐색",
       "keys": [
         "Ctrl+Alt+N"
       ],
@@ -448,7 +448,7 @@
     {
       "id": "view.dock.bottom",
       "ctx": "global",
-      "label": "하단 도크",
+      "label": "하단 패널",
       "keys": [
         "Ctrl+Alt+B"
       ],
@@ -458,7 +458,7 @@
     {
       "id": "view.dock.instrument",
       "ctx": "global",
-      "label": "인스트루먼트 패널",
+      "label": "지판·건반",
       "keys": [
         "Ctrl+F6"
       ],
@@ -498,7 +498,7 @@
     {
       "id": "view.dock.stats",
       "ctx": "global",
-      "label": "기록 도크",
+      "label": "기록",
       "keys": [
         "Ctrl+Shift+H"
       ],
@@ -508,7 +508,7 @@
     {
       "id": "view.dock.video",
       "ctx": "global",
-      "label": "영상 도크",
+      "label": "영상",
       "keys": [],
       "source": "자체 (영상 버전에서만 활성, 기본 키 없음)",
       "v1": true

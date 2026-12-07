@@ -39,7 +39,7 @@ ScoreTabPage::ScoreTabPage(const Theme &theme, Settings &settings, QWidget *pare
     , m_fingeringPreset(new QComboBox(this))
 {
     auto *layout = new QVBoxLayout(this);
-    auto *heading = new QLabel(tr("악보·탭"), this);
+    auto *heading = new QLabel(tr("악보·TAB"), this);
     heading->setFont(theme.font(theme::TypeStyle::Subtitle));
     layout->addWidget(heading);
     auto *form = new QFormLayout();
@@ -78,14 +78,14 @@ void ScoreTabPage::buildForm(QFormLayout *form)
     m_capo->setSpecialValueText(tr("없음"));
     m_capo->setAccessibleName(tr("기본 카포"));
     form->addRow(tr("기본 카포"), m_capo);
-    m_notation->addItem(tr("오선 + 탭"), QStringLiteral("staff-tab"));
-    m_notation->addItem(tr("탭만"), QStringLiteral("tab"));
-    m_notation->setAccessibleName(tr("표기"));
-    form->addRow(tr("표기"), m_notation);
+    m_notation->addItem(tr("오선보 + TAB"), QStringLiteral("staff-tab"));
+    m_notation->addItem(tr("TAB만"), QStringLiteral("tab"));
+    m_notation->setAccessibleName(tr("악보")); // the inspector's word (오선보 / TAB), 2026-12-07
+    form->addRow(tr("악보"), m_notation);
     m_instrumentMode->addItem(tr("연주"), QStringLiteral("play"));
     m_instrumentMode->addItem(tr("입력"), QStringLiteral("input"));
-    m_instrumentMode->setAccessibleName(tr("인스트루먼트 뷰"));
-    form->addRow(tr("인스트루먼트 뷰"), m_instrumentMode);
+    m_instrumentMode->setAccessibleName(tr("지판·건반"));
+    form->addRow(tr("지판·건반"), m_instrumentMode);
     m_followCursor->setAccessibleName(tr("커서 추적"));
     form->addRow(QString(), m_followCursor);
     m_fingeringPreset->addItem(tr("수직"), QStringLiteral("vertical"));
