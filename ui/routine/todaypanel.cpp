@@ -20,7 +20,6 @@
 #include <QDate>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
 #include <QMenu>
 #include <QPainter>
 #include <QPlainTextEdit>
@@ -39,7 +38,7 @@ constexpr int secondsPerMinute = 60;
 constexpr std::array minuteChoices{5, 10, 15, 20, 30, 45, 60}; // the menu; 환경설정 › 연습 takes any 1..120
 constexpr qreal underlinePenWidth = 1.5;
 constexpr int saveDelayMs = 600; // like the copy inspector's memo: one write per pause in typing
-constexpr int memoLines = 3;
+constexpr int journalLines = 4; // every journal field: the same four-line box (user 2026-12-07)
 
 QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, bool tabular, QWidget *parent)
 {
@@ -299,13 +298,20 @@ void TodayPanel::buildMemo(QVBoxLayout *into)
                                             this));
     memoTitle->addStretch();
     into->addLayout(memoTitle);
-    m_memo = new QPlainTextEdit(this);
-    m_memo->setPlaceholderText(tr("막히는 구간, 연습 방법, 템포"));
-    m_memo->setAccessibleName(tr("연습 메모"));
-    m_memo->setFixedHeight((QFontMetrics(m_memo->font()).lineSpacing() * memoLines)
-                           + (2 * m_theme->spacing(theme::Spacing::Control)));
-    connect(m_memo, &QPlainTextEdit::textChanged, this, &TodayPanel::scheduleSave);
+    m_memo = journalField(tr("막히는 구간, 연습 방법, 템포"), tr("연습 메모"));
     into->addWidget(m_memo); // a framed, filled field (user 2026-12-06: the bare dashed line read as no field)
+}
+
+/// One journal box: four lines high, the same for the memo and the three review fields (user 2026-12-07).
+QPlainTextEdit *TodayPanel::journalField(const QString &placeholder, const QString &name)
+{
+    auto *edit = new QPlainTextEdit(this);
+    edit->setPlaceholderText(placeholder);
+    edit->setAccessibleName(name);
+    edit->setFixedHeight((QFontMetrics(edit->font()).lineSpacing() * journalLines)
+                         + (2 * m_theme->spacing(theme::Spacing::Control)));
+    connect(edit, &QPlainTextEdit::textChanged, this, &TodayPanel::scheduleSave);
+    return edit;
 }
 
 /// 돌아보기: what went well, what did not, what to do next time (the forms' three reflection questions).
@@ -313,10 +319,7 @@ void TodayPanel::buildReview(QVBoxLayout *into)
 {
     into->addWidget(secondary(tr("돌아보기"), *m_theme, this)); // softer than 총평 (user review table 2026-12-07)
     const auto line = [this, into](const QString &placeholder, const QString &name) {
-        auto *edit = new QLineEdit(this);
-        edit->setPlaceholderText(placeholder);
-        edit->setAccessibleName(name);
-        connect(edit, &QLineEdit::textChanged, this, &TodayPanel::scheduleSave);
+        QPlainTextEdit *edit = journalField(placeholder, name);
         into->addWidget(edit);
         return edit;
     };
@@ -358,9 +361,9 @@ const std::filesystem::path &TodayPanel::journalPath() const
 routine::PracticeJournal TodayPanel::journal() const
 {
     return {m_memo->toPlainText().toStdString(),
-            m_good->text().toStdString(),
-            m_bad->text().toStdString(),
-            m_next->text().toStdString()};
+            m_good->toPlainText().toStdString(),
+            m_bad->toPlainText().toStdString(),
+            m_next->toPlainText().toStdString()};
 }
 
 void TodayPanel::syncRows()
@@ -446,9 +449,9 @@ void TodayPanel::loadJournal()
     }
     m_loading = true;
     m_memo->setPlainText(QString::fromStdString(loaded->memo));
-    m_good->setText(QString::fromStdString(loaded->good));
-    m_bad->setText(QString::fromStdString(loaded->bad));
-    m_next->setText(QString::fromStdString(loaded->next));
+    m_good->setPlainText(QString::fromStdString(loaded->good));
+    m_bad->setPlainText(QString::fromStdString(loaded->bad));
+    m_next->setPlainText(QString::fromStdString(loaded->next));
     m_loading = false;
 }
 

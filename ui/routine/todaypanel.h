@@ -16,7 +16,6 @@ class QAction;
 class QCheckBox;
 class QHBoxLayout;
 class QLabel;
-class QLineEdit;
 class QPlainTextEdit;
 class QVBoxLayout;
 
@@ -103,6 +102,7 @@ private:
     void buildJournal(QVBoxLayout *into, QAction *statsFull);
     void buildMemo(QVBoxLayout *into);
     void buildReview(QVBoxLayout *into);
+    QPlainTextEdit *journalField(const QString &placeholder, const QString &name);
     void connectSources();
     void syncRows();
     void syncRow(int module);
@@ -121,9 +121,9 @@ private:
     std::filesystem::path m_journalPath;
     std::array<Row, moduleCount> m_rows;
     QPlainTextEdit *m_memo = nullptr;
-    QLineEdit *m_good = nullptr;
-    QLineEdit *m_bad = nullptr;
-    QLineEdit *m_next = nullptr;
+    QPlainTextEdit *m_good = nullptr; // the three review fields: the memo's box, four lines each
+    QPlainTextEdit *m_bad = nullptr;
+    QPlainTextEdit *m_next = nullptr;
     QTimer m_save;
     bool m_loading = false; // filling the fields from the file must not write it back
 };

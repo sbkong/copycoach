@@ -18,7 +18,6 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QLabel>
-#include <QLineEdit>
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QTest>
@@ -117,16 +116,20 @@ TEST_CASE("today panel: the journal is saved after a pause in typing and read ba
     {
         TodayPanel panel(f.theme, f.sources);
         panel.show();
-        auto *memo = panel.findChild<QPlainTextEdit *>();
-        REQUIRE(memo != nullptr);
-        REQUIRE(memo->toPlainText().isEmpty());
-        memo->setPlainText(QStringLiteral("Fmaj7 → Bm7b5 자리 3도 손가락 늦음"));
-        QLineEdit *next = nullptr;
-        for (QLineEdit *edit : panel.findChildren<QLineEdit *>()) {
+        QPlainTextEdit *memo = nullptr;
+        QPlainTextEdit *next = nullptr;
+        const auto fields = panel.findChildren<QPlainTextEdit *>();
+        for (QPlainTextEdit *edit : fields) {
+            memo = edit->accessibleName() == QStringLiteral("연습 메모") ? edit : memo;
             next = edit->accessibleName() == QStringLiteral("돌아보기 다음에 할 것") ? edit : next;
         }
+        REQUIRE(fields.size() == 4); // 메모 · 잘된 것 · 아쉬운 것 · 다음에 할 것: the same box (user 2026-12-07)
+        REQUIRE(memo != nullptr);
         REQUIRE(next != nullptr);
-        next->setText(QStringLiteral("♩ 66부터"));
+        REQUIRE(memo->height() == next->height());
+        REQUIRE(memo->toPlainText().isEmpty());
+        memo->setPlainText(QStringLiteral("Fmaj7 → Bm7b5 자리 3도 손가락 늦음"));
+        next->setPlainText(QStringLiteral("♩ 66부터"));
         REQUIRE_FALSE(std::filesystem::exists(panel.journalPath())); // not yet: 0.6 s after the last keystroke
         QTest::qWait(800);
         REQUIRE(std::filesystem::exists(panel.journalPath()));
