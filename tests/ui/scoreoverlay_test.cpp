@@ -138,18 +138,23 @@ TEST_CASE("scoreview: the playhead slides between two beats and the overlays lan
     const model::Beat &first = f.score.measures[0].beats[0];
     const model::Beat &second = f.score.measures[0].beats[1];
     const QRectF firstRect = rectOf(view, "b-" + first.id);
-    const QRectF secondRect = rectOf(view, "b-" + second.id);
     const QColor playhead = f.theme.color(theme::Token::PlayheadColor);
 
-    view.setPlayheadTick(first.tick); // on the first beat: through the middle of its glyph (user 2026-12-06)
+    // Uniform speed across the measure (user 2026-12-07): the line starts on the first beat and moves at a
+    // constant rate, so equal tick steps give equal pixel steps.
+    view.setPlayheadTick(first.tick); // on the first beat
     const int atStart = columnOfColor(view.grab().toImage(), playhead);
     REQUIRE(atStart >= 0);
     REQUIRE(std::abs(atStart - static_cast<int>(firstRect.center().x())) <= 3);
 
-    view.setPlayheadTick((first.tick + second.tick) / 2); // halfway in ticks: halfway in pixels
-    const int halfway = columnOfColor(view.grab().toImage(), playhead);
-    const int expected = static_cast<int>((firstRect.center().x() + secondRect.center().x()) / 2);
-    REQUIRE(std::abs(halfway - expected) <= 3);
+    const model::Tick barTicks = model::measureTicks(f.score.timeSigAt(0));
+    view.setPlayheadTick(first.tick + (barTicks / 4));
+    const int quarter = columnOfColor(view.grab().toImage(), playhead);
+    view.setPlayheadTick(first.tick + (barTicks / 2));
+    const int half = columnOfColor(view.grab().toImage(), playhead);
+    REQUIRE(quarter > atStart); // moves forward
+    REQUIRE(half > quarter);
+    REQUIRE(std::abs((half - quarter) - (quarter - atStart)) <= 3); // the two quarter-measure steps are equal
 
     view.setPlayheadTick(std::nullopt);
     REQUIRE(columnOfColor(view.grab().toImage(), playhead) == -1);
