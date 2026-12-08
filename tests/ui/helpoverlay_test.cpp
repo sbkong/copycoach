@@ -105,6 +105,12 @@ TEST_CASE("help overlay: a chord module shows one small diagram per chord of the
     REQUIRE(overlay.showTopic("02"));
     overlay.popUpOver(nullptr); // activate the layout so the grab is a real render (offscreen: no popup grab)
     QTest::qWait(20);
+    // The diagram keeps its full height so the card cannot clip the low strings and the fret-number row (user
+    // 2026-12-08: the numbers were covered). Offscreen clamps the popup itself, so grow it before grabbing.
+    REQUIRE_FALSE(overlay.diagrams().empty());
+    REQUIRE(overlay.diagrams().front()->height() == overlay.diagrams().front()->sizeHint().height());
+    overlay.resize(overlay.width(), 460);
+    QTest::qWait(10);
     REQUIRE(overlay.grab().save(shots.filePath(QStringLiteral("help-overlay.png"))));
     overlay.hide();
 }

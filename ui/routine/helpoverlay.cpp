@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/helpoverlay.h"
 
+#include "core/theory/pitch.h"
+#include "core/theory/tuning.h"
 #include "generated/settingkeys.h"
 #include "ui/routine/chorddiagram.h"
 #include "ui/routine/notelabel.h"
@@ -20,6 +22,7 @@
 
 #include <algorithm>
 #include <array>
+#include <string_view>
 #include <utility>
 
 namespace cc::ui
@@ -44,6 +47,17 @@ QLabel *paragraph(const QString &text, const Theme &theme, QWidget *parent)
 RootDisplay rootDisplayOf(const HelpTopic &topic)
 {
     return topic.example && topic.example->rootHidden ? RootDisplay::Hide : RootDisplay::Show;
+}
+
+/// The six open-string note names (high e first) for the diagram's left gutter, read from the live tuning.
+std::array<QString, 6> stringNamesOf(const theory::Tuning &tuning)
+{
+    std::array<QString, 6> names;
+    for (int string = 1; string <= 6 && string <= tuning.stringCount(); ++string) {
+        const std::string_view name = theory::flatName(tuning.pitchClassAt(theory::StringFret{string, 0}));
+        names[static_cast<std::size_t>(string - 1)] = QString::fromUtf8(name.data(), static_cast<int>(name.size()));
+    }
+    return names;
 }
 
 } // namespace
@@ -161,7 +175,7 @@ void HelpOverlay::popUpOver(QWidget *host)
 
 void HelpOverlay::fillParagraphs()
 {
-    while (QLayoutItem *item = m_paragraphs->takeAt(0)) {
+    while (const QLayoutItem *item = m_paragraphs->takeAt(0)) {
         delete item->widget();
         delete item;
     }
@@ -215,6 +229,7 @@ void HelpOverlay::addDiagram(const Slot &slot)
     layout->addWidget(name);
     auto *diagram = new ChordDiagram(*m_theme, column);
     diagram->setDots(std::move(dots));
+    diagram->setStringNames(stringNamesOf(m_session->tuning()));
     layout->addWidget(diagram);
     m_strip->addWidget(column);
     m_diagrams.push_back(diagram);
@@ -222,7 +237,7 @@ void HelpOverlay::addDiagram(const Slot &slot)
 
 void HelpOverlay::fillFigure()
 {
-    while (QLayoutItem *item = m_strip->takeAt(0)) {
+    while (const QLayoutItem *item = m_strip->takeAt(0)) {
         delete item->widget();
         delete item;
     }
@@ -264,7 +279,7 @@ void HelpOverlay::fillPhoto()
 
 void HelpOverlay::fillRelated()
 {
-    while (QLayoutItem *item = m_related->takeAt(0)) {
+    while (const QLayoutItem *item = m_related->takeAt(0)) {
         delete item->widget();
         delete item;
     }

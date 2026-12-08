@@ -8,6 +8,7 @@
 #include <QPainter>
 
 #include <algorithm>
+#include <utility>
 
 namespace cc::ui
 {
@@ -21,9 +22,9 @@ constexpr int windowFrets = 4; // frets shown from the lowest fretted note
 constexpr int dotRadius = 7;
 constexpr int stringGap = 15;
 constexpr int topPad = 4;
-constexpr int bottomPad =
-    22; // the fret-number row, clear below the lowest string's dot (user 2026-12-07: it was covered)
-constexpr int leftPad = 10;
+constexpr int stringTop = 8; // the first string sits this far below topPad (room for the thick nut's top)
+constexpr int numberRow = 13; // the fret-number row below the lowest string's dot (user 2026-12-07: it was covered)
+constexpr int leftPad = 22; // a gutter on the left for the open-string letters, so the chart reads as a guitar neck
 constexpr int rightPad = 6;
 constexpr int cellTarget = 22; // the width stretches with the number of frets, so a scale form is not squeezed
 
@@ -57,6 +58,7 @@ void ChordDiagram::setDots(std::vector<DiagramDot> dots)
 {
     m_dots = std::move(dots);
     computeWindow();
+    setFixedHeight(sizeHint().height()); // pin the height so the card cannot clip the low strings and fret numbers
     updateGeometry();
     update();
 }
@@ -90,14 +92,15 @@ struct ChordDiagram::Geometry {
     }
     [[nodiscard]] static qreal stringY(int string)
     {
-        return topPad + 8 + ((string - 1) * stringGap);
+        return topPad + stringTop + ((string - 1) * stringGap);
     }
 };
 
 QSize ChordDiagram::sizeHint() const
 {
     const int cols = std::max(m_lastFret - m_firstFret, 1);
-    return {leftPad + rightPad + (cols * cellTarget), topPad + ((strings - 1) * stringGap) + bottomPad + 4};
+    const int height = topPad + stringTop + ((strings - 1) * stringGap) + dotRadius + 2 + numberRow + 2;
+    return {leftPad + rightPad + (cols * cellTarget), height};
 }
 
 QSize ChordDiagram::minimumSizeHint() const
@@ -130,16 +133,29 @@ void ChordDiagram::paintBoard(QPainter &painter, const Geometry &geom) const
         painter.drawLine(QPointF(geom.fretX(m_firstFret), Geometry::stringY(string)),
                          QPointF(geom.fretX(m_lastFret), Geometry::stringY(string)));
     }
-    QFont numbers = m_theme->font(theme::TypeStyle::Caption);
-    numbers.setPointSizeF(numbers.pointSizeF() - 2);
-    painter.setFont(numbers);
+    QFont small = m_theme->font(theme::TypeStyle::Caption);
+    small.setPointSizeF(small.pointSizeF() - 2);
+    painter.setFont(small);
     painter.setPen(m_theme->color(theme::Token::ContentColorSecondary));
+    for (int string = 1; string <= strings; ++string) { // the open-string letters in the left gutter (E B G D A E)
+        if (!m_stringNames[static_cast<std::size_t>(string - 1)].isEmpty()) {
+            painter.drawText(QRectF(0, Geometry::stringY(string) - 7, leftPad - 5.0, 14),
+                             Qt::AlignRight | Qt::AlignVCenter,
+                             m_stringNames[static_cast<std::size_t>(string - 1)]);
+        }
+    }
     const qreal numberY = Geometry::stringY(strings) + dotRadius + 2; // below the lowest string's dot
     for (int fret = m_firstFret + 1; fret <= m_lastFret; ++fret) {
-        painter.drawText(QRectF(geom.fretX(fret - 1), numberY, geom.cellW, bottomPad - dotRadius - 2),
+        painter.drawText(QRectF(geom.fretX(fret - 1), numberY, geom.cellW, numberRow),
                          Qt::AlignCenter,
                          QString::number(fret));
     }
+}
+
+void ChordDiagram::setStringNames(std::array<QString, 6> names)
+{
+    m_stringNames = std::move(names);
+    update();
 }
 
 void ChordDiagram::paintEvent(QPaintEvent * /*event*/)

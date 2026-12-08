@@ -8,6 +8,7 @@
 #include <QString>
 #include <QWidget>
 
+#include <array>
 #include <vector>
 
 class QPainter;
@@ -37,6 +38,10 @@ public:
     /// past it, always at least minFrets wide.
     void setDots(std::vector<DiagramDot> dots);
     [[nodiscard]] const std::vector<DiagramDot> &dots() const;
+
+    /// The six open-string note names (high e first), drawn in a left gutter so the chart reads as a guitar
+    /// neck (user 2026-12-08). Empty leaves the gutter off.
+    void setStringNames(std::array<QString, 6> names);
     [[nodiscard]] int firstFret() const;
     [[nodiscard]] int lastFret() const;
 
@@ -56,6 +61,7 @@ private:
     std::vector<DiagramDot> m_dots;
     int m_firstFret = 0;
     int m_lastFret = 4;
+    std::array<QString, 6> m_stringNames{};
 };
 
 } // namespace cc::ui
