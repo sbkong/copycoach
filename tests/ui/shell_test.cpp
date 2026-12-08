@@ -292,6 +292,48 @@ TEST_CASE("shell: a dock folds to a thin rail whose button unfolds it, and the v
     REQUIRE(inspector->isHidden());
 }
 
+TEST_CASE("shell: the stopped scale already highlights the note the playhead points at")
+{
+    // User 2026-12-08: on first launch the scale should show the dashed form, not every note solid.
+    Fixture f;
+    f.session.setModule("01");
+    f.session.setPlaybackStyle(routine::PlaybackStyle::Arp);
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    QTest::qWait(150); // the position poll runs and reports tick 0 even while stopped
+    REQUIRE_FALSE(audio.isPlaying());
+    auto *panel = shell.findChild<InstrumentPanel *>();
+    REQUIRE(panel != nullptr);
+    const bool dashed = std::ranges::any_of(panel->fretboard()->scene().dots, [](const FretDot &dot) {
+        return dot.shape == DotShape::Dashed;
+    });
+    REQUIRE(dashed); // the note at the playhead (tick 0) is solid, the rest dashed, with no playback
+}
+
+TEST_CASE("shell: switching module while playing keeps the position on the new score")
+{
+    // User 2026-12-08: switching module mid-playback lost the playhead (its tick ran past the new, shorter score).
+    Fixture f;
+    f.session.setModule("02");
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    QTest::qWait(60);
+    f.actions.action(action::Id::TransportPlayPause)->trigger();
+    QTest::qWait(250); // let the transport move into the loop
+    REQUIRE(audio.isPlaying());
+    f.session.setModule("01"); // the scale: a different length
+    QTest::qWait(60);
+    REQUIRE(audio.isPlaying()); // still playing
+    REQUIRE(audio.lengthTicks() > 0);
+    REQUIRE(audio.positionTicks() < audio.lengthTicks()); // within the new score, so the playhead is visible
+    audio.stop();
+    QTest::qWait(40);
+}
+
 TEST_CASE("instrument panel: the keyboard mirrors the fretboard's highlighting")
 {
     // User 2026-12-08: the keyboard follows playback like the fretboard.
