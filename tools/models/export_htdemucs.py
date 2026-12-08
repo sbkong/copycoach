@@ -26,7 +26,7 @@ the SHA-256 the user can compare against later.
 
 Needs: pip install "demucs-onnx[export]" (torch, demucs), onnxruntime, numpy.
 """
-import argparse
+import argparserPthr
 import hashlib
 import json
 import os

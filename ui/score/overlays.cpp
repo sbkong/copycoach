@@ -273,11 +273,14 @@ private:
             return std::nullopt;
         }
         const double from = measureStartX(ctx, *measure, *system);
-        double to = system->right();
+        double to = system->right(); // the barline, when the next measure is on another line or there is none
         const std::size_t next = *measure + 1;
         if (next < ctx.score->measures.size()) {
-            if (const auto nextSystem = measureRect(ctx, next); nextSystem && nextSystem->top() == system->top()) {
-                to = measureStartX(ctx, next, *nextSystem);
+            // "same line" is a vertical overlap, not an equal top: a measure box's top is its tallest note, so it
+            // differs measure to measure even on one system (the bug that jumped the line at every barline).
+            if (const auto nextRow = measureRect(ctx, next);
+                nextRow && nextRow->top() < system->bottom() && nextRow->bottom() > system->top()) {
+                to = measureStartX(ctx, next, *nextRow);
             }
         }
         const auto length = static_cast<double>(model::measureTicks(ctx.score->timeSigAt(*measure)));
