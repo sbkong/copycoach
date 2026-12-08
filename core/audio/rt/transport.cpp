@@ -49,10 +49,11 @@ void Transport::seek(std::int64_t tick)
     m_clock.rebase(m_position, tick);
 }
 
-void Transport::setLoop(std::int64_t startTick, std::int64_t endTick)
+void Transport::setLoop(std::int64_t startTick, std::int64_t endTick, bool wrap)
 {
     m_loopStart = startTick;
     m_loopEnd = endTick;
+    m_wrap = wrap;
 }
 
 void Transport::setTempo(double bpm)
@@ -105,7 +106,8 @@ std::int64_t Transport::boundarySample() const
     case EngineState::CountIn:
         return m_clock.sampleAt(m_resumeTick);
     case EngineState::Playing:
-        return loopEnabled() ? m_clock.sampleAt(m_loopEnd) : std::numeric_limits<std::int64_t>::max();
+        // an end boundary (loopEnd > start) stops or wraps playback; without one, play runs on unbounded
+        return hasEndBoundary() ? m_clock.sampleAt(m_loopEnd) : std::numeric_limits<std::int64_t>::max();
     default:
         return std::numeric_limits<std::int64_t>::max();
     }
@@ -144,8 +146,12 @@ Boundary Transport::crossBoundary()
         m_state = EngineState::Playing;
         return Boundary::CountInDone;
     }
-    m_clock.rebase(m_position, m_loopStart);
-    return Boundary::LoopWrapped;
+    m_clock.rebase(m_position, m_loopStart); // either way, back to the start
+    if (m_wrap) {
+        return Boundary::LoopWrapped;
+    }
+    m_state = EngineState::Stopped; // one-shot: stop, rewound to the start (user 2026-12-08)
+    return Boundary::Ended;
 }
 
 EngineState Transport::state() const
@@ -168,7 +174,7 @@ const TickClock &Transport::clock() const
     return m_clock;
 }
 
-bool Transport::loopEnabled() const
+bool Transport::hasEndBoundary() const
 {
     return m_loopEnd > m_loopStart;
 }

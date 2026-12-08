@@ -337,8 +337,9 @@ void AudioService::applyLoop()
         applyCopyLoop(); // the worker wraps on the source timeline (audio-engine.md section 15.3)
         return;
     }
-    const std::int64_t end = m_loop ? lengthTicks() : 0;
-    static_cast<void>(post(command(CommandType::SetLoop, 0, end)));
+    // Always bound the routine at its length; the loop toggle only decides whether the end wraps (loop) or stops
+    // and rewinds to the start (one-shot) — before, loop off ran on past the end forever (user 2026-12-08).
+    static_cast<void>(post(command(CommandType::SetLoop, 0, lengthTicks(), m_loop ? 1.0 : 0.0)));
 }
 
 void AudioService::play(bool countIn)

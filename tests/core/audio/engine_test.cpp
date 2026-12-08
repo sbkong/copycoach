@@ -170,13 +170,31 @@ TEST_CASE("engine: loop wraps inside a callback block without losing or repeatin
     const NoteSequence sequence = shellSequence(score);
     rig.post(CommandType::SwapSequence, 0, 0, 0.0, &sequence);
     rig.post(CommandType::SetTempo, 0, 0, 120.0);
-    rig.post(CommandType::SetLoop, 0, measure + 37); // 96925 samples: not a multiple of 256 nor 64
+    rig.post(CommandType::SetLoop, 0, measure + 37, 1.0); // wrap; 96925 samples: not a multiple of 256 nor 64
     rig.post(CommandType::Play, 0);
     rig.render(96925 + 1000);
 
     REQUIRE(rig.eventValues(EventType::LoopWrapped) == std::vector<std::int64_t>{96925});
     REQUIRE(rig.engine.snapshot().positionSamples == 96925 + 1000);
     REQUIRE(rig.engine.snapshot().positionTicks == 40); // 1000 samples after the wrap = 40 ticks
+}
+
+TEST_CASE("engine: with the loop off, reaching the end stops and rewinds to the start")
+{
+    // User 2026-12-08: loop off should play once, then stop at the start (before, it ran on past the end forever).
+    Rig rig;
+    model::Score score;
+    const NoteSequence sequence = shellSequence(score);
+    rig.post(CommandType::SwapSequence, 0, 0, 0.0, &sequence);
+    rig.post(CommandType::SetTempo, 0, 0, 120.0);
+    rig.post(CommandType::SetLoop, 0, 2 * measure, 0.0); // wrap off: stop at the end
+    rig.post(CommandType::Play, 0);
+    rig.render((2 * 2 * 96000) + 1000); // well past the end
+
+    REQUIRE(rig.eventValues(EventType::LoopWrapped).empty()); // it did not loop
+    REQUIRE_FALSE(rig.eventValues(EventType::Stopped).empty()); // it stopped at the end
+    REQUIRE(rig.engine.snapshot().state == EngineState::Stopped);
+    REQUIRE(rig.engine.snapshot().positionTicks == 0); // rewound to the start
 }
 
 TEST_CASE("engine: slot changes follow the measures and the sequence restarts after the wrap")
@@ -186,7 +204,7 @@ TEST_CASE("engine: slot changes follow the measures and the sequence restarts af
     const NoteSequence sequence = shellSequence(score);
     rig.post(CommandType::SwapSequence, 0, 0, 0.0, &sequence);
     rig.post(CommandType::SetTempo, 0, 0, 120.0);
-    rig.post(CommandType::SetLoop, 0, 2 * measure);
+    rig.post(CommandType::SetLoop, 0, 2 * measure, 1.0); // wrap
     rig.post(CommandType::Play, 0);
     rig.render((2 * 2 * 96000) - pumpFrames); // one callback short of the second wrap
 
@@ -240,7 +258,7 @@ TEST_CASE("engine: same commands render the same samples, and the callback alloc
         rig.post(CommandType::SwapSequence, 0, 0, 0.0, &sequence);
         rig.useImpulseMetronome(set);
         rig.post(CommandType::SetMetronome, 0, 1);
-        rig.post(CommandType::SetLoop, 0, measure);
+        rig.post(CommandType::SetLoop, 0, measure, 1.0); // wrap
         rig.post(CommandType::Play, measure);
         rt::resetForbiddenAllocationCount();
         rig.render(pumpFrames * 300);

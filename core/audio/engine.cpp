@@ -227,7 +227,7 @@ void Engine::applyTransport(const Command &command)
         }
         break;
     case CommandType::SetLoop:
-        m_transport.setLoop(command.a, command.b);
+        m_transport.setLoop(command.a, command.b, command.value != 0.0); // value != 0: wrap; 0: stop at the end
         break;
     case CommandType::SetSpeed:
         if (command.value > 0.0) {
@@ -412,6 +412,11 @@ void Engine::crossBoundary()
         m_player.allNotesOff(*m_synth);
         m_player.resync(m_transport.clock(), position);
         publish(EventType::LoopWrapped, position);
+        break;
+    case rt::Boundary::Ended: // loop off: the transport rewound to the start and stopped (user 2026-12-08)
+        m_player.allNotesOff(*m_synth);
+        m_player.resync(m_transport.clock(), m_transport.positionSamples());
+        publish(EventType::Stopped, m_transport.positionSamples());
         break;
     case rt::Boundary::CountInDone:
         m_player.resync(m_transport.clock(), position);

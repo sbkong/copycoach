@@ -24,6 +24,7 @@ enum class Boundary : std::uint8_t {
     None,
     LoopWrapped,
     CountInDone,
+    Ended, // reached the end with the loop off: rewound to the start and stopped (user 2026-12-08)
 };
 
 class Transport
@@ -34,7 +35,9 @@ public:
     void play(std::int64_t countInTicks);
     void stop();
     void seek(std::int64_t tick);
-    void setLoop(std::int64_t startTick, std::int64_t endTick);
+    /// The play range [start, end). `wrap` true loops at the end; false stops there and rewinds to the start
+    /// (one-shot). end <= start means no end boundary at all.
+    void setLoop(std::int64_t startTick, std::int64_t endTick, bool wrap);
     void setTempo(double bpm);
 
     /// nullptr = routine mode (constant tempo segments set by setTempo). The map is owned by the GUI side,
@@ -61,7 +64,7 @@ public:
     [[nodiscard]] std::int64_t positionSamples() const;
     [[nodiscard]] std::int64_t positionTicks() const;
     [[nodiscard]] const TickClock &clock() const;
-    [[nodiscard]] bool loopEnabled() const;
+    [[nodiscard]] bool hasEndBoundary() const;
     [[nodiscard]] bool running() const;
 
 private:
@@ -75,7 +78,8 @@ private:
     std::int64_t m_position = 0;
     std::int64_t m_resumeTick = 0; // where count-in ends
     std::int64_t m_loopStart = 0;
-    std::int64_t m_loopEnd = 0; // <= start: no loop
+    std::int64_t m_loopEnd = 0; // <= start: no end boundary
+    bool m_wrap = true; // at the end boundary: true loops, false stops and rewinds (one-shot)
 };
 
 } // namespace cc::rt
