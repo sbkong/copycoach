@@ -643,8 +643,10 @@ void Shell::wireRoutineActions()
         }
         m_audio->setScore(m_session->buildScore());
         if (m_audio->isPlaying()) {
-            // the content changed under a running transport (a module switch): restart it so the playhead stays on
-            // the new score instead of a position past its end, where it vanished (user 2026-12-08)
+            // the score changed under a running transport (a module switch): stop and rest at the new score's start
+            // rather than keep playing it, and so the playhead sits at the start instead of past the old end, where
+            // it vanished (user 2026-12-08: moving to another screen should stop)
+            m_audio->stop();
             m_audio->seekToTick(0);
         }
     };

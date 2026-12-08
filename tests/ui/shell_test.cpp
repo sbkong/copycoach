@@ -312,9 +312,10 @@ TEST_CASE("shell: the stopped scale already highlights the note the playhead poi
     REQUIRE(dashed); // the note at the playhead (tick 0) is solid, the rest dashed, with no playback
 }
 
-TEST_CASE("shell: switching module while playing keeps the position on the new score")
+TEST_CASE("shell: switching module while playing stops at the new score's start")
 {
-    // User 2026-12-08: switching module mid-playback lost the playhead (its tick ran past the new, shorter score).
+    // User 2026-12-08: switching module mid-playback should stop, not keep playing, and rest the playhead at the
+    // new score's start (before, the transport kept running past the new, shorter score and the playhead vanished).
     Fixture f;
     f.session.setModule("02");
     AudioService audio(f.paths, f.settings);
@@ -327,11 +328,8 @@ TEST_CASE("shell: switching module while playing keeps the position on the new s
     REQUIRE(audio.isPlaying());
     f.session.setModule("01"); // the scale: a different length
     QTest::qWait(60);
-    REQUIRE(audio.isPlaying()); // still playing
-    REQUIRE(audio.lengthTicks() > 0);
-    REQUIRE(audio.positionTicks() < audio.lengthTicks()); // within the new score, so the playhead is visible
-    audio.stop();
-    QTest::qWait(40);
+    REQUIRE_FALSE(audio.isPlaying()); // stopped on the switch
+    REQUIRE(audio.positionTicks() == 0); // rested at the new score's start, so the playhead is visible there
 }
 
 TEST_CASE("instrument panel: the keyboard mirrors the fretboard's highlighting")
