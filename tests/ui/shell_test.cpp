@@ -312,6 +312,23 @@ TEST_CASE("shell: the stopped scale already highlights the note the playhead poi
     REQUIRE(dashed); // the note at the playhead (tick 0) is solid, the rest dashed, with no playback
 }
 
+TEST_CASE("shell: the loop countin metronome toggles come back as last set")
+{
+    // User 2026-12-08: these three transport toggles must persist across a restart, like the view toggles.
+    using setting::Key;
+    Fixture f;
+    f.settings.setValue(Key::TransportLoop, nlohmann::json(false)); // non-default (default true)
+    f.settings.setValue(Key::TransportCountIn, nlohmann::json(false)); // non-default (default true)
+    f.settings.setValue(Key::TransportMetronome, nlohmann::json(true)); // non-default (default false)
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    REQUIRE_FALSE(f.actions.action(action::Id::TransportLoop)->isChecked());
+    REQUIRE_FALSE(f.actions.action(action::Id::TransportCountIn)->isChecked());
+    REQUIRE(f.actions.action(action::Id::TransportMetronome)->isChecked());
+    f.actions.action(action::Id::TransportMetronome)->toggle(); // a later change writes straight back to settings
+    REQUIRE_FALSE(f.settings.boolValue(Key::TransportMetronome));
+}
+
 TEST_CASE("shell: switching module while playing stops at the new score's start")
 {
     // User 2026-12-08: switching module mid-playback should stop, not keep playing, and rest the playhead at the

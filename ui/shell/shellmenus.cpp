@@ -460,11 +460,8 @@ void Shell::wireActions()
     });
     connect(m_actions->action(Id::TransportPlayFromStart), &QAction::triggered, this, &Shell::playFromStart);
     connect(m_actions->action(Id::TransportStop), &QAction::triggered, this, &Shell::goToStart);
-    connect(m_actions->action(Id::TransportLoop), &QAction::toggled, m_audio, &AudioService::setLoopEnabled);
-    connect(m_actions->action(Id::TransportMetronome), &QAction::toggled, m_audio, &AudioService::setMetronomeEnabled);
     connect(m_actions->action(Id::TransportPanic), &QAction::triggered, m_audio, &AudioService::panic);
-    m_actions->action(Id::TransportLoop)->setChecked(true);
-    m_actions->action(Id::TransportCountIn)->setChecked(m_settings->intValue(setting::Key::PracticeCountInBars) > 0);
+    wireTransportToggles();
     for (const Workspace &ws : m_workspaces) {
         connect(m_actions->action(ws.switchAction), &QAction::triggered, this, [this, id = ws.id] {
             switchTo(id);
@@ -484,6 +481,29 @@ void Shell::wireActions()
     wireSettingActions();
     wireTimerActions();
     wireCopyActions();
+}
+
+/// Loop, count-in and metronome persist as last set, like the view toggles (user 2026-12-08). Read each from
+/// settings at startup before connecting the write-back so no spurious toggle fires, push loop and metronome to the
+/// engine (setChecked alone skips the signal when the stored value equals the action's default unchecked state).
+void Shell::wireTransportToggles()
+{
+    using setting::Key;
+    m_actions->action(Id::TransportLoop)->setChecked(m_settings->boolValue(Key::TransportLoop));
+    m_actions->action(Id::TransportCountIn)->setChecked(m_settings->boolValue(Key::TransportCountIn));
+    m_actions->action(Id::TransportMetronome)->setChecked(m_settings->boolValue(Key::TransportMetronome));
+    connect(m_actions->action(Id::TransportLoop), &QAction::toggled, m_audio, &AudioService::setLoopEnabled);
+    connect(m_actions->action(Id::TransportMetronome), &QAction::toggled, m_audio, &AudioService::setMetronomeEnabled);
+    const auto persist = [this](Id id, Key key) {
+        connect(m_actions->action(id), &QAction::toggled, this, [this, key](bool on) {
+            m_settings->setValue(key, nlohmann::json(on));
+        });
+    };
+    persist(Id::TransportLoop, Key::TransportLoop);
+    persist(Id::TransportCountIn, Key::TransportCountIn);
+    persist(Id::TransportMetronome, Key::TransportMetronome);
+    m_audio->setLoopEnabled(m_actions->action(Id::TransportLoop)->isChecked());
+    m_audio->setMetronomeEnabled(m_actions->action(Id::TransportMetronome)->isChecked());
 }
 
 void Shell::wireCopyActions()

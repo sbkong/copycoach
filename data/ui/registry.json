@@ -2265,6 +2265,21 @@
         "default": []
       },
       {
+        "id": "transport.loop",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "id": "transport.count-in",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "id": "transport.metronome",
+        "type": "bool",
+        "default": false
+      },
+      {
         "id": "view.keyboard-strip",
         "type": "bool",
         "default": false
