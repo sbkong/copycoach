@@ -26,6 +26,7 @@
 
 #include <array>
 #include <filesystem>
+#include <set>
 #include <string>
 
 using namespace cc;
