@@ -85,20 +85,25 @@ HelpOverlay::HelpOverlay(const Theme &theme,
     layout->setContentsMargins(edge, edge, edge, edge);
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     auto *head = new QHBoxLayout(); // title and crumb on one line (user 2026-12-07: denser than the window sample)
+    head->setContentsMargins(0, 0, 0, 0); // a bare sub-layout keeps the style's ~9 px margin: it padded the top out
     m_title->setFont(theme.font(theme::TypeStyle::Subtitle));
     m_title->setAccessibleName(tr("도움말 제목"));
+    m_title->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed); // else it balloons and pads the top out
     bindInk(m_title, QPalette::WindowText, theme::Token::ContentColorDefault, theme); // the primary ink, bold Subtitle
     head->addWidget(m_title);
     head->addStretch();
+    m_crumb->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_crumb->setFont(theme.font(theme::TypeStyle::Caption));
     bindInk(m_crumb, QPalette::WindowText, theme::Token::ContentColorSecondary, theme);
     head->addWidget(m_crumb);
     layout->addLayout(head);
     layout->addWidget(makeTitleRule(theme, this));
+    m_paragraphs->setContentsMargins(0, 0, 0, 0);
     m_paragraphs->setSpacing(theme.spacing(theme::Spacing::Unit));
     layout->addLayout(m_paragraphs);
     buildFigure(layout);
     buildButtons(layout);
+    layout->addStretch(); // any slack pools at the bottom, so the content stays packed under the title
     setFixedWidth(cardWidth);
 }
 
@@ -109,6 +114,7 @@ void HelpOverlay::buildFigure(QVBoxLayout *into)
     figure->setContentsMargins(0, 0, 0, 0);
     figure->setSpacing(m_theme->spacing(theme::Spacing::Unit));
     m_strip = new QHBoxLayout();
+    m_strip->setContentsMargins(0, 0, 0, 0);
     m_strip->setSpacing(0);
     figure->addLayout(m_strip);
     into->addWidget(m_figure);
@@ -122,6 +128,7 @@ void HelpOverlay::buildButtons(QVBoxLayout *into)
 {
     into->addWidget(makeDivider(*m_theme, this)); // a rule between the figure and the controls (user 2026-12-07)
     auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(m_theme->spacing(theme::Spacing::Control));
     m_listen = new QToolButton(this);
     m_listen->setIcon(Icons(*m_theme).icon(QStringLiteral("play")));
@@ -139,6 +146,7 @@ void HelpOverlay::buildButtons(QVBoxLayout *into)
     row->addStretch();
     into->addLayout(row);
     m_related = new QHBoxLayout();
+    m_related->setContentsMargins(0, 0, 0, 0);
     m_related->setSpacing(m_theme->spacing(theme::Spacing::Control));
     into->addLayout(m_related);
 }

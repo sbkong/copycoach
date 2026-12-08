@@ -109,7 +109,7 @@ TEST_CASE("help overlay: a chord module shows one small diagram per chord of the
     // 2026-12-08: the numbers were covered). Offscreen clamps the popup itself, so grow it before grabbing.
     REQUIRE_FALSE(overlay.diagrams().empty());
     REQUIRE(overlay.diagrams().front()->height() == overlay.diagrams().front()->sizeHint().height());
-    overlay.resize(overlay.width(), 460);
+    overlay.resize(overlay.sizeHint()); // its true content size (offscreen clamps the popup otherwise)
     QTest::qWait(10);
     REQUIRE(overlay.grab().save(shots.filePath(QStringLiteral("help-overlay.png"))));
     overlay.hide();
