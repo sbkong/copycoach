@@ -2363,6 +2363,15 @@
           "tab"
         ],
         "default": "notation"
+      },
+      {
+        "id": "view.playback-style",
+        "type": "enum",
+        "values": [
+          "chord",
+          "arp"
+        ],
+        "default": "chord"
       }
     ]
   },

@@ -312,6 +312,20 @@ TEST_CASE("shell: the stopped scale already highlights the note the playhead poi
     REQUIRE(dashed); // the note at the playhead (tick 0) is solid, the rest dashed, with no playback
 }
 
+TEST_CASE("shell: the Arp or Chord choice comes back as last set")
+{
+    // User 2026-12-08: the playback style reset to Chord every restart; now it persists like the view toggles.
+    using setting::Key;
+    Fixture f;
+    f.settings.setValue(Key::ViewPlaybackStyle, nlohmann::json("arp")); // non-default (default chord)
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    REQUIRE(f.session.playbackStyle() == routine::PlaybackStyle::Arp); // restored at startup
+    f.actions.action(action::Id::RoutinePlaybackStyle)->trigger(); // toggles to Chord
+    REQUIRE(f.session.playbackStyle() == routine::PlaybackStyle::Chord);
+    REQUIRE(f.settings.stringValue(Key::ViewPlaybackStyle) == QStringLiteral("chord")); // written straight back
+}
+
 TEST_CASE("shell: the loop countin metronome toggles come back as last set")
 {
     // User 2026-12-08: these three transport toggles must persist across a restart, like the view toggles.

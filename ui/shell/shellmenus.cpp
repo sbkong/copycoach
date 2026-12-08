@@ -655,6 +655,23 @@ void Shell::pushRoutineScore()
     m_audio->setScore(score);
 }
 
+/// 재생 방식 Arp/Chord persists like the view toggles (user 2026-12-08). Restore the stored choice before the score
+/// first builds (called ahead of the playbackStyleChanged -> rebuild connect so it does not build twice), then write
+/// it back whenever it changes, from the inspector or the toolbar.
+void Shell::wireRoutinePlaybackStyle()
+{
+    const bool arp = m_settings->stringValue(setting::Key::ViewPlaybackStyle) == QStringLiteral("arp");
+    m_session->setPlaybackStyle(arp ? routine::PlaybackStyle::Arp : routine::PlaybackStyle::Chord);
+    connect(m_session, &RoutineSession::playbackStyleChanged, this, [this](routine::PlaybackStyle style) {
+        const char *value = style == routine::PlaybackStyle::Arp ? "arp" : "chord";
+        m_settings->setValue(setting::Key::ViewPlaybackStyle, QString(QLatin1String(value)));
+    });
+    connect(m_actions->action(Id::RoutinePlaybackStyle), &QAction::triggered, this, [this] {
+        const bool on = m_session->playbackStyle() == routine::PlaybackStyle::Arp;
+        m_session->setPlaybackStyle(on ? routine::PlaybackStyle::Chord : routine::PlaybackStyle::Arp);
+    });
+}
+
 void Shell::wireRoutineActions()
 {
     const auto pushScore = [this] {
@@ -680,6 +697,7 @@ void Shell::wireRoutineActions()
         }
     });
     pushRootDisplay();
+    wireRoutinePlaybackStyle();
     connect(m_session, &RoutineSession::playbackStyleChanged, this, [pushScore](routine::PlaybackStyle) {
         pushScore();
     });
@@ -688,10 +706,6 @@ void Shell::wireRoutineActions()
         if (m_active == workspace::Id::Routine && !m_audio->isPlaying()) {
             m_audio->seekToSlot(m_session->measureOfSlot(slot));
         }
-    });
-    connect(m_actions->action(Id::RoutinePlaybackStyle), &QAction::triggered, this, [this] {
-        const bool arp = m_session->playbackStyle() == routine::PlaybackStyle::Arp;
-        m_session->setPlaybackStyle(arp ? routine::PlaybackStyle::Chord : routine::PlaybackStyle::Arp);
     });
     wireTempoAndKey();
     pushScore();
