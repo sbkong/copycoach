@@ -64,7 +64,7 @@ void ScoreView::setScore(const model::Score &score)
     m_score = score;
     indexBeats();
     m_session = ScoreSession{};
-    m_document.setPageWidth(static_cast<int>(viewport()->width() / m_zoom));
+    m_document.setPageWidth(pageWidthForViewport());
     m_document.setScore(score, m_meiOptions);
     relayout();
     emit cursorChanged();
@@ -155,8 +155,16 @@ void ScoreView::setZoom(double factor)
         return;
     }
     m_zoom = zoom;
-    m_document.setPageWidth(static_cast<int>(viewport()->width() / m_zoom));
+    m_document.setPageWidth(pageWidthForViewport());
     relayout();
+}
+
+/// The paper sits at m_gap from the left and must clear m_gap on the right too, so the page is the viewport less
+/// both gaps (user 2026-12-09: the right edge and the staff's right margin were scrolled off, so the staff looked
+/// glued to the card border).
+int ScoreView::pageWidthForViewport() const
+{
+    return static_cast<int>(std::max(1, viewport()->width() - (2 * m_gap)) / m_zoom);
 }
 
 double ScoreView::zoom() const

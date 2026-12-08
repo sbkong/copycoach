@@ -99,6 +99,7 @@ protected:
 
 private:
     void relayout(); // page width from the viewport, scroll range from the pages
+    [[nodiscard]] int pageWidthForViewport() const; // the viewport less the gap on each side
     void keepPlayheadVisible(model::Tick tick);
     void applyTheme();
     void indexBeats();
