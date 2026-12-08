@@ -185,6 +185,11 @@ FretboardView::FretboardView(const Theme &theme, QWidget *parent)
                                  // board looked like a selection (user 2026-11-27)
     setAccessibleName(tr("지판"));
     setMinimumHeight(minimumSizeHint().height());
+    connect(&theme, &Theme::changed, this, [this] { // the cached board holds theme colours; drop it on a switch
+        m_grainWood.reset();
+        m_boardCacheWood.reset();
+        update();
+    });
 }
 
 void FretboardView::setScene(FretboardScene scene)
@@ -265,12 +270,30 @@ void FretboardView::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.fillRect(rect(), m_theme->color(Token::BackgroundContentColor));
     const Geometry g = geometry();
-    paintBoard(painter, g);
+    painter.drawPixmap(0, 0, boardTile(g)); // the cached wood, frets and strings; only the dots are drawn fresh
     paintLines(painter, g);
     paintDots(painter, g);
     paintNames(painter, g);
+    paintCaption(painter, g);
+}
+
+/// The static board rendered once per wood and size: the grain scaling and the strings cost too much to redo on
+/// every per-slot repaint during playback (user 2026-12-07: that stalled the playhead each measure).
+const QPixmap &FretboardView::boardTile(const Geometry &g) const
+{
+    if (m_boardCacheWood != m_wood || m_boardCacheSize != size()) {
+        const qreal dpr = devicePixelRatioF();
+        m_boardCache = QPixmap(size() * dpr);
+        m_boardCache.setDevicePixelRatio(dpr);
+        m_boardCache.fill(m_theme->color(Token::BackgroundContentColor));
+        QPainter into(&m_boardCache);
+        into.setRenderHint(QPainter::Antialiasing);
+        paintBoard(into, g);
+        m_boardCacheWood = m_wood;
+        m_boardCacheSize = size();
+    }
+    return m_boardCache;
 }
 
 QColor FretboardView::woodColor(WoodPart part) const
@@ -306,11 +329,18 @@ void FretboardView::paintBoard(QPainter &painter, const Geometry &g) const
     paintWires(painter, g, board);
     paintStrings(painter, g);
     paintNumbers(painter, g);
-    if (!m_scene.caption.isEmpty()) {
-        painter.setFont(m_theme->font(theme::TypeStyle::BodyStrong));
-        painter.setPen(m_theme->color(Token::AccentColorDefault));
-        painter.drawText(QPointF(g.left, g.top - g.radius - numberGap - numbersPx - 6.0), m_scene.caption);
+}
+
+/// The caption (top-left, e.g. "Cmaj7 → Fmaj7") is drawn fresh, not cached with the board: it is part of the
+/// scene, which changes per slot. It is empty since 2026-11-29 (the head row names the chords).
+void FretboardView::paintCaption(QPainter &painter, const Geometry &g) const
+{
+    if (m_scene.caption.isEmpty()) {
+        return;
     }
+    painter.setFont(m_theme->font(theme::TypeStyle::BodyStrong));
+    painter.setPen(m_theme->color(Token::AccentColorDefault));
+    painter.drawText(QPointF(g.left, g.top - g.radius - numberGap - numbersPx - 6.0), m_scene.caption);
 }
 
 /// The wood: its colour shading to the darker tone at the bottom, the real grain stretched over it, a polish

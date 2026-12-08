@@ -123,6 +123,7 @@ private:
     [[nodiscard]] Geometry geometry() const;
     [[nodiscard]] std::optional<theory::StringFret> hitTest(QPointF point) const;
     void paintBoard(QPainter &painter, const Geometry &g) const;
+    void paintCaption(QPainter &painter, const Geometry &g) const;
     void paintWood(QPainter &painter, const QRectF &board) const;
     void paintInlays(QPainter &painter, const Geometry &g) const;
     void paintWires(QPainter &painter, const Geometry &g, const QRectF &board) const;
@@ -138,12 +139,20 @@ private:
     [[nodiscard]] qreal namesHeight() const;
     [[nodiscard]] QColor woodColor(WoodPart part) const;
     [[nodiscard]] const QPixmap &grainTile() const;
+    [[nodiscard]] const QPixmap &boardTile(const Geometry &g) const; // the static board (wood, frets, strings), cached
     const Theme *m_theme;
     FretboardScene m_scene;
     int m_strings = 6;
     Wood m_wood = Wood::Ebony;
     mutable QPixmap m_grain; // the grain map of m_wood in its colours (ui/wood/*.png), made on first paint
     mutable std::optional<Wood> m_grainWood;
+    // The static board (wood + inlays + frets + strings + numbers) is the same until the wood or the size
+    // changes, but scaling the grain pixmap smoothly each paint is costly. It is rendered once into this cache
+    // and blitted; only the dots, lines and names are drawn fresh. Without it, the per-slot repaint during
+    // playback stalled the score playhead every measure (user 2026-12-07).
+    mutable QPixmap m_boardCache;
+    mutable std::optional<Wood> m_boardCacheWood;
+    mutable QSize m_boardCacheSize;
 };
 
 } // namespace cc::ui
