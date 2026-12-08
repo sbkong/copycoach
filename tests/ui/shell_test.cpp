@@ -18,6 +18,7 @@
 #include "ui/copy/noteroll.h"
 #include "ui/copy/stemmixer.h"
 #include "ui/jobs/jobservice.h"
+#include "ui/keyboard/keyboardstrip.h"
 #include "ui/prefs/inlinemessage.h"
 #include "ui/routine/helpoverlay.h"
 #include "ui/routine/inspectorpanel.h"
@@ -289,6 +290,46 @@ TEST_CASE("shell: a dock folds to a thin rail whose button unfolds it, and the v
     f.actions.action(action::Id::ViewDockInspector)->trigger();
     QTest::qWait(20);
     REQUIRE(inspector->isHidden());
+}
+
+TEST_CASE("instrument panel: the keyboard mirrors the fretboard's highlighting")
+{
+    // User 2026-12-08: the keyboard follows playback like the fretboard.
+    Fixture f;
+    // a chord module shows the next voicing as dashed preview keys
+    InstrumentPanel loopPanel(f.theme, f.settings, f.session);
+    f.session.setSelectedSlot(0);
+    const auto &loopMarks = loopPanel.keyboard()->marks();
+    const bool anyDashed = std::ranges::any_of(loopMarks, [](const KeyMark &m) {
+        return m.shape == DotShape::Dashed || m.shape == DotShape::DashedDiamond;
+    });
+    REQUIRE(anyDashed); // the next chord's preview keys
+    // the scale lights the note playing now, dashes the rest
+    f.session.setModule("01");
+    f.session.setPlaybackStyle(routine::PlaybackStyle::Arp);
+    InstrumentPanel scalePanel(f.theme, f.settings, f.session);
+    REQUIRE(std::ranges::none_of(scalePanel.keyboard()->marks(), [](const KeyMark &m) {
+        return m.shape == DotShape::Dashed;
+    })); // stopped: all solid
+    f.session.setPlayingTick(0);
+    const auto &marks = scalePanel.keyboard()->marks();
+    const auto playing = f.session.playingScalePosition();
+    REQUIRE(playing.has_value());
+    const theory::Midi lit = f.session.tuning().pitchAt(*playing);
+    int solid = 0;
+    for (const KeyMark &m : marks) {
+        if (m.pitch == lit) {
+            REQUIRE(m.shape == DotShape::Circle);
+            ++solid;
+        } else {
+            REQUIRE(m.shape == DotShape::Dashed);
+        }
+    }
+    REQUIRE(solid >= 1);
+    f.session.setPlayingTick(std::nullopt);
+    REQUIRE(std::ranges::none_of(scalePanel.keyboard()->marks(), [](const KeyMark &m) {
+        return m.shape == DotShape::Dashed;
+    }));
 }
 
 TEST_CASE("instrument panel: the scale lights the note playing now and dashes the rest")

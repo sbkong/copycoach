@@ -240,13 +240,46 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
         return marks;
     }
     const Slot &slot = slotList[static_cast<std::size_t>(shownSlot)];
+    // The keyboard mirrors the fretboard (user 2026-12-08): the scale lights the note playing now and dashes the
+    // rest, and a chord shows the next voicing as dashed preview keys.
+    const std::optional<theory::StringFret> playing =
+        slot.isScaleRun ? m_session->playingScalePosition() : std::nullopt;
+    std::vector<theory::Midi> shown;
     for (const SlotNote &note : slot.notes) {
-        if (showsNote(note)) {
-            const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-            marks.push_back(KeyMark{m_session->tuning().pitchAt(note.position), tokenFor(note, slot), shape});
+        if (!showsNote(note)) {
+            continue;
         }
+        const bool dimmed = playing && note.position != *playing;
+        DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
+        if (dimmed) {
+            shape = DotShape::Dashed;
+        }
+        const theory::Midi pitch = m_session->tuning().pitchAt(note.position);
+        marks.push_back(KeyMark{pitch, tokenFor(note, slot), shape});
+        shown.push_back(pitch);
+    }
+    if (slotList.size() > 1 && !slot.isScaleRun) { // the next chord as dashed preview keys
+        const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
+        appendPreviewMarks(marks, next, shown);
     }
     return marks;
+}
+
+/// The next chord's keys as dashed preview marks, skipping any pitch the current voicing already lights (a key
+/// cannot carry a ring the way a fretboard dot does).
+void InstrumentPanel::appendPreviewMarks(std::vector<KeyMark> &marks,
+                                         const Slot &next,
+                                         std::vector<theory::Midi> &shown) const
+{
+    for (const SlotNote &note : next.notes) {
+        const theory::Midi pitch = m_session->tuning().pitchAt(note.position);
+        if (!showsNote(note) || std::ranges::find(shown, pitch) != shown.end()) {
+            continue;
+        }
+        const DotShape shape = note.kind == DotKind::Upper ? DotShape::DashedDiamond : DotShape::Dashed;
+        marks.push_back(KeyMark{pitch, tokenFor(note, next), shape});
+        shown.push_back(pitch);
+    }
 }
 
 void InstrumentPanel::refresh()

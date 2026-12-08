@@ -39,6 +39,7 @@ public:
 
     /// Marks to show (those outside C2..B6 are skipped).
     void setMarks(std::vector<KeyMark> marks);
+    [[nodiscard]] const std::vector<KeyMark> &marks() const;
     [[nodiscard]] QSize sizeHint() const override;
 
 signals:

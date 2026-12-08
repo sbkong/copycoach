@@ -69,6 +69,11 @@ void KeyboardStrip::setMarks(std::vector<KeyMark> marks)
     update();
 }
 
+const std::vector<KeyMark> &KeyboardStrip::marks() const
+{
+    return m_marks;
+}
+
 QSize KeyboardStrip::sizeHint() const
 {
     return {octaves * whiteKeysPerOctave * whiteKeyHintPx, stripHeight};
@@ -199,11 +204,20 @@ void KeyboardStrip::paintMarks(QPainter &painter) const
         const bool black = isBlackPitch(mark.pitch);
         const QRectF key = keyRect(mark.pitch);
         const QPointF center(key.center().x(), key.bottom() - markLift);
-        painter.setPen(
-            QPen(m_theme->color(black ? Token::KeyboardBlackKeyHighlightColor : Token::KeyboardWhiteKeyHighlightColor),
-                 markOutlinePx));
-        painter.setBrush(m_theme->onBoard(mark.color, black));
-        if (mark.shape == DotShape::Diamond) {
+        const QColor fill = m_theme->onBoard(mark.color, black);
+        const bool preview = mark.shape == DotShape::Dashed || mark.shape == DotShape::DashedDiamond;
+        if (preview) { // a scale note not sounding now, or the next chord: a hollow dashed mark (as on the fretboard)
+            QPen pen(fill, markOutlinePx);
+            pen.setStyle(Qt::DashLine);
+            painter.setPen(pen);
+            painter.setBrush(Qt::NoBrush);
+        } else {
+            painter.setPen(QPen(
+                m_theme->color(black ? Token::KeyboardBlackKeyHighlightColor : Token::KeyboardWhiteKeyHighlightColor),
+                markOutlinePx));
+            painter.setBrush(fill);
+        }
+        if (mark.shape == DotShape::Diamond || mark.shape == DotShape::DashedDiamond) {
             painter.save();
             painter.translate(center);
             painter.rotate(45.0);
