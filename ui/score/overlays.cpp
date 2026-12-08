@@ -286,7 +286,22 @@ private:
         const auto length = static_cast<double>(model::measureTicks(ctx.score->timeSigAt(*measure)));
         const auto offset = static_cast<double>(playhead - ctx.score->measureStartTick(*measure));
         const double fraction = length > 0.0 ? std::clamp(offset / length, 0.0, 1.0) : 0.0;
-        return Line{from + ((to - from) * fraction), *system};
+        return Line{from + ((to - from) * fraction), rowExtent(ctx, *system)};
+    }
+
+    /// The vertical extent of the whole line, so the playhead keeps the same height past every barline: the union
+    /// of the boxes of the measures on the same row (a single measure's box is only as tall as its own notes).
+    static QRectF rowExtent(const OverlayContext &ctx, const QRectF &system)
+    {
+        QRectF extent = system;
+        for (const model::Measure &measure : ctx.score->measures) {
+            const auto box = ctx.rectFor("m-" + measure.id);
+            if (box && box->top() < system.bottom() && box->bottom() > system.top()) { // same row
+                extent.setTop(std::min(extent.top(), box->top()));
+                extent.setBottom(std::max(extent.bottom(), box->bottom()));
+            }
+        }
+        return extent;
     }
 };
 
