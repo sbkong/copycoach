@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/routinesession.h"
 
+#include "core/model/duration.h"
 #include "core/model/scorebuilder.h"
 
 #include <QDate>
@@ -394,6 +395,47 @@ void RoutineSession::setPlayingSlot(int slot)
 void RoutineSession::setPlayingMeasure(int measure)
 {
     setPlayingSlot(slotOfMeasure(measure));
+}
+
+/// The scale slot's played positions in run order: up the form, then back down (the top note once), as the
+/// sequencer plays them (sequencer.cpp scaleRunMeasures).
+routine::Voicing RoutineSession::scaleRunPositions() const
+{
+    if (m_slots.size() != 1 || !m_slots.front().isScaleRun) {
+        return {};
+    }
+    routine::Voicing form = playedVoicing(m_slots.front());
+    if (form.size() < 2) {
+        return form;
+    }
+    routine::Voicing run = form;
+    for (auto it = form.rbegin() + 1; it != form.rend(); ++it) { // iterate the form, not the growing run
+        run.push_back(*it);
+    }
+    return run;
+}
+
+void RoutineSession::setPlayingTick(std::optional<model::Tick> tick)
+{
+    std::optional<theory::StringFret> position;
+    if (tick) {
+        const routine::Voicing run = scaleRunPositions();
+        const model::Tick beatTicks = model::durationTicks(model::beatDur(m_state.timeSig));
+        if (!run.empty() && beatTicks > 0) {
+            const auto last = static_cast<std::int64_t>(run.size()) - 1;
+            const auto index = std::clamp(*tick / beatTicks, std::int64_t{0}, last);
+            position = run[static_cast<std::size_t>(index)];
+        }
+    }
+    if (position != m_playingScalePos) {
+        m_playingScalePos = position;
+        emit playingSlotChanged(m_playing); // the fretboard refresh picks up the newly lit note
+    }
+}
+
+std::optional<theory::StringFret> RoutineSession::playingScalePosition() const
+{
+    return m_playingScalePos;
 }
 
 } // namespace cc::ui

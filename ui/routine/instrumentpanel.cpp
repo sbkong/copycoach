@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace cc::ui
@@ -130,6 +131,36 @@ void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, st
     }
 }
 
+/// The slot's own dots. In the scale, while it plays, the note sounding now is a solid circle and the rest are
+/// dashed, like the triad's next-fingering dots (user 2026-12-07); stopped (no playing position) every note is solid.
+std::vector<FretDot> InstrumentPanel::slotDots(const Slot &slot) const
+{
+    const std::optional<theory::StringFret> playing =
+        slot.isScaleRun ? m_session->playingScalePosition() : std::nullopt;
+    std::vector<FretDot> dots;
+    for (const SlotNote &note : slot.notes) {
+        if (!showsNote(note)) {
+            continue;
+        }
+        const bool dimmed = playing && note.position != *playing;
+        DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
+        if (dimmed) {
+            shape = DotShape::Dashed;
+        }
+        dots.push_back(FretDot{note.position,
+                               labelFor(note),
+                               boardFill(note, slot),
+                               shape,
+                               note.altered && !dimmed,
+                               false,
+                               false,
+                               {},
+                               false,
+                               {}});
+    }
+    return dots;
+}
+
 FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
 {
     FretboardScene scene;
@@ -138,23 +169,7 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
         return scene;
     }
     const Slot &slot = slotList[static_cast<std::size_t>(shownSlot)];
-    std::vector<FretDot> current;
-    for (const SlotNote &note : slot.notes) {
-        if (!showsNote(note)) {
-            continue;
-        }
-        const DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
-        current.push_back(FretDot{note.position,
-                                  labelFor(note),
-                                  boardFill(note, slot),
-                                  shape,
-                                  note.altered,
-                                  false,
-                                  false,
-                                  {},
-                                  false,
-                                  {}});
-    }
+    std::vector<FretDot> current = slotDots(slot);
     if (slotList.size() > 1 && !slot.isScaleRun) { // the chord names are on the score strip (and its balloon)
         const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
         addPreviewDots(scene, next, current);

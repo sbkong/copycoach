@@ -39,6 +39,7 @@ private:
     void refresh();
     void applySettings();
     [[nodiscard]] FretboardScene sceneFor(int shownSlot) const;
+    [[nodiscard]] std::vector<FretDot> slotDots(const Slot &slot) const;
     void addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const;
     void addWholeProgression(FretboardScene &scene, int shownSlot) const;
     void addFaintDots(FretboardScene &scene, const Slot &slot, const QColor &color) const;

@@ -3,6 +3,7 @@
 // Shell smoke test on the offscreen platform: the window builds from the registry, docks carry their panel ids,
 // workspaces switch, panel maximize / restore works, actions drive the session.
 #include "core/media/audiofile.h"
+#include "core/model/duration.h"
 #include "core/predict/chordminimodel.h"
 #include "core/project/predictioncache.h"
 #include "core/separation/roformer.h"
@@ -288,6 +289,51 @@ TEST_CASE("shell: a dock folds to a thin rail whose button unfolds it, and the v
     f.actions.action(action::Id::ViewDockInspector)->trigger();
     QTest::qWait(20);
     REQUIRE(inspector->isHidden());
+}
+
+TEST_CASE("instrument panel: the scale lights the note playing now and dashes the rest")
+{
+    // User 2026-12-07: in the scale, the notes other than the one being played show like the triad's next dots.
+    Fixture f;
+    f.session.setModule("01");
+    f.session.setPlaybackStyle(routine::PlaybackStyle::Arp);
+    InstrumentPanel panel(f.theme, f.settings, f.session);
+    const std::vector<Slot> &runList = f.session.slotList();
+    REQUIRE(runList.size() == 1);
+    REQUIRE(runList.front().isScaleRun);
+    const int total = static_cast<int>(panel.fretboard()->scene().dots.size());
+    REQUIRE(total > 2);
+    // stopped: every dot solid (a circle), nothing dashed
+    REQUIRE(std::ranges::none_of(panel.fretboard()->scene().dots, [](const FretDot &dot) {
+        return dot.shape == DotShape::Dashed;
+    }));
+    // playing: the note at the current beat is solid, the rest dashed
+    f.session.setPlayingTick(0); // the first beat: the lowest form note
+    const auto playing = f.session.playingScalePosition();
+    REQUIRE(playing.has_value());
+    int solid = 0;
+    int dashed = 0;
+    for (const FretDot &dot : panel.fretboard()->scene().dots) {
+        if (dot.position == *playing) {
+            REQUIRE(dot.shape == DotShape::Circle);
+            ++solid;
+        } else {
+            REQUIRE(dot.shape == DotShape::Dashed);
+            ++dashed;
+        }
+    }
+    REQUIRE(solid == 1);
+    REQUIRE(dashed == total - 1);
+    // a later beat lights a different note
+    const model::Tick beat = model::durationTicks(model::beatDur(f.session.state().timeSig));
+    f.session.setPlayingTick(beat);
+    REQUIRE(f.session.playingScalePosition() != playing);
+    // stopped again: all solid
+    f.session.setPlayingTick(std::nullopt);
+    REQUIRE_FALSE(f.session.playingScalePosition().has_value());
+    REQUIRE(std::ranges::none_of(panel.fretboard()->scene().dots, [](const FretDot &dot) {
+        return dot.shape == DotShape::Dashed;
+    }));
 }
 
 TEST_CASE("instrument panel: a position the next slot keeps rings the current dot instead of hiding a dashed one")

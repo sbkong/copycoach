@@ -682,6 +682,9 @@ void Shell::followPosition(std::int64_t ticks)
     // the routine line also stands where play stopped, since play resumes there (user 2026-12-06: it jumped
     // back to the slot's start on pause); the copy view keeps its cursor while stopped
     m_routineScore->setPlayheadTick(routine && length > 0 ? std::optional<std::int64_t>(ticks) : std::nullopt);
+    // the scale lights the note sounding now; only while playing, so a stopped board shows every note (2026-12-07)
+    m_session->setPlayingTick(routine && length > 0 && m_audio->isPlaying() ? std::optional<std::int64_t>(ticks)
+                                                                            : std::nullopt);
     const bool copy = m_active == workspace::Id::Copy && m_scoreView->hasScore() && m_audio->isPlaying();
     m_scoreView->setPlayheadTick(copy && length > 0 ? std::optional<std::int64_t>(ticks) : std::nullopt);
 }

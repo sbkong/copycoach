@@ -11,6 +11,7 @@
 #include <QObject>
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 // The routine workspace's one model (components.md section 1): the definition, the user's state, the derived
@@ -73,6 +74,11 @@ public:
     void setSelectedSlot(int slot);
     void setPlayingSlot(int slot); // -1 when stopped
     void setPlayingMeasure(int measure); // from the engine's SlotChanged, which counts measures
+    /// The playback position (from the engine), so the scale run can light the note being played and dash the
+    /// rest (user 2026-12-07); nullopt when stopped. Emits playingSlotChanged only when the lit note changes.
+    void setPlayingTick(std::optional<model::Tick> tick);
+    /// The scale-run position sounding now, or nullopt (stopped, or not a scale). The fretboard lights it solid.
+    [[nodiscard]] std::optional<theory::StringFret> playingScalePosition() const;
 
 signals:
     void slotsChanged(); // module, mode, option or key changed: everything derived is new
@@ -88,6 +94,7 @@ private:
     void setScaleMode(const std::string &value); // module 01's "mode", remembered and live
     void applyKeyScaleMode(); // the current key's paired scale mode, when there is one
     [[nodiscard]] routine::Voicing playedVoicing(const Slot &slot) const;
+    [[nodiscard]] routine::Voicing scaleRunPositions() const; // the one scale slot's form up then down, else empty
     [[nodiscard]] std::vector<std::size_t> measureCounts() const;
 
     routine::RoutineDefinition m_definition;
@@ -96,6 +103,7 @@ private:
     std::vector<Slot> m_slots;
     int m_selected = 0;
     int m_playing = -1;
+    std::optional<theory::StringFret> m_playingScalePos; // the scale run note sounding now
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;
     RootDisplay m_rootDisplay = RootDisplay::Show;
 };
