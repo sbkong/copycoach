@@ -71,7 +71,7 @@ public:
     void togglePlay(bool countIn);
     void seekToSlot(int slot);
     void setTempo(double bpm);
-    void setLoopEnabled(bool enabled);
+    void setLoopCount(int count); // 0 = loop forever, N = play the routine N times then stop
     void setMetronomeEnabled(bool enabled);
     void setInstrument(int channel);
     void setTimeSignature(int count, int unit);
@@ -160,6 +160,8 @@ private:
     void postCopyTempo(std::int64_t tick);
     void applyCopyLoop();
     [[nodiscard]] std::int64_t frameForTick(std::int64_t tick) const;
+    [[nodiscard]] std::int64_t
+    previousNoteOnset(std::int64_t tick) const; // snap a resume back to the last note's start
     [[nodiscard]] std::int64_t copyFrame(const audio::EngineSnapshot &snapshot) const;
 
     AppPaths m_paths;
@@ -185,7 +187,7 @@ private:
     std::size_t m_previewAt = 0;
     std::vector<int> m_previewSounding;
     int m_channel = audio::guitarChannel;
-    bool m_loop = true;
+    int m_loopCount = 0; // 0 = loop forever (default), N = stop after N passes
     bool m_metronome = false;
     double m_tempoBpm = theory::tempoMinBpm;
     std::int64_t m_measureTicks = 4 * theory::ticksPerQuarter; // 4/4 until setTimeSignature

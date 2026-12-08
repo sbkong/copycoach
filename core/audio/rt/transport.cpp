@@ -23,6 +23,7 @@ void Transport::play(std::int64_t countInTicks)
     if (m_state != EngineState::Stopped) {
         return;
     }
+    m_loopsDone = 0; // a fresh run counts its passes from zero
     const std::int64_t tick = m_clock.tickAt(m_position);
     if (countInTicks > 0) {
         m_resumeTick = tick;
@@ -46,14 +47,15 @@ void Transport::seek(std::int64_t tick)
     if (m_state == EngineState::CountIn) {
         m_state = EngineState::Playing;
     }
+    m_loopsDone = 0; // jumping restarts the pass count
     m_clock.rebase(m_position, tick);
 }
 
-void Transport::setLoop(std::int64_t startTick, std::int64_t endTick, bool wrap)
+void Transport::setLoop(std::int64_t startTick, std::int64_t endTick, int loopCount)
 {
     m_loopStart = startTick;
     m_loopEnd = endTick;
-    m_wrap = wrap;
+    m_loopCount = loopCount;
 }
 
 void Transport::setTempo(double bpm)
@@ -147,10 +149,14 @@ Boundary Transport::crossBoundary()
         return Boundary::CountInDone;
     }
     m_clock.rebase(m_position, m_loopStart); // either way, back to the start
-    if (m_wrap) {
-        return Boundary::LoopWrapped;
+    if (m_loopCount == 0) {
+        return Boundary::LoopWrapped; // forever
     }
-    m_state = EngineState::Stopped; // one-shot: stop, rewound to the start (user 2026-12-08)
+    ++m_loopsDone;
+    if (m_loopsDone < m_loopCount) {
+        return Boundary::LoopWrapped; // more passes to play
+    }
+    m_state = EngineState::Stopped; // played the requested count: stop, rewound to the start (user 2026-12-08)
     return Boundary::Ended;
 }
 

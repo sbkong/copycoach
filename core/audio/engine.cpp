@@ -227,7 +227,7 @@ void Engine::applyTransport(const Command &command)
         }
         break;
     case CommandType::SetLoop:
-        m_transport.setLoop(command.a, command.b, command.value != 0.0); // value != 0: wrap; 0: stop at the end
+        m_transport.setLoop(command.a, command.b, static_cast<int>(command.value)); // value = loop count (0 = forever)
         break;
     case CommandType::SetSpeed:
         if (command.value > 0.0) {

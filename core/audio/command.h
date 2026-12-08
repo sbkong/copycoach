@@ -14,7 +14,7 @@ enum class CommandType : std::uint8_t {
     Stop, // all notes off, position kept
     Seek, // a = tick
     SetTempo, // value = BPM, from the next block (no ramp)
-    SetLoop, // a = start tick, b = end tick; b <= a disables the loop
+    SetLoop, // a = start tick, b = end tick (b <= a: no end); value = loop count, 0 = forever
     SetGain, // a = Source, value = linear gain (ramped over one block)
     SetMute, // a = Source, b = 1 mute / 0 unmute (ramped)
     NoteOn, // a = synth channel, b = MIDI note, value = velocity 0..1 (fretboard / keyboard click)

@@ -337,15 +337,41 @@ void AudioService::applyLoop()
         applyCopyLoop(); // the worker wraps on the source timeline (audio-engine.md section 15.3)
         return;
     }
-    // Always bound the routine at its length; the loop toggle only decides whether the end wraps (loop) or stops
-    // and rewinds to the start (one-shot) — before, loop off ran on past the end forever (user 2026-12-08).
-    static_cast<void>(post(command(CommandType::SetLoop, 0, lengthTicks(), m_loop ? 1.0 : 0.0)));
+    // Always bound the routine at its length; the loop count decides how many passes play before it stops and
+    // rewinds (0 = forever) — before, loop off ran on past the end forever (user 2026-12-08).
+    static_cast<void>(post(command(CommandType::SetLoop, 0, lengthTicks(), static_cast<double>(m_loopCount))));
 }
 
 void AudioService::play(bool countIn)
 {
+    // Resume from the start of the note that was sounding (user 2026-12-08): pausing between notes and playing again
+    // should pick the previous note up whole, not start mid-gap. A click-seek already lands on a note, so this is a
+    // no-op there; copy mode keeps its exact position.
+    if (!m_copyMode && m_sequence) {
+        const std::int64_t snapped = previousNoteOnset(m_lastTicks);
+        if (snapped != m_lastTicks) {
+            seekToTick(snapped);
+        }
+    }
     const int bars = countIn ? m_settings->intValue(setting::Key::PracticeCountInBars) : 0;
     static_cast<void>(post(command(CommandType::Play, bars * m_measureTicks)));
+}
+
+/// The onset of the last note that starts at or before `tick` (notes are sorted by onTick); `tick` itself when
+/// nothing starts that early, so a position before the first note does not jump.
+std::int64_t AudioService::previousNoteOnset(std::int64_t tick) const
+{
+    if (!m_sequence) {
+        return tick;
+    }
+    std::int64_t onset = tick;
+    for (const audio::SequencedNote &note : m_sequence->notes) {
+        if (note.onTick > tick) {
+            break;
+        }
+        onset = note.onTick;
+    }
+    return onset;
 }
 
 std::int64_t AudioService::positionTicks() const
@@ -381,9 +407,9 @@ void AudioService::setTempo(double bpm)
     static_cast<void>(post(command(CommandType::SetTempo, 0, 0, bpm)));
 }
 
-void AudioService::setLoopEnabled(bool enabled)
+void AudioService::setLoopCount(int count)
 {
-    m_loop = enabled;
+    m_loopCount = std::max(0, count);
     applyLoop();
 }
 

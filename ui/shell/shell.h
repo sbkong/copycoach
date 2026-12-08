@@ -132,6 +132,9 @@ private:
     void buildToolbar();
     [[nodiscard]] QWidget *buildPlaybackRow(); // the chalk tray: transport · timer · tempo under the score
     void buildTempo(QBoxLayout *into, QWidget *parent);
+    void buildLoopButton(QBoxLayout *into, QWidget *parent); // 루프 N× / ∞ — the routine loop count
+    void wireLoopCount(); // the loop count follows its setting into the engine, both ways
+    void showLoopCount(int count); // set the loop button's label from a count
     [[nodiscard]] QWidget *buildScoreBlock(QWidget *parent); // rule + strip, view.score-strip (2026-12-02)
     [[nodiscard]] QWidget *buildRoutineCentral(); // module head · instrument · score · playback, ruled
     void buildStatusBar();
@@ -359,6 +362,7 @@ private:
     CommandPalette *m_palette = nullptr;
     RoutineScoreStrip *m_routineScore = nullptr;
     QSpinBox *m_tempo = nullptr;
+    QToolButton *m_loopButton = nullptr; // routine loop count (∞ / N×)
     QToolButton *m_deviceChip = nullptr;
     JobsChip *m_jobsChip = nullptr;
     ScoreView *m_scoreView = nullptr;

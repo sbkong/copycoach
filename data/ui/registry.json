@@ -2265,9 +2265,9 @@
         "default": []
       },
       {
-        "id": "transport.loop",
-        "type": "bool",
-        "default": true
+        "id": "transport.loop-count",
+        "type": "int",
+        "default": 0
       },
       {
         "id": "transport.count-in",

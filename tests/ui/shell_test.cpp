@@ -326,21 +326,39 @@ TEST_CASE("shell: the Arp or Chord choice comes back as last set")
     REQUIRE(f.settings.stringValue(Key::ViewPlaybackStyle) == QStringLiteral("chord")); // written straight back
 }
 
-TEST_CASE("shell: the loop countin metronome toggles come back as last set")
+TEST_CASE("shell: the countin and metronome toggles come back as last set")
 {
-    // User 2026-12-08: these three transport toggles must persist across a restart, like the view toggles.
+    // User 2026-12-08: these transport toggles must persist across a restart, like the view toggles.
     using setting::Key;
     Fixture f;
-    f.settings.setValue(Key::TransportLoop, nlohmann::json(false)); // non-default (default true)
     f.settings.setValue(Key::TransportCountIn, nlohmann::json(false)); // non-default (default true)
     f.settings.setValue(Key::TransportMetronome, nlohmann::json(true)); // non-default (default false)
     AudioService audio(f.paths, f.settings);
     Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
-    REQUIRE_FALSE(f.actions.action(action::Id::TransportLoop)->isChecked());
     REQUIRE_FALSE(f.actions.action(action::Id::TransportCountIn)->isChecked());
     REQUIRE(f.actions.action(action::Id::TransportMetronome)->isChecked());
     f.actions.action(action::Id::TransportMetronome)->toggle(); // a later change writes straight back to settings
     REQUIRE_FALSE(f.settings.boolValue(Key::TransportMetronome));
+}
+
+TEST_CASE("shell: the loop count button shows the stored count and writes a new one")
+{
+    // User 2026-12-08: the routine loop is a count (0 = ∞); the tray button carries it and persists a change.
+    using setting::Key;
+    Fixture f;
+    f.settings.setValue(Key::TransportLoopCount, nlohmann::json(3)); // non-default (default 0 = ∞)
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    QToolButton *loop = nullptr;
+    for (QToolButton *button : shell.findChildren<QToolButton *>()) {
+        if (button->accessibleName() == QStringLiteral("루프 횟수")) {
+            loop = button;
+        }
+    }
+    REQUIRE(loop != nullptr);
+    REQUIRE(loop->text().contains(QStringLiteral("3"))); // "루프 3×"
+    loop->menu()->actions().first()->trigger(); // the ∞ item (count 0)
+    REQUIRE(f.settings.intValue(Key::TransportLoopCount) == 0);
 }
 
 TEST_CASE("shell: switching module while playing stops at the new score's start")

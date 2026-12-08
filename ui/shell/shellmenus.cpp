@@ -34,6 +34,7 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QMenuBar>
 #include <QSpinBox>
 #include <QStatusBar>
@@ -139,10 +140,10 @@ constexpr std::array checkableActions{Id::TransportLoop,
                                       Id::WorkspaceRoutine,
                                       Id::WorkspaceCopy};
 
+// The routine tray: the loop count button is inserted after Stop (buildPlaybackRow), where the loop toggle was.
 constexpr std::array toolbarTransport{Id::TransportPlayFromStart,
                                       Id::TransportPlayPause,
                                       Id::TransportStop,
-                                      Id::TransportLoop,
                                       Id::TransportCountIn,
                                       Id::TransportMetronome,
                                       Id::TransportRecord};
@@ -368,11 +369,56 @@ QWidget *Shell::buildPlaybackRow()
             button->setFixedSize(target + (2 * control), target);
         }
         layout->addWidget(button);
+        if (id == Id::TransportStop) {
+            buildLoopButton(layout, row); // the loop count sits where the old loop toggle did
+        }
     }
     layout->addSpacing(edge);
     buildTempo(layout, row);
     layout->addStretch();
     return row;
+}
+
+/// 루프 N× / ∞ — a word-and-number button whose menu holds the counts (0 shows ∞, "loop forever").
+void Shell::buildLoopButton(QBoxLayout *into, QWidget *parent)
+{
+    m_loopButton = new QToolButton(parent);
+    m_loopButton->setAutoRaise(true);
+    m_loopButton->setPopupMode(QToolButton::InstantPopup);
+    m_loopButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    m_loopButton->setAccessibleName(tr("루프 횟수"));
+    auto *menu = new QMenu(m_loopButton);
+    menu->addAction(tr("루프 ∞"))->setData(0);
+    for (const int choice : {1, 2, 3, 4, 8}) {
+        menu->addAction(tr("루프 %1×").arg(choice))->setData(choice);
+    }
+    connect(menu, &QMenu::triggered, this, [this](const QAction *item) {
+        m_settings->setValue(setting::Key::TransportLoopCount, nlohmann::json(item->data().toInt()));
+    });
+    m_loopButton->setMenu(menu);
+    into->addWidget(m_loopButton);
+}
+
+void Shell::showLoopCount(int count)
+{
+    m_loopButton->setText(count == 0 ? tr("루프 ∞") : tr("루프 %1×").arg(count));
+}
+
+/// The loop count is one value in settings; the button writes it, and both startup and later changes push it to
+/// the engine and relabel the button.
+void Shell::wireLoopCount()
+{
+    const auto apply = [this] {
+        const int count = m_settings->intValue(setting::Key::TransportLoopCount);
+        showLoopCount(count);
+        m_audio->setLoopCount(count);
+    };
+    connect(m_settings, &Settings::valueChanged, this, [apply](setting::Key key) {
+        if (key == setting::Key::TransportLoopCount) {
+            apply();
+        }
+    });
+    apply();
 }
 
 void Shell::buildTempo(QBoxLayout *into, QWidget *parent)
@@ -483,27 +529,25 @@ void Shell::wireActions()
     wireCopyActions();
 }
 
-/// Loop, count-in and metronome persist as last set, like the view toggles (user 2026-12-08). Read each from
-/// settings at startup before connecting the write-back so no spurious toggle fires, push loop and metronome to the
-/// engine (setChecked alone skips the signal when the stored value equals the action's default unchecked state).
+/// Count-in and metronome persist as last set, like the view toggles (user 2026-12-08). Read each from settings at
+/// startup before connecting the write-back so no spurious toggle fires, and push metronome to the engine (setChecked
+/// alone skips the signal when the stored value equals the action's default unchecked state). The loop is a count, not
+/// a toggle, wired separately in wireLoopCount.
 void Shell::wireTransportToggles()
 {
     using setting::Key;
-    m_actions->action(Id::TransportLoop)->setChecked(m_settings->boolValue(Key::TransportLoop));
     m_actions->action(Id::TransportCountIn)->setChecked(m_settings->boolValue(Key::TransportCountIn));
     m_actions->action(Id::TransportMetronome)->setChecked(m_settings->boolValue(Key::TransportMetronome));
-    connect(m_actions->action(Id::TransportLoop), &QAction::toggled, m_audio, &AudioService::setLoopEnabled);
     connect(m_actions->action(Id::TransportMetronome), &QAction::toggled, m_audio, &AudioService::setMetronomeEnabled);
     const auto persist = [this](Id id, Key key) {
         connect(m_actions->action(id), &QAction::toggled, this, [this, key](bool on) {
             m_settings->setValue(key, nlohmann::json(on));
         });
     };
-    persist(Id::TransportLoop, Key::TransportLoop);
     persist(Id::TransportCountIn, Key::TransportCountIn);
     persist(Id::TransportMetronome, Key::TransportMetronome);
-    m_audio->setLoopEnabled(m_actions->action(Id::TransportLoop)->isChecked());
     m_audio->setMetronomeEnabled(m_actions->action(Id::TransportMetronome)->isChecked());
+    wireLoopCount();
 }
 
 void Shell::wireCopyActions()

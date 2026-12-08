@@ -35,9 +35,9 @@ public:
     void play(std::int64_t countInTicks);
     void stop();
     void seek(std::int64_t tick);
-    /// The play range [start, end). `wrap` true loops at the end; false stops there and rewinds to the start
-    /// (one-shot). end <= start means no end boundary at all.
-    void setLoop(std::int64_t startTick, std::int64_t endTick, bool wrap);
+    /// The play range [start, end). `loopCount` 0 loops forever; N plays the range N times then stops and rewinds
+    /// to the start. end <= start means no end boundary at all. Starting (play) or seeking resets the count.
+    void setLoop(std::int64_t startTick, std::int64_t endTick, int loopCount);
     void setTempo(double bpm);
 
     /// nullptr = routine mode (constant tempo segments set by setTempo). The map is owned by the GUI side,
@@ -79,7 +79,8 @@ private:
     std::int64_t m_resumeTick = 0; // where count-in ends
     std::int64_t m_loopStart = 0;
     std::int64_t m_loopEnd = 0; // <= start: no end boundary
-    bool m_wrap = true; // at the end boundary: true loops, false stops and rewinds (one-shot)
+    int m_loopCount = 0; // passes to play: 0 = forever, N = stop after N
+    int m_loopsDone = 0; // passes completed since the last play/seek
 };
 
 } // namespace cc::rt
