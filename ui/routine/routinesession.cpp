@@ -16,6 +16,31 @@ namespace cc::ui
 namespace
 {
 constexpr const char *scaleModeId = "diagonal"; // module 01's one mode: its "mode" option is the scale mode
+
+void tieIntoNext(std::vector<model::Beat> &beats) // the drone holds across the barline: one unbroken note
+{
+    if (!beats.empty()) {
+        for (model::Note &note : beats.back().notes) {
+            note.tieToNext = true;
+        }
+    }
+}
+
+/// Move the drone score's beats into the main score as `droneTrack`, tying each measure's last beat into the next
+/// so the whole-note drone reads and sounds as one unbroken note (user 2026-12-09).
+void mergeDroneStaff(model::Score &score, model::Score &droneScore, std::size_t droneTrack)
+{
+    for (std::size_t m = 0; m < score.measures.size() && m < droneScore.measures.size(); ++m) {
+        std::vector<model::Beat> &beats = droneScore.measures[m].beats;
+        if (m + 1 < score.measures.size()) {
+            tieIntoNext(beats);
+        }
+        for (model::Beat &beat : beats) {
+            beat.track = droneTrack; // a second staff (a duet), so the drone never collides with the melody
+            score.measures[m].beats.push_back(std::move(beat));
+        }
+    }
+}
 } // namespace
 
 RoutineSession::RoutineSession(routine::RoutineDefinition definition, routine::RoutineState state, QObject *parent)
@@ -220,12 +245,7 @@ void RoutineSession::addDrone(model::Score &score, model::IdGenerator &ids) cons
     track.id = ids.next();
     track.name.clear();
     score.tracks.push_back(track);
-    for (std::size_t m = 0; m < score.measures.size() && m < droneScore.measures.size(); ++m) {
-        for (model::Beat &beat : droneScore.measures[m].beats) {
-            beat.track = droneTrack; // a second staff (a duet), so the drone never collides with the melody
-            score.measures[m].beats.push_back(std::move(beat));
-        }
-    }
+    mergeDroneStaff(score, droneScore, droneTrack);
 }
 
 /// Options the mode defines but the state lacks get the first listed value (first = default, routine.md 4).
