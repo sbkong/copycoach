@@ -172,9 +172,19 @@ std::vector<FretDot> InstrumentPanel::slotDots(const Slot &slot) const
         if (dimmed) {
             shape = diamond ? DotShape::DashedDiamond : DotShape::Dashed;
         }
-        const QColor fill = avoidOn && note.isAvoid ? QColor(Qt::black) : boardFill(note, slot); // avoid: black
-        dots.push_back(
-            FretDot{note.position, labelFor(note), fill, shape, note.altered && !dimmed, false, false, {}, false, {}});
+        const bool avoid = avoidOn && note.isAvoid;
+        const QColor fill = avoid ? QColor(Qt::black) : boardFill(note, slot); // avoid: black, with a light ring
+        dots.push_back(FretDot{note.position,
+                               labelFor(note),
+                               fill,
+                               shape,
+                               note.altered && !dimmed,
+                               false,
+                               false,
+                               {},
+                               false,
+                               {},
+                               avoid});
     }
     return dots;
 }

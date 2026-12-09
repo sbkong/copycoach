@@ -58,6 +58,7 @@ struct FretDot {
     QString nextLabel; // its label there when it differs from ours (a degree; the note name never differs)
     bool faint = false; // another slot's note in the whole-progression view: smaller, hollow, its chord colour
     QColor nextFill; // the next chord's colour for the ring and its label (user 2026-11-29: grey was invisible)
+    bool avoid = false; // a modal avoid note (black fill): a light ring so it still reads on a dark board
 };
 
 /// Whole-progression view (user 2026-11-29, mockup C): a voice-leading line between two slots on a string.

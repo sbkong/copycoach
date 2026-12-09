@@ -403,11 +403,12 @@ TEST_CASE("instrument panel: avoid notes are black and the characteristic note i
     // User 2026-12-08: a scale-practice overlay — avoid notes (black) and the mode's characteristic note (diamond).
     Fixture f;
     f.session.setModule("01");
+    f.session.setOption("mode", "5"); // Mixolydian has both: the 4 is an avoid note, the b7 the characteristic
     f.session.setPlaybackStyle(routine::PlaybackStyle::Arp);
     f.settings.setValue(setting::Key::ViewAvoidNotes, nlohmann::json(true));
     InstrumentPanel panel(f.theme, f.settings, f.session);
     const auto &dots = panel.fretboard()->scene().dots;
-    // C Ionian (the default key/mode): the 4 (F) is an avoid note, drawn black; the characteristic 4 is a diamond.
+    // Mixolydian: the 4 is an avoid note (black), the b7 is the characteristic note (a diamond).
     const bool hasBlack = std::ranges::any_of(dots, [](const FretDot &dot) {
         return dot.fill == QColor(Qt::black);
     });

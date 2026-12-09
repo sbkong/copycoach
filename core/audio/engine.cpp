@@ -242,7 +242,7 @@ void Engine::applyTransport(const Command &command)
     default:
         return;
     }
-    m_player.resync(m_transport.clock(), position);
+    m_player.resync(*m_synth, m_transport.clock(), position);
 }
 
 void Engine::applySwap(const Command &command)
@@ -251,12 +251,12 @@ void Engine::applySwap(const Command &command)
     if (command.type == CommandType::SwapTimeMap) {
         previous = m_transport.timeMap();
         m_transport.setTimeMap(static_cast<const model::TimeMap *>(command.resource));
-        m_player.resync(m_transport.clock(), m_transport.positionSamples());
+        m_player.resync(*m_synth, m_transport.clock(), m_transport.positionSamples());
     } else if (command.type == CommandType::SwapSequence) {
         previous = m_player.sequence();
         m_player.allNotesOff(*m_synth);
         m_player.setSequence(static_cast<const NoteSequence *>(command.resource));
-        m_player.resync(m_transport.clock(), m_transport.positionSamples());
+        m_player.resync(*m_synth, m_transport.clock(), m_transport.positionSamples());
     } else {
         previous = m_metronome.set();
         m_metronome.setSet(static_cast<const MetronomeSet *>(command.resource));
@@ -378,7 +378,7 @@ void Engine::alignToChunk(const rt::Chunk &chunk)
         if (jumped) {
             m_player.allNotesOff(*m_synth);
         }
-        m_player.resync(m_transport.clock(), m_transport.positionSamples());
+        m_player.resync(*m_synth, m_transport.clock(), m_transport.positionSamples());
     }
     if (jumpedBack) {
         publish(EventType::LoopWrapped, m_transport.positionSamples());
@@ -410,16 +410,16 @@ void Engine::crossBoundary()
     switch (m_transport.crossBoundary()) {
     case rt::Boundary::LoopWrapped:
         m_player.allNotesOff(*m_synth);
-        m_player.resync(m_transport.clock(), position);
+        m_player.resync(*m_synth, m_transport.clock(), position);
         publish(EventType::LoopWrapped, position);
         break;
     case rt::Boundary::Ended: // loop off: the transport rewound to the start and stopped (user 2026-12-08)
         m_player.allNotesOff(*m_synth);
-        m_player.resync(m_transport.clock(), m_transport.positionSamples());
+        m_player.resync(*m_synth, m_transport.clock(), m_transport.positionSamples());
         publish(EventType::Stopped, m_transport.positionSamples());
         break;
     case rt::Boundary::CountInDone:
-        m_player.resync(m_transport.clock(), position);
+        m_player.resync(*m_synth, m_transport.clock(), position);
         publish(EventType::CountInDone, position);
         break;
     case rt::Boundary::None:

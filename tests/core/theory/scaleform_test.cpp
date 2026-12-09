@@ -228,12 +228,13 @@ TEST_CASE("scale: avoid notes are a semitone above a chord tone, and each mode's
     }
     // Mixolydian: the 4 over the dominant 7th (a semitone above the major 3).
     CHECK(avoidDegrees(5)[4]);
-    // Characteristic degrees: Ionian 4, Dorian 6, Phrygian 2, Lydian 4, Mixolydian 7, Aeolian 6, Locrian 5.
-    CHECK(characteristicDegree(1) == 4);
-    CHECK(characteristicDegree(2) == 6);
-    CHECK(characteristicDegree(3) == 2);
-    CHECK(characteristicDegree(4) == 4);
-    CHECK(characteristicDegree(5) == 7);
-    CHECK(characteristicDegree(6) == 6);
-    CHECK(characteristicDegree(7) == 5);
+    // Characteristic = the defining degree only when it is not an avoid note. Ionian (4), Phrygian (b2) and
+    // Aeolian (b6) have none — their defining note is the avoid note; the others keep a clean colour note.
+    CHECK(characteristicDegree(1) == 0); // Ionian
+    CHECK(characteristicDegree(2) == 6); // Dorian: natural 6
+    CHECK(characteristicDegree(3) == 0); // Phrygian: its b2 is an avoid note
+    CHECK(characteristicDegree(4) == 4); // Lydian: #4
+    CHECK(characteristicDegree(5) == 7); // Mixolydian: b7 (a chord tone)
+    CHECK(characteristicDegree(6) == 0); // Aeolian: its b6 is an avoid note
+    CHECK(characteristicDegree(7) == 5); // Locrian: b5 (a chord tone)
 }

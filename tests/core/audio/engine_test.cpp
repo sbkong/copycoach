@@ -235,6 +235,25 @@ TEST_CASE("engine: slot changes follow the measures and the sequence restarts af
     REQUIRE(rig.left[100] == 3 * test::TestSynth::level);
 }
 
+TEST_CASE("engine: a seek into a held note re-sounds it, so the drone keeps ringing on resume")
+{
+    // User 2026-12-09: the tied drone is one long note from tick 0; pausing in the middle and resuming (a seek)
+    // must re-sound it, not leave it silent because the cursor is already past its onset.
+    Rig rig;
+    NoteSequence held;
+    held.notes.push_back(SequencedNote{0, 4 * measure, 60, 0, -1}); // one note across the whole run, like the drone
+    held.lengthTicks = 4 * measure;
+    rig.post(CommandType::SwapSequence, 0, 0, 0.0, &held);
+    rig.post(CommandType::SetTempo, 0, 0, 120.0);
+    rig.post(CommandType::Play, 0);
+    rig.render(pumpFrames);
+    const int afterPlay = rig.synth.noteOns;
+    REQUIRE(afterPlay >= 1);
+    rig.post(CommandType::Seek, 2 * measure); // the middle of the held note
+    rig.render(pumpFrames);
+    REQUIRE(rig.synth.noteOns > afterPlay); // re-sounded at the seek point
+}
+
 TEST_CASE("engine: tempo change moves the next measure boundary the way TimeMap segments do")
 {
     Rig rig;

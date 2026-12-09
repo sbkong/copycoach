@@ -43,7 +43,7 @@ void SequencePlayer::setChannel(int channel)
     m_channel = channel;
 }
 
-void SequencePlayer::resync(const rt::TickClock &clock, std::int64_t startSample)
+void SequencePlayer::resync(ISynth &synth, const rt::TickClock &clock, std::int64_t startSample)
 {
     if (m_sequence == nullptr) {
         return;
@@ -54,6 +54,7 @@ void SequencePlayer::resync(const rt::TickClock &clock, std::int64_t startSample
     while (m_cursor > 0 && clock.sampleAt(m_sequence->notes[m_cursor - 1].onTick) >= startSample) {
         --m_cursor; // rounding at the boundary: do not skip a note that starts in this block
     }
+    startSpanning(synth, clock, tick); // re-sound a held note (the drone) the seek or resume landed inside
 }
 
 void SequencePlayer::process(ISynth &synth, const rt::TickClock &clock, std::int64_t startSample, int frames)
@@ -65,25 +66,38 @@ void SequencePlayer::process(ISynth &synth, const rt::TickClock &clock, std::int
     }
 }
 
+void SequencePlayer::startNote(ISynth &synth, const SequencedNote &note, std::int64_t offSample)
+{
+    const bool audible = note.slot >= 64 || (m_audible & (std::uint64_t{1} << static_cast<unsigned>(note.slot))) != 0;
+    if (!audible) {
+        return;
+    }
+    const auto slot = std::ranges::find_if(m_active, [](const Active &a) {
+        return a.note < 0;
+    });
+    if (slot == m_active.end()) {
+        return; // polyphony cap reached: drop rather than allocate
+    }
+    const int channel = note.channel < 0 ? m_channel : note.channel; // the drone names its own channel
+    *slot = Active{note.note, offSample, channel};
+    synth.noteOn(channel, note.note, velocity);
+}
+
+void SequencePlayer::startSpanning(ISynth &synth, const rt::TickClock &clock, std::int64_t tick)
+{
+    for (const SequencedNote &note : m_sequence->notes) {
+        if (note.onTick < tick && note.offTick > tick) { // only a note that straddles the seek/resume point
+            startNote(synth, note, clock.sampleAt(note.offTick));
+        }
+    }
+}
+
 void SequencePlayer::startDue(ISynth &synth, const rt::TickClock &clock, std::int64_t endSample)
 {
     const std::vector<SequencedNote> &notes = m_sequence->notes;
     while (m_cursor < notes.size() && clock.sampleAt(notes[m_cursor].onTick) < endSample) {
         const SequencedNote &note = notes[m_cursor++];
-        const bool audible =
-            note.slot >= 64 || (m_audible & (std::uint64_t{1} << static_cast<unsigned>(note.slot))) != 0;
-        if (!audible) {
-            continue;
-        }
-        const auto slot = std::ranges::find_if(m_active, [](const Active &a) {
-            return a.note < 0;
-        });
-        if (slot == m_active.end()) {
-            continue; // polyphony cap reached: drop rather than allocate
-        }
-        const int channel = note.channel < 0 ? m_channel : note.channel; // the drone names its own channel
-        *slot = Active{note.note, clock.sampleAt(note.offTick), channel};
-        synth.noteOn(channel, note.note, velocity);
+        startNote(synth, note, clock.sampleAt(note.offTick));
     }
 }
 

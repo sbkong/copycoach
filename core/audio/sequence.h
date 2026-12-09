@@ -49,7 +49,9 @@ public:
     /// Starts and stops the notes whose on/off samples fall in [startSample, startSample + frames).
     void process(ISynth &synth, const rt::TickClock &clock, std::int64_t startSample, int frames);
     /// Re-aims the cursor after a seek, loop wrap or tempo change (next block starts at `startSample`).
-    void resync(const rt::TickClock &clock, std::int64_t startSample);
+    /// Re-aim the cursor after a seek, and re-sound any note still ringing at `startSample` (a held note like the
+    /// drone), so a pause/resume in the middle of it does not leave it silent.
+    void resync(ISynth &synth, const rt::TickClock &clock, std::int64_t startSample);
     void allNotesOff(ISynth &synth);
 
     /// Slot index at `tick`, or -1 when there is no sequence / before the first slot.
@@ -64,6 +66,8 @@ private:
 
     void startDue(ISynth &synth, const rt::TickClock &clock, std::int64_t endSample);
     void stopDue(ISynth &synth, std::int64_t endSample);
+    void startSpanning(ISynth &synth, const rt::TickClock &clock, std::int64_t tick); // notes straddling a seek point
+    void startNote(ISynth &synth, const SequencedNote &note, std::int64_t offSample); // one note-on into a free slot
 
     const NoteSequence *m_sequence = nullptr;
     std::size_t m_cursor = 0;

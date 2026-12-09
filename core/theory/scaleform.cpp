@@ -210,8 +210,16 @@ std::array<bool, modeCount + 1> avoidDegrees(int mode)
 
 int characteristicDegree(int mode)
 {
-    constexpr std::array<int, modeCount + 1> table{0, 4, 6, 2, 4, 7, 6, 5}; // [0] unused, then Ionian..Locrian
-    return (mode >= 1 && mode <= modeCount) ? table[static_cast<std::size_t>(mode)] : 0;
+    // The mode's altered/defining degree, but only when it is not itself an avoid note (user 2026-12-09): a note you
+    // must handle carefully is not one to lean on for colour. So the dark modes whose defining note is the avoid note
+    // — Ionian (4), Phrygian (b2), Aeolian (b6) — have none; Dorian (6), Lydian (#4), Mixolydian (b7), Locrian (b5)
+    // keep theirs (each a chord tone or a clean colour note).
+    constexpr std::array<int, modeCount + 1> defining{0, 4, 6, 2, 4, 7, 6, 5}; // [0] unused, Ionian..Locrian
+    const int degree = (mode >= 1 && mode <= modeCount) ? defining[static_cast<std::size_t>(mode)] : 0;
+    if (degree == 0) {
+        return 0;
+    }
+    return avoidDegrees(mode)[static_cast<std::size_t>(degree)] ? 0 : degree;
 }
 
 } // namespace cc::theory

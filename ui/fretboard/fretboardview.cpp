@@ -484,9 +484,16 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
         painter.setBrush(woodColor(WoodPart::Shade));
         painter.setPen(QPen(previewInk, previewPen, Qt::DashLine));
     } else { // the wood's shade outlines a dot so it lifts off the strings
-        const QColor outline = dot.emphasized ? m_theme->color(Token::AccentColorDefault) : woodColor(WoodPart::Shade);
+        QColor outline = woodColor(WoodPart::Shade);
+        double penWidth = 2.0;
+        if (dot.emphasized) {
+            outline = m_theme->color(Token::AccentColorDefault);
+            penWidth = 3.0;
+        } else if (dot.avoid) {
+            outline = m_theme->color(Token::LabelInkLightColor); // a light ring so a black avoid dot reads on dark wood
+        }
         painter.setBrush(dot.fill);
-        painter.setPen(QPen(outline, dot.emphasized ? 3.0 : 2.0));
+        painter.setPen(QPen(outline, penWidth));
     }
     if (diamond) {
         drawDiamond(painter, box);
