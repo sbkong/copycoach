@@ -7,6 +7,8 @@
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
 
+#include <nlohmann/json.hpp>
+
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -102,8 +104,29 @@ QColor InstrumentPanel::boardColor(theme::Token token) const
     return m_theme->onBoard(token, FretboardView::isDarkWood(m_fretboard->wood()));
 }
 
+/// A user colour for a scale degree (view.degree-colors), if one is set; empty falls back to the degree token.
+std::optional<QColor> InstrumentPanel::degreeColorOverride(int scaleDegree) const
+{
+    if (scaleDegree < 1) {
+        return std::nullopt;
+    }
+    const nlohmann::json colors = m_settings->value(setting::Key::ViewDegreeColors);
+    if (!colors.is_array() || std::cmp_greater(scaleDegree, colors.size())) {
+        return std::nullopt;
+    }
+    const nlohmann::json &entry = colors[static_cast<std::size_t>(scaleDegree - 1)];
+    if (!entry.is_string()) {
+        return std::nullopt;
+    }
+    const QColor color(QString::fromStdString(entry.get<std::string>()));
+    return color.isValid() ? std::optional<QColor>(color) : std::nullopt;
+}
+
 QColor InstrumentPanel::boardFill(const SlotNote &note, const Slot &slot) const
 {
+    if (const std::optional<QColor> override = degreeColorOverride(note.scaleDegree)) {
+        return *override; // a custom per-degree colour is used as chosen, not re-toned for the wood
+    }
     return boardColor(tokenFor(note, slot));
 }
 
@@ -252,7 +275,11 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
             shape = diamond ? DotShape::DashedDiamond : DotShape::Dashed;
         }
         const theory::Midi pitch = m_session->tuning().pitchAt(note.position);
-        marks.push_back(KeyMark{pitch, tokenFor(note, slot), shape, avoidOn && note.isAvoid});
+        KeyMark mark{pitch, tokenFor(note, slot), shape, avoidOn && note.isAvoid};
+        if (const std::optional<QColor> override = degreeColorOverride(note.scaleDegree)) {
+            mark.override = *override;
+        }
+        marks.push_back(mark);
         shown.push_back(pitch);
     }
     if (slotList.size() > 1 && !slot.isScaleRun) { // the next chord as dashed preview keys

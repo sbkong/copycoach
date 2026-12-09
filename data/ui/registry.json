@@ -2356,6 +2356,11 @@
         "default": false
       },
       {
+        "id": "view.degree-colors",
+        "type": "json",
+        "default": []
+      },
+      {
         "id": "view.fretboard-whole",
         "type": "bool",
         "default": false

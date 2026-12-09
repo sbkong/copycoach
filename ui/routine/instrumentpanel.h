@@ -49,6 +49,7 @@ private:
     [[nodiscard]] theme::Token tokenFor(const SlotNote &note, const Slot &slot) const; // the key picks the set
     [[nodiscard]] QColor boardFill(const SlotNote &note, const Slot &slot) const; // on the board: its wood's set
     [[nodiscard]] QColor boardColor(theme::Token token) const;
+    [[nodiscard]] std::optional<QColor> degreeColorOverride(int scaleDegree) const; // view.degree-colors, 1..7
     [[nodiscard]] QString labelFor(const SlotNote &note) const;
     [[nodiscard]] bool showsNote(const SlotNote &note) const;
 

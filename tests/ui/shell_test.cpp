@@ -381,6 +381,23 @@ TEST_CASE("shell: switching module while playing stops at the new score's start"
     REQUIRE(audio.positionTicks() == 0); // rested at the new score's start, so the playhead is visible there
 }
 
+TEST_CASE("instrument panel: a custom per-degree colour overrides the role colour on the board")
+{
+    // User 2026-12-09: view.degree-colors lets the user set each scale degree's colour.
+    Fixture f;
+    f.session.setModule("01");
+    const QColor custom(QStringLiteral("#ff00aa"));
+    nlohmann::json colors = nlohmann::json::array();
+    colors.push_back(custom.name().toStdString()); // degree 1 only; the rest keep their role colour
+    f.settings.setValue(setting::Key::ViewDegreeColors, colors);
+    InstrumentPanel panel(f.theme, f.settings, f.session);
+    const auto &dots = panel.fretboard()->scene().dots;
+    const bool hasCustom = std::ranges::any_of(dots, [&](const FretDot &dot) {
+        return dot.fill == custom;
+    });
+    REQUIRE(hasCustom); // the degree-1 (root) notes carry the chosen colour
+}
+
 TEST_CASE("instrument panel: avoid notes are black and the characteristic note is a diamond when the view is on")
 {
     // User 2026-12-08: a scale-practice overlay — avoid notes (black) and the mode's characteristic note (diamond).

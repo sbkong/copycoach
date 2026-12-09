@@ -204,7 +204,13 @@ void KeyboardStrip::paintMarks(QPainter &painter) const
         const bool black = isBlackPitch(mark.pitch);
         const QRectF key = keyRect(mark.pitch);
         const QPointF center(key.center().x(), key.bottom() - markLift);
-        const QColor fill = mark.avoid ? QColor(Qt::black) : m_theme->onBoard(mark.color, black);
+        QColor fill = m_theme->onBoard(mark.color, black);
+        if (mark.override.isValid()) {
+            fill = mark.override; // a custom per-degree colour
+        }
+        if (mark.avoid) {
+            fill = QColor(Qt::black); // an avoid note wins over any colour
+        }
         const bool preview = mark.shape == DotShape::Dashed || mark.shape == DotShape::DashedDiamond;
         if (preview) { // a scale note not sounding now, or the next chord: a hollow dashed mark (as on the fretboard)
             QPen pen(fill, markOutlinePx);
