@@ -2351,6 +2351,11 @@
         "default": false
       },
       {
+        "id": "view.avoid-notes",
+        "type": "bool",
+        "default": false
+      },
+      {
         "id": "view.fretboard-whole",
         "type": "bool",
         "default": false

@@ -4,6 +4,7 @@
 
 #include "core/theory/tuning.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -37,6 +38,14 @@ PitchClass parentMajorOf(PitchClass tonic, int mode);
 
 /// Degree label relative to the mode's tonic (section 3.3: labels follow the practised note): Locrian Gb -> Gb = 1.
 int modeDegreeOf(int parentDegree, int mode);
+
+/// Avoid notes of a mode: a non-chord scale degree a semitone above a chord tone of the tonic 7th (1·3·5·7).
+/// Index = degree 1..7 (index 0 unused). Ionian has the 4, Lydian none, etc.
+std::array<bool, modeCount + 1> avoidDegrees(int mode);
+
+/// The mode's characteristic degree — the note that defines its colour vs the major scale: Ionian 4, Dorian 6,
+/// Phrygian 2, Lydian 4, Mixolydian 7, Aeolian 6, Locrian 5. 0 = out of range.
+int characteristicDegree(int mode);
 
 /// The full diagonal form of `parentMajor`, ascending in pitch from string 6 to string 1 (21 notes on six strings).
 std::vector<ScaleNote> diagonalMajorForm(PitchClass parentMajor, RootString rootOn, const Tuning &tuning);

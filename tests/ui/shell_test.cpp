@@ -381,6 +381,32 @@ TEST_CASE("shell: switching module while playing stops at the new score's start"
     REQUIRE(audio.positionTicks() == 0); // rested at the new score's start, so the playhead is visible there
 }
 
+TEST_CASE("instrument panel: avoid notes are black and the characteristic note is a diamond when the view is on")
+{
+    // User 2026-12-08: a scale-practice overlay — avoid notes (black) and the mode's characteristic note (diamond).
+    Fixture f;
+    f.session.setModule("01");
+    f.session.setPlaybackStyle(routine::PlaybackStyle::Arp);
+    f.settings.setValue(setting::Key::ViewAvoidNotes, nlohmann::json(true));
+    InstrumentPanel panel(f.theme, f.settings, f.session);
+    const auto &dots = panel.fretboard()->scene().dots;
+    // C Ionian (the default key/mode): the 4 (F) is an avoid note, drawn black; the characteristic 4 is a diamond.
+    const bool hasBlack = std::ranges::any_of(dots, [](const FretDot &dot) {
+        return dot.fill == QColor(Qt::black);
+    });
+    const bool hasDiamond = std::ranges::any_of(dots, [](const FretDot &dot) {
+        return dot.shape == DotShape::Diamond;
+    });
+    REQUIRE(hasBlack);
+    REQUIRE(hasDiamond);
+    // off by default: no black, no diamonds in the scale
+    f.settings.setValue(setting::Key::ViewAvoidNotes, nlohmann::json(false));
+    const auto &plain = panel.fretboard()->scene().dots;
+    REQUIRE(std::ranges::none_of(plain, [](const FretDot &dot) {
+        return dot.fill == QColor(Qt::black) || dot.shape == DotShape::Diamond;
+    }));
+}
+
 TEST_CASE("instrument panel: the keyboard mirrors the fretboard's highlighting")
 {
     // User 2026-12-08: the keyboard follows playback like the fretboard.

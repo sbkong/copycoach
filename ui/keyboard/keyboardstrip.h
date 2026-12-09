@@ -25,6 +25,7 @@ struct KeyMark {
     theory::Midi pitch = 60;
     theme::Token color = theme::Token::DegreeRootColor; // resolved on the key: toned set on ivory, originals on ebony
     DotShape shape = DotShape::Circle;
+    bool avoid = false; // a modal avoid note: drawn black instead of the token colour (view.avoid-notes)
 };
 
 class KeyboardStrip final : public QWidget

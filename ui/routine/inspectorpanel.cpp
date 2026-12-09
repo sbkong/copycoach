@@ -486,6 +486,10 @@ void InspectorPanel::buildViewGroup()
                {setting::Key::ViewKeyboardStrip,
                 tr("건반"),
                 {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}});
+    m_avoidRow = settingRow(tr("어보이드·특성음"),
+                            {setting::Key::ViewAvoidNotes,
+                             tr("어보이드·특성음"),
+                             {{nlohmann::json(false), tr("끔")}, {nlohmann::json(true), tr("켬")}}});
     addScoreRow(layout);
     syncView();
     syncScaleRows();
@@ -562,6 +566,7 @@ void InspectorPanel::syncScaleRows()
     m_playHost->setVisible(!scale);
     setRowVisible(m_fretboardRow, !scale);
     setRowVisible(m_colorRow, !scale);
+    setRowVisible(m_avoidRow, scale); // avoid/characteristic notes are a scale-practice overlay
 }
 
 void InspectorPanel::syncView()

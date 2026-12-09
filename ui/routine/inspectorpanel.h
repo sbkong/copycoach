@@ -93,6 +93,7 @@ private:
     QWidget *m_labelRows = nullptr; // 루트 · 3·5·7 · 어퍼, shown while the label setting is 사용자 지정
     QHBoxLayout *m_fretboardRow = nullptr; // 지판 현재 코드/전체 진행 and 색: hidden for the scale (user 2026-12-07)
     QHBoxLayout *m_colorRow = nullptr;
+    QHBoxLayout *m_avoidRow = nullptr; // 어보이드/특성음: shown only for the scale (module 01)
     QToolButton *m_scoreNotation = nullptr; // 음표 / 타브 / 숨기기: view.routine-staff + view.score-strip
     QToolButton *m_scoreTab = nullptr;
     QToolButton *m_scoreHidden = nullptr;

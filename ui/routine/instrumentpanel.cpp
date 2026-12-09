@@ -137,26 +137,21 @@ std::vector<FretDot> InstrumentPanel::slotDots(const Slot &slot) const
 {
     const std::optional<theory::StringFret> playing =
         slot.isScaleRun ? m_session->playingScalePosition() : std::nullopt;
+    const bool avoidOn = m_settings->boolValue(setting::Key::ViewAvoidNotes);
     std::vector<FretDot> dots;
     for (const SlotNote &note : slot.notes) {
         if (!showsNote(note)) {
             continue;
         }
         const bool dimmed = playing && note.position != *playing;
-        DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
+        const bool diamond = note.kind == DotKind::Upper || (avoidOn && note.isCharacteristic); // mode's colour note
+        DotShape shape = diamond ? DotShape::Diamond : DotShape::Circle;
         if (dimmed) {
-            shape = DotShape::Dashed;
+            shape = diamond ? DotShape::DashedDiamond : DotShape::Dashed;
         }
-        dots.push_back(FretDot{note.position,
-                               labelFor(note),
-                               boardFill(note, slot),
-                               shape,
-                               note.altered && !dimmed,
-                               false,
-                               false,
-                               {},
-                               false,
-                               {}});
+        const QColor fill = avoidOn && note.isAvoid ? QColor(Qt::black) : boardFill(note, slot); // avoid: black
+        dots.push_back(
+            FretDot{note.position, labelFor(note), fill, shape, note.altered && !dimmed, false, false, {}, false, {}});
     }
     return dots;
 }
@@ -244,18 +239,20 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
     // rest, and a chord shows the next voicing as dashed preview keys.
     const std::optional<theory::StringFret> playing =
         slot.isScaleRun ? m_session->playingScalePosition() : std::nullopt;
+    const bool avoidOn = m_settings->boolValue(setting::Key::ViewAvoidNotes);
     std::vector<theory::Midi> shown;
     for (const SlotNote &note : slot.notes) {
         if (!showsNote(note)) {
             continue;
         }
         const bool dimmed = playing && note.position != *playing;
-        DotShape shape = note.kind == DotKind::Upper ? DotShape::Diamond : DotShape::Circle;
+        const bool diamond = note.kind == DotKind::Upper || (avoidOn && note.isCharacteristic);
+        DotShape shape = diamond ? DotShape::Diamond : DotShape::Circle;
         if (dimmed) {
-            shape = DotShape::Dashed;
+            shape = diamond ? DotShape::DashedDiamond : DotShape::Dashed;
         }
         const theory::Midi pitch = m_session->tuning().pitchAt(note.position);
-        marks.push_back(KeyMark{pitch, tokenFor(note, slot), shape});
+        marks.push_back(KeyMark{pitch, tokenFor(note, slot), shape, avoidOn && note.isAvoid});
         shown.push_back(pitch);
     }
     if (slotList.size() > 1 && !slot.isScaleRun) { // the next chord as dashed preview keys

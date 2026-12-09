@@ -215,3 +215,25 @@ TEST_CASE("scale: the vertical form is one four-fret position and the horizontal
         }
     }
 }
+
+TEST_CASE("scale: avoid notes are a semitone above a chord tone, and each mode's characteristic degree")
+{
+    using namespace cc::theory;
+    // Ionian: the 4 is a semitone above the 3 (E->F); nothing else. Lydian's #4 removes it, so Lydian has none.
+    CHECK(avoidDegrees(1)[4]);
+    CHECK_FALSE(avoidDegrees(1)[2]);
+    CHECK_FALSE(avoidDegrees(1)[6]);
+    for (int degree = 1; degree <= 7; ++degree) {
+        CHECK_FALSE(avoidDegrees(4)[static_cast<std::size_t>(degree)]); // Lydian: no avoid note
+    }
+    // Mixolydian: the 4 over the dominant 7th (a semitone above the major 3).
+    CHECK(avoidDegrees(5)[4]);
+    // Characteristic degrees: Ionian 4, Dorian 6, Phrygian 2, Lydian 4, Mixolydian 7, Aeolian 6, Locrian 5.
+    CHECK(characteristicDegree(1) == 4);
+    CHECK(characteristicDegree(2) == 6);
+    CHECK(characteristicDegree(3) == 2);
+    CHECK(characteristicDegree(4) == 4);
+    CHECK(characteristicDegree(5) == 7);
+    CHECK(characteristicDegree(6) == 6);
+    CHECK(characteristicDegree(7) == 5);
+}

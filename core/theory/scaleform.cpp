@@ -172,4 +172,46 @@ std::vector<ScaleNote> horizontalMajorForm(PitchClass parentMajor, RootString ro
     return notes;
 }
 
+namespace
+{
+
+/// Semitone of each of a mode's seven degrees above its own tonic (the major scale rotated to start at the mode).
+std::array<int, 7> modeSemitones(int mode)
+{
+    constexpr std::array<int, 7> major{0, 2, 4, 5, 7, 9, 11};
+    const int base = major[static_cast<std::size_t>((mode - 1) % 7)];
+    std::array<int, 7> rel{};
+    for (std::size_t j = 0; j < rel.size(); ++j) {
+        const int raw = major[(static_cast<std::size_t>(mode - 1) + j) % 7] - base;
+        rel[j] = ((raw % 12) + 12) % 12;
+    }
+    return rel;
+}
+
+/// True when the mode degree at `deg` sits a semitone above one of the tonic 7th's tones (degrees 1, 3, 5, 7).
+bool oneSemitoneAboveChordTone(const std::array<int, 7> &rel, std::size_t deg)
+{
+    return std::ranges::any_of(std::array<std::size_t, 4>{0, 2, 4, 6}, [&](std::size_t chord) {
+        return rel[deg] == (rel[chord] + 1) % 12;
+    });
+}
+
+} // namespace
+
+std::array<bool, modeCount + 1> avoidDegrees(int mode)
+{
+    const std::array<int, 7> rel = modeSemitones(mode);
+    std::array<bool, modeCount + 1> avoid{};
+    avoid[2] = oneSemitoneAboveChordTone(rel, 1); // only the non-chord degrees 2, 4, 6 can be avoid notes
+    avoid[4] = oneSemitoneAboveChordTone(rel, 3);
+    avoid[6] = oneSemitoneAboveChordTone(rel, 5);
+    return avoid;
+}
+
+int characteristicDegree(int mode)
+{
+    constexpr std::array<int, modeCount + 1> table{0, 4, 6, 2, 4, 7, 6, 5}; // [0] unused, then Ionian..Locrian
+    return (mode >= 1 && mode <= modeCount) ? table[static_cast<std::size_t>(mode)] : 0;
+}
+
 } // namespace cc::theory

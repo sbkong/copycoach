@@ -267,15 +267,21 @@ std::vector<Slot> scaleSlots(const routine::RoutineState &state, const theory::T
     slot.name = keyLabel(state.currentKey) + QLatin1Char(' ') + modeName(mode);
     slot.chordColor = Token::ChordCColor;
     slot.isScaleRun = true;
+    const std::array<bool, theory::modeCount + 1> avoid = theory::avoidDegrees(mode);
+    const int characteristic = theory::characteristicDegree(mode);
     for (const theory::ScaleNote &note : scaleForm(state.modeId, parent, rootOn, tuning)) {
         const int degree = theory::modeDegreeOf(note.parentDegree, mode);
         const theory::PitchClass pitch = tuning.pitchClassAt(note.position);
-        slot.notes.push_back(SlotNote{note.position,
-                                      QString::number(degree),
-                                      keyLabel(pitch),
-                                      DotKind::Scale,
-                                      degree == 1,
-                                      scaleDegreeColor(degree)});
+        SlotNote slotNote{note.position,
+                          QString::number(degree),
+                          keyLabel(pitch),
+                          DotKind::Scale,
+                          degree == 1,
+                          scaleDegreeColor(degree)};
+        slotNote.scaleDegree = degree;
+        slotNote.isAvoid = avoid[static_cast<std::size_t>(degree)];
+        slotNote.isCharacteristic = degree == characteristic;
+        slot.notes.push_back(slotNote);
     }
     return {slot};
 }

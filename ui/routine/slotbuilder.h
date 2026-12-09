@@ -31,6 +31,9 @@ struct SlotNote {
     bool isRoot = false;
     theme::Token degreeColor = theme::Token::DegreeRootColor; // colour in degree mode
     bool altered = false; // a shell note outside the key (what a secondary dominant changed): accent outline
+    int scaleDegree = 0; // 1..7 for a scale note (module 01), 0 otherwise — for the per-degree colour setting
+    bool isAvoid = false; // a modal avoid note (view.avoid-notes: drawn black)
+    bool isCharacteristic = false; // the mode's characteristic note (view.avoid-notes: drawn as a diamond)
 };
 
 struct Slot {
