@@ -880,12 +880,12 @@ TEST_CASE("shell: resuming after a pause shows the playing chord again")
     play->trigger(); // pause
     QTest::qWait(150);
     REQUIRE(f.session.playingSlot() == -1);
-    const std::int64_t paused = audio.positionTicks();
     play->trigger(); // resume
     QTest::qWait(300);
     REQUIRE(f.session.playingSlot() == 0);
-    REQUIRE(audio.positionTicks() > paused);
-    REQUIRE(audio.positionTicks() < paused + theory::ticksPerQuarter); // resumed where it paused, not at a bar
+    // Resume replays the note that was sounding from its start (user 2026-12-08), so it stays in the first
+    // measure and does not jump to a bar; the chord is marked again (the 2026-11-27 fix).
+    REQUIRE(audio.positionTicks() < 4 * theory::ticksPerQuarter);
     play->trigger();
     QTest::qWait(150);
 }
