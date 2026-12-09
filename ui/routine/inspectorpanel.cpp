@@ -490,6 +490,10 @@ void InspectorPanel::buildViewGroup()
                             {setting::Key::ViewAvoidNotes,
                              tr("어보이드·특성음"),
                              {{nlohmann::json(false), tr("끔")}, {nlohmann::json(true), tr("켬")}}});
+    m_droneRow = settingRow(tr("반주"),
+                            {setting::Key::PracticeScaleDrone,
+                             tr("반주"),
+                             {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}});
     addScoreRow(layout);
     syncView();
     syncScaleRows();
@@ -567,6 +571,7 @@ void InspectorPanel::syncScaleRows()
     setRowVisible(m_fretboardRow, !scale);
     setRowVisible(m_colorRow, !scale);
     setRowVisible(m_avoidRow, scale); // avoid/characteristic notes are a scale-practice overlay
+    setRowVisible(m_droneRow, scale); // the drone accompaniment is scale-only too
 }
 
 void InspectorPanel::syncView()

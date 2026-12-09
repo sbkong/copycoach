@@ -94,6 +94,7 @@ private:
     QHBoxLayout *m_fretboardRow = nullptr; // 지판 현재 코드/전체 진행 and 색: hidden for the scale (user 2026-12-07)
     QHBoxLayout *m_colorRow = nullptr;
     QHBoxLayout *m_avoidRow = nullptr; // 어보이드/특성음: shown only for the scale (module 01)
+    QHBoxLayout *m_droneRow = nullptr; // 반주(드론): shown only for the scale
     QToolButton *m_scoreNotation = nullptr; // 음표 / 타브 / 숨기기: view.routine-staff + view.score-strip
     QToolButton *m_scoreTab = nullptr;
     QToolButton *m_scoreHidden = nullptr;

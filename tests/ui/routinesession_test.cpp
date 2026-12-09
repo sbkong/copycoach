@@ -247,6 +247,26 @@ TEST_CASE("routine session: a scale run spans several measures that all show and
     REQUIRE(session.slotOfMeasure(7) == 7);
 }
 
+TEST_CASE("routine session: the scale drone adds a sustained voice 2 and the fretboard keeps one slot")
+{
+    // User 2026-12-08: the scale plays over a root+fifth drone (a duet in the score), on by default.
+    RoutineSession session = makeSession();
+    session.setModule("01");
+    REQUIRE(session.scaleDrone()); // default on
+    const model::Score withDrone = session.buildScore();
+    const auto voiceTwo = [](const model::Score &score) {
+        return std::ranges::any_of(score.measures, [](const model::Measure &measure) {
+            return std::ranges::any_of(measure.beats, [](const model::Beat &beat) {
+                return beat.voice == 2;
+            });
+        });
+    };
+    REQUIRE(voiceTwo(withDrone)); // the drone is a second voice
+    REQUIRE(session.slotList().size() == 1); // but the fretboard still shows the one scale slot, no drone dots
+    session.setScaleDrone(false);
+    REQUIRE_FALSE(voiceTwo(session.buildScore())); // off: no second voice
+}
+
 TEST_CASE("routine session: selection and the playable score")
 {
     RoutineSession session = makeSession();
