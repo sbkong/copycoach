@@ -141,6 +141,7 @@ private:
     void wireActions();
     void wireTransportToggles(); // loop, count-in, metronome persist as last set
     void wireRoutinePlaybackStyle(); // Arp/Chord persists as last set
+    void wireScaleDrone(); // practice.scale-drone into the session
     void wireRoutineActions();
     void wireRoutineNavigation();
     void wireRoutineViewToggles(); // 음표/타브 and 현재/전체 진행 (user 2026-11-29)

@@ -247,6 +247,26 @@ TEST_CASE("routine session: a scale run spans several measures that all show and
     REQUIRE(session.slotOfMeasure(7) == 7);
 }
 
+TEST_CASE("routine session: the scale drone adds a second staff and the fretboard keeps one slot")
+{
+    // User 2026-12-08: the scale plays over a root+fifth drone, shown as a duet on its own staff (user 2026-12-09:
+    // a second staff, not a second voice, so the drone never collides with the melody). On by default.
+    RoutineSession session = makeSession();
+    session.setModule("01");
+    REQUIRE(session.scaleDrone()); // default on
+    const model::Score withDrone = session.buildScore();
+    REQUIRE(withDrone.tracks.size() == 2); // the melody staff and the drone staff
+    const auto droneBeats = std::ranges::any_of(withDrone.measures, [](const model::Measure &measure) {
+        return std::ranges::any_of(measure.beats, [](const model::Beat &beat) {
+            return beat.track == 1;
+        });
+    });
+    REQUIRE(droneBeats); // the drone is on the second track
+    REQUIRE(session.slotList().size() == 1); // but the fretboard still shows the one scale slot, no drone dots
+    session.setScaleDrone(false);
+    REQUIRE(session.buildScore().tracks.size() == 1); // off: one staff
+}
+
 TEST_CASE("routine session: selection and the playable score")
 {
     RoutineSession session = makeSession();
