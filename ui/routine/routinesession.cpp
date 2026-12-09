@@ -181,46 +181,7 @@ model::Score RoutineSession::buildScore() const
             score.measures[measure].chords.push_back({ids.next(), 0, m_slots[i].name.toStdString()});
         }
     }
-    if (m_drone && m_slots.size() == 1 && m_slots.front().isScaleRun) {
-        addDrone(score, ids); // the scale becomes a duet: the run over a sustained root + fifth
-    }
     return score;
-}
-
-/// The modal tonic's root (lowest string) and fifth (the string above), low, so the drone sits under the run.
-routine::Voicing RoutineSession::droneVoicing() const
-{
-    const int lowest = m_tuning.stringCount();
-    if (lowest < 2) {
-        return {};
-    }
-    const theory::PitchClass tonic = m_state.currentKey;
-    const theory::PitchClass fifth = theory::wrapPitchClass(tonic + 7);
-    const int rootFret = m_tuning.nearestFret(lowest, tonic, 0);
-    const int fifthFret = m_tuning.nearestFret(lowest - 1, fifth, rootFret);
-    return {theory::StringFret{lowest, rootFret}, theory::StringFret{lowest - 1, fifthFret}};
-}
-
-/// A measure-length root+fifth in voice 2 of every measure (built as its own score, then merged), so noteEvents
-/// plays it and the strip draws the duet; the fretboard, which reads the slot notes, is untouched.
-void RoutineSession::addDrone(model::Score &score, model::IdGenerator &ids) const
-{
-    const routine::Voicing drone = droneVoicing();
-    const auto measures = routine::slotMeasures({drone}, m_state.timeSig, routine::PlaybackStyle::Chord);
-    if (drone.empty() || measures.empty()) {
-        return;
-    }
-    model::ScoreSpec spec;
-    spec.timeSig = m_state.timeSig;
-    spec.tuning = m_tuning;
-    spec.measures.assign(score.measures.size(), measures.front());
-    model::Score droneScore = model::buildScore(spec, ids);
-    for (std::size_t m = 0; m < score.measures.size() && m < droneScore.measures.size(); ++m) {
-        for (model::Beat &beat : droneScore.measures[m].beats) {
-            beat.voice = 2;
-            score.measures[m].beats.push_back(std::move(beat));
-        }
-    }
 }
 
 /// Options the mode defines but the state lacks get the first listed value (first = default, routine.md 4).
@@ -397,20 +358,6 @@ void RoutineSession::setPlaybackStyle(routine::PlaybackStyle style)
     }
     m_style = style;
     emit playbackStyleChanged(style);
-}
-
-void RoutineSession::setScaleDrone(bool on)
-{
-    if (on == m_drone) {
-        return;
-    }
-    m_drone = on;
-    emit slotsChanged(); // the score (and so the played sequence) gains or loses the drone voice
-}
-
-bool RoutineSession::scaleDrone() const
-{
-    return m_drone;
 }
 
 void RoutineSession::setRootDisplay(RootDisplay display)

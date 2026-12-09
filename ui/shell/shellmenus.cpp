@@ -702,21 +702,6 @@ void Shell::pushRoutineScore()
 /// 재생 방식 Arp/Chord persists like the view toggles (user 2026-12-08). Restore the stored choice before the score
 /// first builds (called ahead of the playbackStyleChanged -> rebuild connect so it does not build twice), then write
 /// it back whenever it changes, from the inspector or the toolbar.
-/// The scale drone follows its setting into the session (practice.scale-drone), which rebuilds the score with or
-/// without the drone voice.
-void Shell::wireScaleDrone()
-{
-    const auto apply = [this] {
-        m_session->setScaleDrone(m_settings->boolValue(setting::Key::PracticeScaleDrone));
-    };
-    connect(m_settings, &Settings::valueChanged, this, [apply](setting::Key key) {
-        if (key == setting::Key::PracticeScaleDrone) {
-            apply();
-        }
-    });
-    apply();
-}
-
 void Shell::wireRoutinePlaybackStyle()
 {
     const bool arp = m_settings->stringValue(setting::Key::ViewPlaybackStyle) == QStringLiteral("arp");
@@ -756,7 +741,6 @@ void Shell::wireRoutineActions()
         }
     });
     pushRootDisplay();
-    wireScaleDrone();
     wireRoutinePlaybackStyle();
     connect(m_session, &RoutineSession::playbackStyleChanged, this, [pushScore](routine::PlaybackStyle) {
         pushScore();

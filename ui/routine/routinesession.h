@@ -68,10 +68,6 @@ public:
     void applyAdjustment(const TodayAdjustment &adjustment);
     void setTempo(double bpm);
     void setPlaybackStyle(routine::PlaybackStyle style);
-    /// The scale drone (practice.scale-drone): a sustained root + fifth under the mode, so its colour is heard
-    /// (user 2026-12-08). Module 01 only; a second voice in buildScore, played but not drawn on the fretboard.
-    void setScaleDrone(bool on);
-    [[nodiscard]] bool scaleDrone() const;
     /// Mirrors view.fretboard-root: hidden dots are not played either. Emits slotsChanged so the score is rebuilt.
     void setRootDisplay(RootDisplay display);
     [[nodiscard]] RootDisplay rootDisplay() const;
@@ -100,8 +96,6 @@ private:
     [[nodiscard]] routine::Voicing playedVoicing(const Slot &slot) const;
     [[nodiscard]] routine::Voicing scaleRunPositions() const; // the one scale slot's form up then down, else empty
     [[nodiscard]] std::vector<std::size_t> measureCounts() const;
-    [[nodiscard]] routine::Voicing droneVoicing() const; // the modal tonic's root + fifth, low, for the drone
-    void addDrone(model::Score &score, model::IdGenerator &ids) const; // a sustained voice 2 under the scale
 
     routine::RoutineDefinition m_definition;
     routine::RoutineState m_state;
@@ -112,7 +106,6 @@ private:
     std::optional<theory::StringFret> m_playingScalePos; // the scale run note sounding now
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;
     RootDisplay m_rootDisplay = RootDisplay::Show;
-    bool m_drone = true; // the scale drone, on by default (practice.scale-drone)
 };
 
 } // namespace cc::ui

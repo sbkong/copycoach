@@ -2090,11 +2090,6 @@
         "default": true
       },
       {
-        "id": "practice.scale-drone",
-        "type": "bool",
-        "default": true
-      },
-      {
         "id": "score.default-tuning",
         "page": "score",
         "type": "string",
