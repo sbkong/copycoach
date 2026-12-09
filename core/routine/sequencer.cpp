@@ -97,7 +97,14 @@ public:
         }
         const model::Tick on = measureStart + beat.tick;
         for (const model::Note &note : beat.notes) {
-            add(note, on, on + beat.ticks(), measureIndex, tuning.pitchAt({note.string, note.fret}));
+            add(NoteEvent{on,
+                          on + beat.ticks(),
+                          note.string,
+                          note.fret,
+                          tuning.pitchAt({note.string, note.fret}),
+                          measureIndex,
+                          beat.track},
+                note.tieToNext);
         }
     }
 
@@ -108,19 +115,20 @@ public:
     }
 
 private:
-    void add(const model::Note &note, model::Tick on, model::Tick off, std::size_t measureIndex, theory::Midi pitch)
+    void add(const NoteEvent &event, bool tieToNext)
     {
-        const auto open = m_openByString.find(note.string);
+        const int tieKey = (static_cast<int>(event.track) * 16) + event.string; // keep each track's ties separate
+        const auto open = m_openByString.find(tieKey);
         if (open != m_openByString.end()) {
-            m_events[open->second].offTick = off;
-            if (!note.tieToNext) {
+            m_events[open->second].offTick = event.offTick;
+            if (!tieToNext) {
                 m_openByString.erase(open);
             }
             return;
         }
-        m_events.push_back(NoteEvent{on, off, note.string, note.fret, pitch, measureIndex});
-        if (note.tieToNext) {
-            m_openByString[note.string] = m_events.size() - 1;
+        m_events.push_back(event);
+        if (tieToNext) {
+            m_openByString[tieKey] = m_events.size() - 1;
         }
     }
 

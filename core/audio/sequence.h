@@ -20,6 +20,7 @@ struct SequencedNote {
     std::int64_t offTick = 0;
     int note = 0; // MIDI
     int slot = 0; // measure index
+    int channel = -1; // -1 = the player's instrument channel; a drone note names its own sustained channel
 };
 
 struct NoteSequence {
@@ -58,6 +59,7 @@ private:
     struct Active {
         int note = -1;
         std::int64_t offSample = 0;
+        int channel = 0; // the channel this note sounds on, for its note-off
     };
 
     void startDue(ISynth &synth, const rt::TickClock &clock, std::int64_t endSample);

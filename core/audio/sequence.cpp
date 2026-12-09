@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "core/audio/sequence.h"
 
+#include "core/audio/command.h"
+
 #include <algorithm>
 
 namespace cc::audio
@@ -12,8 +14,9 @@ NoteSequence makeNoteSequence(const std::vector<routine::NoteEvent> &events, con
     NoteSequence sequence;
     sequence.notes.reserve(events.size());
     for (const routine::NoteEvent &event : events) {
+        const int channel = event.track == 0 ? -1 : droneChannel; // a second-track (drone) note plays sustained
         sequence.notes.push_back(
-            SequencedNote{event.onTick, event.offTick, event.pitch, static_cast<int>(event.measureIndex)});
+            SequencedNote{event.onTick, event.offTick, event.pitch, static_cast<int>(event.measureIndex), channel});
     }
     std::ranges::stable_sort(sequence.notes, {}, &SequencedNote::onTick);
     sequence.slotStartTicks.reserve(score.measures.size());
@@ -78,8 +81,9 @@ void SequencePlayer::startDue(ISynth &synth, const rt::TickClock &clock, std::in
         if (slot == m_active.end()) {
             continue; // polyphony cap reached: drop rather than allocate
         }
-        *slot = Active{note.note, clock.sampleAt(note.offTick)};
-        synth.noteOn(m_channel, note.note, velocity);
+        const int channel = note.channel < 0 ? m_channel : note.channel; // the drone names its own channel
+        *slot = Active{note.note, clock.sampleAt(note.offTick), channel};
+        synth.noteOn(channel, note.note, velocity);
     }
 }
 
@@ -87,7 +91,7 @@ void SequencePlayer::stopDue(ISynth &synth, std::int64_t endSample)
 {
     for (Active &active : m_active) {
         if (active.note >= 0 && active.offSample < endSample) {
-            synth.noteOff(m_channel, active.note);
+            synth.noteOff(active.channel, active.note);
             active.note = -1;
         }
     }
@@ -97,7 +101,7 @@ void SequencePlayer::allNotesOff(ISynth &synth)
 {
     for (Active &active : m_active) {
         if (active.note >= 0) {
-            synth.noteOff(m_channel, active.note);
+            synth.noteOff(active.channel, active.note);
             active.note = -1;
         }
     }

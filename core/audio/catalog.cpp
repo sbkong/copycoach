@@ -39,6 +39,9 @@ std::optional<SoundKind> parseKind(const std::string &kind)
     if (kind == "metronome") {
         return SoundKind::Metronome;
     }
+    if (kind == "drone") {
+        return SoundKind::Drone;
+    }
     return std::nullopt;
 }
 

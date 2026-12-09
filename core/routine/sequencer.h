@@ -28,12 +28,13 @@ slotMeasures(const std::vector<Voicing> &slots, const model::TimeSignature &time
 std::vector<model::MeasureSpec> scaleRunMeasures(const Voicing &ascendingForm, const model::TimeSignature &timeSig);
 
 struct NoteEvent {
-    model::Tick onTick; // absolute
-    model::Tick offTick; // absolute
-    int string;
-    int fret;
-    theory::Midi pitch;
-    std::size_t measureIndex;
+    model::Tick onTick = 0; // absolute
+    model::Tick offTick = 0; // absolute
+    int string = 0;
+    int fret = 0;
+    theory::Midi pitch = 0;
+    std::size_t measureIndex = 0;
+    std::size_t track = 0; // the score track the beat came from (the drone is a second track)
 };
 
 /// All sounding notes of a score in tick order (rests and ties-to-next produce no separate events).

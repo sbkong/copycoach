@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 sbkong
 // routine-spec.md section 1 (slot length, Arp / Chord) and section 2.10 criterion 4.
+#include "core/audio/command.h"
+#include "core/audio/sequence.h"
 #include "core/routine/sequencer.h"
 #include "core/theory/scaleform.h"
 #include "core/theory/shellvoicing.h"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
 
 using namespace cc;
 using namespace cc::routine;
@@ -119,4 +123,21 @@ TEST_CASE("sequencer: scale run climbs the form then descends, one note per beat
     }
     REQUIRE(events.back().pitch == events.front().pitch);
     REQUIRE(measures.back().beats[3].notes.empty());
+}
+
+TEST_CASE("sequence: a second-track note plays on the sustained drone channel, the melody on its own")
+{
+    // User 2026-12-09: the drone must ring (a sustained pad channel), not decay like the melody's guitar.
+    std::vector<cc::routine::NoteEvent> events;
+    events.push_back(cc::routine::NoteEvent{0, 100, 6, 0, 40, 0, 0}); // track 0: the melody
+    events.push_back(cc::routine::NoteEvent{0, 100, 5, 0, 45, 0, 1}); // track 1: the drone
+    const cc::model::Score score;
+    const cc::audio::NoteSequence seq = cc::audio::makeNoteSequence(events, score);
+    REQUIRE(seq.notes.size() == 2);
+    REQUIRE(std::ranges::any_of(seq.notes, [](const cc::audio::SequencedNote &n) {
+        return n.channel == cc::audio::droneChannel;
+    }));
+    REQUIRE(std::ranges::any_of(seq.notes, [](const cc::audio::SequencedNote &n) {
+        return n.channel == -1; // the melody uses the player's instrument channel
+    }));
 }

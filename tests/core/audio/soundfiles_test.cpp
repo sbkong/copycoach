@@ -99,8 +99,11 @@ TEST_CASE("catalog: bundled catalog loads, ids are well formed, every metronome 
 {
     const auto catalog = audio::loadSoundCatalog(std::filesystem::path(CC_DATA_DIR) / "sounds" / "catalog.json");
     REQUIRE(catalog);
-    REQUIRE(catalog->entries.size() == 11);
+    REQUIRE(catalog->entries.size() == 12); // 4 guitars, 3 pianos, a drone pad, 4 metronomes
     const audio::SoundEntry *jazz = catalog->find("guitar-jazz");
+    const audio::SoundEntry *drone = catalog->find("drone-pad");
+    REQUIRE(drone != nullptr);
+    REQUIRE(drone->kind == audio::SoundKind::Drone);
     REQUIRE(jazz != nullptr);
     REQUIRE(jazz->kind == audio::SoundKind::Guitar);
     REQUIRE(jazz->preset);

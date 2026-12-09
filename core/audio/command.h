@@ -89,5 +89,6 @@ struct EngineSnapshot {
 
 constexpr int guitarChannel = 0; // synth MIDI channel for the guitar sound (audio-engine.md section 2)
 constexpr int pianoChannel = 1;
+constexpr int droneChannel = 2; // a sustained pad for the scale drone, so it rings the whole measure
 
 } // namespace cc::audio

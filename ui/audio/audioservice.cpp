@@ -96,6 +96,7 @@ void AudioService::buildEngine()
     buildWorker();
     loadPreset(setting::Key::PracticeGuitarSound, audio::guitarChannel);
     loadPreset(setting::Key::PracticePianoSound, audio::pianoChannel);
+    loadDronePreset();
     loadMetronomeSet();
     resendState();
 }
@@ -110,9 +111,8 @@ void AudioService::loadCatalog()
     m_catalog = std::make_unique<audio::SoundCatalog>(std::move(*catalog));
 }
 
-void AudioService::loadPreset(setting::Key key, int channel)
+void AudioService::applyPreset(const audio::SoundEntry *entry, int channel)
 {
-    const audio::SoundEntry *entry = m_catalog ? m_catalog->find(m_settings->stringValue(key).toStdString()) : nullptr;
     if (entry == nullptr || !entry->preset) {
         return;
     }
@@ -123,6 +123,17 @@ void AudioService::loadPreset(setting::Key key, int channel)
     if (auto r = m_synth->selectPreset(channel, *entry->preset); !r) {
         m_startupMessages.push_back(errorText(r.error()));
     }
+}
+
+void AudioService::loadPreset(setting::Key key, int channel)
+{
+    applyPreset(m_catalog ? m_catalog->find(m_settings->stringValue(key).toStdString()) : nullptr, channel);
+}
+
+void AudioService::loadDronePreset()
+{
+    applyPreset(m_catalog ? m_catalog->find("drone-pad") : nullptr,
+                audio::droneChannel); // a sustained pad for the drone
 }
 
 void AudioService::loadMetronomeSet()
@@ -147,6 +158,7 @@ void AudioService::applySoundSettings()
 {
     loadPreset(setting::Key::PracticeGuitarSound, audio::guitarChannel);
     loadPreset(setting::Key::PracticePianoSound, audio::pianoChannel);
+    loadDronePreset();
     loadMetronomeSet();
 }
 

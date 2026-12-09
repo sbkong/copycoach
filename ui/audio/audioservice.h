@@ -134,7 +134,9 @@ private:
     void openNullFallback(audio::DeviceConfig config);
     void openDevice();
     void loadCatalog();
+    void applyPreset(const audio::SoundEntry *entry, int channel);
     void loadPreset(setting::Key key, int channel);
+    void loadDronePreset(); // the sustained pad on the drone channel
     void loadMetronomeSet();
     void resendState();
     void poll();

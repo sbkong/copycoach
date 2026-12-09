@@ -20,6 +20,7 @@ enum class SoundKind : std::uint8_t {
     Guitar,
     Piano,
     Metronome,
+    Drone,
 };
 
 struct SoundfontPreset {

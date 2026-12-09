@@ -9,6 +9,7 @@
     { "id": "piano-grand",    "kind": "piano",  "label": "그랜드 피아노",  "source": { "soundfont": "MuseScore_General.sf3", "bank": 0, "program": 0 },  "license": "MIT (MuseScore_General)" },
     { "id": "piano-bright",   "kind": "piano",  "label": "브라이트 피아노","source": { "soundfont": "MuseScore_General.sf3", "bank": 0, "program": 1 },  "license": "MIT (MuseScore_General)" },
     { "id": "piano-electric", "kind": "piano",  "label": "일렉 피아노",    "source": { "soundfont": "MuseScore_General.sf3", "bank": 0, "program": 4 },  "license": "MIT (MuseScore_General)" },
+    { "id": "drone-pad",      "kind": "drone",  "label": "드론 패드",      "source": { "soundfont": "MuseScore_General.sf3", "bank": 0, "program": 89 }, "license": "MIT (MuseScore_General, S. Christian Collins)" },
     { "id": "click",     "kind": "metronome", "label": "클릭",     "source": { "dir": "metronome/click" },     "license": "MIT (합성, CopyCoach)" },
     { "id": "woodblock", "kind": "metronome", "label": "우드블록", "source": { "dir": "metronome/woodblock" }, "license": "MIT (합성, CopyCoach)" },
     { "id": "rim",       "kind": "metronome", "label": "림",       "source": { "dir": "metronome/rim" },       "license": "MIT (합성, CopyCoach)" },
