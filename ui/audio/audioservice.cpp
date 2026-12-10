@@ -93,6 +93,7 @@ void AudioService::buildEngine()
     m_retiredMaps.clear(); // the old engine never reports them swapped
     m_synth = std::make_unique<audio::FluidSynthNode>(m_sampleRate);
     m_engine = std::make_unique<audio::Engine>(m_sampleRate, *m_synth);
+    m_seeksSent = 0; // the new engine has applied none
     buildWorker();
     loadPreset(setting::Key::PracticeGuitarSound, audio::guitarChannel);
     loadPreset(setting::Key::PracticePianoSound, audio::pianoChannel);
@@ -564,13 +565,19 @@ void AudioService::drainEvents()
     }
 }
 
+std::int64_t shownTicks(const audio::EngineSnapshot &snapshot, std::uint32_t seeksSent, std::int64_t soughtTicks)
+{
+    return snapshot.seeksApplied == seeksSent ? snapshot.positionTicks : soughtTicks;
+}
+
 void AudioService::poll()
 {
     if (!m_engine) {
         return;
     }
     drainEvents();
-    const audio::EngineSnapshot snapshot = m_engine->snapshot();
+    audio::EngineSnapshot snapshot = m_engine->snapshot();
+    snapshot.positionTicks = shownTicks(snapshot, m_seeksSent, m_lastTicks); // not the place from before a seek
     if (snapshot.state != m_lastState) {
         m_lastState = snapshot.state;
         emit stateChanged(snapshot.state);

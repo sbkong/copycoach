@@ -34,6 +34,12 @@ namespace cc::ui
 
 class Settings;
 
+/// The tick to show for a polled snapshot. A seek sets the GUI's tick at once and reaches the engine at its next
+/// callback; a snapshot taken in between still holds the place from before the seek. So the engine's tick counts
+/// only once it has applied every seek that was sent (`seeksSent`); until then the sought tick stands.
+[[nodiscard]] std::int64_t
+shownTicks(const audio::EngineSnapshot &snapshot, std::uint32_t seeksSent, std::int64_t soughtTicks);
+
 class AudioService : public QObject
 {
     Q_OBJECT
@@ -218,6 +224,7 @@ private:
     std::int64_t m_copyLoopStart = 0;
     std::int64_t m_copyLoopEnd = 0;
     std::int64_t m_lastTicks = 0; // last polled (or sought) tick: where a count-in or speed change starts from
+    std::uint32_t m_seeksSent = 0; // Seek commands posted to this engine; see shownTicks
     std::int64_t m_sourceFrame = -1;
 };
 

@@ -85,6 +85,10 @@ struct EngineSnapshot {
     float busPeakR = 0.0F;
     std::int64_t sourceFrame = -1; // file mode: the recording frame now playing (-1 before the first chunk)
     std::uint32_t fileUnderruns = 0;
+    // Seek commands the callback has applied so far. The GUI counts the ones it sent: until the two agree,
+    // positionTicks is still from before a seek that is on its way (2026-12-10: a poll in that gap put the
+    // playhead back on the old place for a frame).
+    std::uint32_t seeksApplied = 0;
 };
 
 constexpr int guitarChannel = 0; // synth MIDI channel for the guitar sound (audio-engine.md section 2)

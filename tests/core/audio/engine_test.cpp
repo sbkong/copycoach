@@ -235,6 +235,27 @@ TEST_CASE("engine: slot changes follow the measures and the sequence restarts af
     REQUIRE(rig.left[100] == 3 * test::TestSynth::level);
 }
 
+TEST_CASE("engine: the snapshot counts applied seeks, and never ahead of the position it reports")
+{
+    // User 2026-12-10: a snapshot polled between a seek and the next callback still held the old place, and the
+    // GUI put the playhead back there for a frame. The count lets the GUI tell that the seek is still on its way.
+    Rig rig;
+    rig.post(CommandType::SetTempo, 0, 0, 120.0);
+    rig.render(pumpFrames);
+    REQUIRE(rig.engine.snapshot().seeksApplied == 0);
+    REQUIRE(rig.engine.post(Command{CommandType::Seek, 3 * measure})); // posted, not yet rendered
+    REQUIRE(rig.engine.snapshot().seeksApplied == 0);
+    REQUIRE(rig.engine.snapshot().positionTicks == 0); // the old place: the GUI must not show it
+    rig.render(pumpFrames);
+    REQUIRE(rig.engine.snapshot().seeksApplied == 1);
+    REQUIRE(rig.engine.snapshot().positionTicks == 3 * measure);
+    rig.post(CommandType::Seek, 0);
+    rig.post(CommandType::Seek, measure); // two in one callback: both counted
+    rig.render(pumpFrames);
+    REQUIRE(rig.engine.snapshot().seeksApplied == 3);
+    REQUIRE(rig.engine.snapshot().positionTicks == measure);
+}
+
 TEST_CASE("engine: a seek into a held note re-sounds it, so the drone keeps ringing on resume")
 {
     // User 2026-12-09: the tied drone is one long note from tick 0; pausing in the middle and resuming (a seek)

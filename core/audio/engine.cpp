@@ -80,6 +80,9 @@ bool Engine::pollEvent(Event &event)
 EngineSnapshot Engine::snapshot() const
 {
     EngineSnapshot s;
+    // first: the callback stores the position before the count, so a count read here is never ahead of the
+    // position read below
+    s.seeksApplied = m_seeksOut.load(std::memory_order_acquire);
     s.state = static_cast<EngineState>(m_stateOut.load(std::memory_order_acquire));
     s.positionSamples = m_positionOut.load(std::memory_order_acquire);
     s.positionTicks = m_ticksOut.load(std::memory_order_acquire);
@@ -219,6 +222,7 @@ void Engine::applyTransport(const Command &command)
     case CommandType::Seek:
         m_transport.seek(command.a);
         m_player.allNotesOff(*m_synth);
+        ++m_seeks;
         break;
     case CommandType::SetTempo:
         if (command.value
@@ -475,6 +479,7 @@ void Engine::publishSnapshot()
     m_positionOut.store(m_transport.positionSamples(), std::memory_order_release);
     m_ticksOut.store(m_transport.positionTicks(), std::memory_order_release);
     m_sourceOut.store(m_fileMode ? m_sourceFrame : -1, std::memory_order_release);
+    m_seeksOut.store(m_seeks, std::memory_order_release); // last: see snapshot()
 }
 
 void Engine::publish(EventType type, std::int64_t a, const void *resource)

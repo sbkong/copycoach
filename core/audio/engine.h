@@ -82,6 +82,7 @@ private:
     std::array<GainRamp, static_cast<std::size_t>(Source::Count)> m_gains{};
     bool m_metronomeOn = false;
     int m_lastSlot = -1;
+    std::uint32_t m_seeks = 0; // Seek commands applied (audio thread); published as seeksApplied
 
     rt::SpscQueue<Command, queueCapacity> m_commands;
     rt::SpscQueue<Event, queueCapacity> m_events;
@@ -98,6 +99,7 @@ private:
     std::atomic<std::int64_t> m_positionOut{0};
     std::atomic<std::int64_t> m_ticksOut{0};
     std::atomic<std::int64_t> m_sourceOut{-1};
+    std::atomic<std::uint32_t> m_seeksOut{0};
     std::atomic<std::uint32_t> m_xruns{0};
     std::atomic<std::uint32_t> m_fileUnderruns{0};
     std::atomic<float> m_inputPeakL{0.0F};

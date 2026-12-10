@@ -188,7 +188,9 @@ void AudioService::postCopyTempo(std::int64_t tick)
 
 void AudioService::seekToTick(std::int64_t tick)
 {
-    send(CommandType::Seek, tick);
+    if (post(audio::Command{CommandType::Seek, tick})) {
+        ++m_seeksSent; // poll() waits for the engine to catch up before it trusts its position again
+    }
     m_lastTicks = tick;
     if (!m_copyMode) {
         return;

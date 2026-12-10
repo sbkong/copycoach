@@ -222,3 +222,18 @@ TEST_CASE("audio service copy: the end of the recording stops and reports, a dev
     REQUIRE(audio.sourceCount() == 0);
     REQUIRE(audio.sourceLengthFrames() == 0);
 }
+
+TEST_CASE("audio service: a polled position from before a seek does not replace the sought tick")
+{
+    // The rule poll() applies (user 2026-12-10): the engine's tick counts only once it has applied every seek sent.
+    audio::EngineSnapshot stale;
+    stale.positionTicks = 11520; // where the engine still is
+    stale.seeksApplied = 4;
+    REQUIRE(shownTicks(stale, 5, 0) == 0); // one seek on its way: the sought tick stands
+    audio::EngineSnapshot caughtUp = stale;
+    caughtUp.positionTicks = 0;
+    caughtUp.seeksApplied = 5;
+    REQUIRE(shownTicks(caughtUp, 5, 0) == 0);
+    caughtUp.positionTicks = 240; // playing on from there: the engine's tick is the truth again
+    REQUIRE(shownTicks(caughtUp, 5, 0) == 240);
+}
