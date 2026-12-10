@@ -61,6 +61,7 @@ private:
     void paintBlackKeys(QPainter &painter) const;
     void paintOctaveNumbers(QPainter &painter) const;
     void paintMarks(QPainter &painter) const;
+    void setMarkPaint(QPainter &painter, const KeyMark &mark, bool black) const;
 
     const Theme *m_theme;
     std::vector<KeyMark> m_marks;

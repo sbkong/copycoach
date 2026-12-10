@@ -193,7 +193,32 @@ void KeyboardStrip::paintOctaveNumbers(QPainter &painter) const
     }
 }
 
-/// A dot (or diamond) on the key face; its colour set follows the key, its outline the key's highlight.
+/// The mark's fill and outline: the colour set follows the key, the outline the key's highlight. An avoid note is
+/// black whatever its colour, and on an ebony key takes a light ring so it still shows (user 2026-12-10).
+void KeyboardStrip::setMarkPaint(QPainter &painter, const KeyMark &mark, bool black) const
+{
+    QColor fill = m_theme->onBoard(mark.color, black);
+    if (mark.override.isValid()) {
+        fill = mark.override; // a custom per-degree colour
+    }
+    QColor ring = m_theme->color(black ? Token::KeyboardBlackKeyHighlightColor : Token::KeyboardWhiteKeyHighlightColor);
+    if (mark.avoid) {
+        fill = QColor(Qt::black);
+        ring = black ? m_theme->color(Token::LabelInkLightColor) : ring;
+    }
+    const bool preview = mark.shape == DotShape::Dashed || mark.shape == DotShape::DashedDiamond;
+    if (!preview) {
+        painter.setPen(QPen(ring, markOutlinePx));
+        painter.setBrush(fill);
+        return;
+    }
+    // a scale note not sounding now, or the next chord: a hollow dashed mark (as on the fretboard); an avoid mark
+    // keeps its black fill under the dashed ring
+    painter.setPen(QPen(mark.avoid ? ring : fill, markOutlinePx, Qt::DashLine));
+    painter.setBrush(mark.avoid ? QBrush(fill) : QBrush(Qt::NoBrush));
+}
+
+/// A dot (or diamond) on the key face.
 void KeyboardStrip::paintMarks(QPainter &painter) const
 {
     const int count = octaves * theory::semitonesPerOctave;
@@ -201,28 +226,9 @@ void KeyboardStrip::paintMarks(QPainter &painter) const
         if (mark.pitch < firstPitch || mark.pitch >= firstPitch + count) {
             continue;
         }
-        const bool black = isBlackPitch(mark.pitch);
         const QRectF key = keyRect(mark.pitch);
         const QPointF center(key.center().x(), key.bottom() - markLift);
-        QColor fill = m_theme->onBoard(mark.color, black);
-        if (mark.override.isValid()) {
-            fill = mark.override; // a custom per-degree colour
-        }
-        if (mark.avoid) {
-            fill = QColor(Qt::black); // an avoid note wins over any colour
-        }
-        const bool preview = mark.shape == DotShape::Dashed || mark.shape == DotShape::DashedDiamond;
-        if (preview) { // a scale note not sounding now, or the next chord: a hollow dashed mark (as on the fretboard)
-            QPen pen(fill, markOutlinePx);
-            pen.setStyle(Qt::DashLine);
-            painter.setPen(pen);
-            painter.setBrush(Qt::NoBrush);
-        } else {
-            painter.setPen(QPen(
-                m_theme->color(black ? Token::KeyboardBlackKeyHighlightColor : Token::KeyboardWhiteKeyHighlightColor),
-                markOutlinePx));
-            painter.setBrush(fill);
-        }
+        setMarkPaint(painter, mark, isBlackPitch(mark.pitch));
         if (mark.shape == DotShape::Diamond || mark.shape == DotShape::DashedDiamond) {
             painter.save();
             painter.translate(center);

@@ -481,8 +481,11 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
     const bool diamond = dot.shape == DotShape::Diamond || dot.shape == DotShape::DashedDiamond;
     const QColor previewInk = dot.fill.isValid() ? dot.fill : m_theme->color(Token::BorderColorEmphasis);
     if (preview) { // the next chord's colour (user 2026-11-29), dashed so it stays "not yet"
-        painter.setBrush(woodColor(WoodPart::Shade));
-        painter.setPen(QPen(previewInk, previewPen, Qt::DashLine));
+        // a dashed avoid note keeps its black fill under a light dashed ring: black ink on the wood's shade hid
+        // both the ring and the label (user 2026-12-10)
+        painter.setBrush(dot.avoid ? dot.fill : woodColor(WoodPart::Shade));
+        const QColor ring = dot.avoid ? m_theme->color(Token::LabelInkLightColor) : previewInk;
+        painter.setPen(QPen(ring, previewPen, Qt::DashLine));
     } else { // the wood's shade outlines a dot so it lifts off the strings
         QColor outline = woodColor(WoodPart::Shade);
         double penWidth = 2.0;
@@ -501,7 +504,8 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
         painter.drawEllipse(box);
     }
     if (preview) {
-        painter.setPen(dot.fill.isValid() ? dot.fill : m_theme->color(Token::ContentColorSecondary));
+        const QColor ownInk = dot.fill.isValid() ? dot.fill : m_theme->color(Token::ContentColorSecondary);
+        painter.setPen(dot.avoid ? inkFor(dot.fill, *m_theme) : ownInk); // the label: light on the black avoid dot
         return;
     }
     if (dot.nextToo) {
