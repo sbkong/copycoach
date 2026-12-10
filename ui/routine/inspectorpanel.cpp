@@ -571,9 +571,12 @@ void InspectorPanel::addScoreRow(QVBoxLayout *into)
 void InspectorPanel::syncScaleRows()
 {
     const bool scale = m_session->state().moduleId == scaleModuleId;
-    m_playHost->setVisible(!scale);
-    setRowVisible(m_fretboardRow, !scale);
-    setRowVisible(m_colorRow, !scale);
+    // a run (the scale, a rudiment) is played note by note in its degree colours: Arp / Chord, the whole-progression
+    // view and the colour choice change nothing there, so they are not shown (rudiment: user 2026-12-10)
+    const bool run = scale || m_session->state().moduleId == rudimentModuleId;
+    m_playHost->setVisible(!run);
+    setRowVisible(m_fretboardRow, !run);
+    setRowVisible(m_colorRow, !run);
     setRowVisible(m_avoidRow, scale); // avoid/characteristic notes are a scale-practice overlay
     setRowVisible(m_droneRow, scale); // the drone accompaniment is scale-only too
 }

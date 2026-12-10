@@ -1573,6 +1573,23 @@ TEST_CASE("shell: the rudiment module names its pair and crossing, and the fourt
     const QString key = keyLabel(f.session.state().currentKey);
     REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 5·4번 줄 · 아웃사이드").arg(key));
     REQUIRE(head->timeText() == QStringLiteral("00:00 / 05:00"));
+    // Arp / Chord means nothing for a picking pattern: the 재생 group is not shown here (user 2026-12-10)
+    const auto chordButton = [&shell]() -> QToolButton * {
+        for (QToolButton *button : shell.findChildren<QToolButton *>()) {
+            if (button->accessibleName() == QStringLiteral("재생 방식 Chord")) {
+                return button;
+            }
+        }
+        return nullptr;
+    };
+    REQUIRE(chordButton() != nullptr);
+    REQUIRE_FALSE(chordButton()->isVisible());
+    f.session.setModule("02");
+    QTest::qWait(20);
+    REQUIRE(chordButton()->isVisible()); // back on a chord module
+    f.session.setModule("05");
+    QTest::qWait(20);
+    REQUIRE_FALSE(chordButton()->isVisible());
     f.session.setOption("start", "up");
     REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 5·4번 줄 · 인사이드").arg(key));
     f.session.setOption("notes", "2");
