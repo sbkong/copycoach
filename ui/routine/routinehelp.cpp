@@ -59,6 +59,22 @@ const std::map<std::string, QString> &triadOptionTexts()
     return texts;
 }
 
+// Module 05 options (docs/features/rudiment.md section 5; the inside / outside definitions are its section 12 sources).
+const std::map<std::string, QString> &rudimentOptionTexts()
+{
+    static const std::map<std::string, QString> texts{
+        {"pair", QStringLiteral("연습할 두 줄입니다. 6번 줄이 가장 낮은 줄입니다(5·4는 5번 줄과 4번 줄).")},
+        {"notes",
+         QStringLiteral("한 줄에서 치는 음의 개수입니다. 홀수(1, 3)이면 줄을 넘는 방식이 한 가지만 나옵니다. 짝수(2, "
+                        "4)이면 올라갈 때와 돌아올 때의 방식이 서로 다릅니다.")},
+        {"start",
+         QStringLiteral("첫 음의 피킹 방향입니다. 줄당 음이 홀수일 때 다운으로 시작하면 아웃사이드(낮은 줄 다운, 높은 "
+                        "줄 업), 업으로 시작하면 인사이드(낮은 줄 업, 높은 줄 다운)입니다. 아웃사이드는 피크가 두 줄 "
+                        "바깥을 돌고, 인사이드는 두 줄 사이를 지납니다.")},
+    };
+    return texts;
+}
+
 // Fretboard display segments and the key grid in the inspector (not mode options).
 const std::map<std::string, QString> &displayTexts()
 {
@@ -219,6 +235,49 @@ const std::map<std::string, TopicHead> &topicHeads()
     return heads;
 }
 
+// Module 05's topics (docs/features/rudiment.md), apart so topicHeads stays a readable size.
+const std::map<std::string, TopicHead> &rudimentTopicHeads()
+{
+    using Options = std::map<std::string, std::string>;
+    const Options picking{{"pair", "54"}, {"notes", "1"}, {"start", "down"}};
+    static const std::map<std::string, TopicHead> heads{
+        {"05",
+         {"루디먼트", "루디먼트: 줄 넘기 피킹", HelpExample{"05", "two-string", picking}, {"pair", "notes", "start"}}},
+        {"two-string",
+         {"루디먼트 › 모드",
+          "두 줄: 낮은 줄에서 높은 줄로",
+          HelpExample{"05", "two-string", picking},
+          {"pair", "notes", "start"}}},
+        {"pair",
+         {"루디먼트 › 단계",
+          "줄: 두 줄 한 쌍",
+          HelpExample{"05", "two-string", {{"pair", "32"}, {"notes", "1"}, {"start", "down"}}},
+          {"notes"}}},
+        {"notes",
+         {"루디먼트 › 단계",
+          "줄당 음: 홀수와 짝수",
+          HelpExample{"05", "two-string", {{"pair", "54"}, {"notes", "3"}, {"start", "down"}}},
+          {"start"}}},
+        {"start",
+         {"루디먼트 › 단계",
+          "시작: 다운과 업",
+          HelpExample{"05", "two-string", {{"pair", "54"}, {"notes", "1"}, {"start", "up"}}},
+          {"notes"}}},
+    };
+    return heads;
+}
+
+/// The head of a topic id in either table, or null.
+const TopicHead *topicHead(const std::string &id)
+{
+    for (const auto *heads : {&topicHeads(), &rudimentTopicHeads()}) {
+        if (const auto it = heads->find(id); it != heads->end()) {
+            return &it->second;
+        }
+    }
+    return nullptr;
+}
+
 // Module lines: what goes wrong without it, then what the module is (routine-tips.md section 7).
 const std::map<std::string, QString> &moduleTexts()
 {
@@ -235,6 +294,9 @@ const std::map<std::string, QString> &moduleTexts()
          QStringLiteral("4도 진행은 손에 익어 있지만 2도·3도 진행에서는 코드가 바뀔 때 막힙니다. 세 줄 위에서 "
                         "트라이어드를 사이클로 이어서 막히는 구간을 없앱니다. 버클리 기타과 매 학기 실기 과제입니다. "
                         "사이클·줄세트·자리바꿈 중 하루에 하나만 바꿉니다.")},
+        {"05",
+         QStringLiteral("얼터네이트 피킹에서 가장 어려운 것은 줄을 넘는 순간입니다. 루디먼트는 두 줄을 번갈아 치면서 "
+                        "줄 넘는 동작만 반복합니다. 다운과 업은 줄이 바뀌어도 건너뛰지 않고 번갈아 칩니다.")},
     }; // 04 라인 text lives in routine-tips.md section 7 until the module returns (TODO.md)
     return texts;
 }
@@ -264,6 +326,9 @@ const std::map<std::string, QString> &modeTexts()
          QStringLiteral(
              "인접한 세 줄에 한 음씩 잡는 트라이어드입니다. 2·7 사이클은 세 음이 모두 움직여서 모양 익히기에 "
              "맞습니다. 3·6과 4·5는 공통음을 두고 나머지만 움직여서 스탠다드 진행에 가깝습니다.")},
+        {"two-string",
+         QStringLiteral("인접한 두 줄에서 낮은 줄을 먼저 치고 높은 줄로 넘어갑니다. 음은 연습할 키의 메이저 스케일이고 "
+                        "한 포지션 안에 있습니다. 한 음은 8분음표입니다.")},
         {"open",
          QStringLiteral("클로즈드 보이싱의 가운데 음을 한 옥타브 올린 보이싱입니다. 줄 하나를 건너뛰어서 소리가 넓게 "
                         "퍼집니다. 비워 둔 줄에 7도를 넣으면 드롭 2입니다.")},
@@ -281,7 +346,7 @@ QString lookup(const std::map<std::string, QString> &texts, const std::string &k
 
 QString optionHelp(const std::string &name)
 {
-    for (const auto *texts : {&optionTexts(), &triadOptionTexts(), &displayTexts()}) {
+    for (const auto *texts : {&optionTexts(), &triadOptionTexts(), &rudimentOptionTexts(), &displayTexts()}) {
         const QString text = lookup(*texts, name);
         if (!text.isEmpty()) {
             return text;
@@ -302,24 +367,24 @@ QString modeHelp(const std::string &modeId)
 
 std::optional<HelpTopic> helpTopic(const std::string &id)
 {
-    const auto head = topicHeads().find(id);
-    if (head == topicHeads().end()) {
+    const TopicHead *head = topicHead(id);
+    if (head == nullptr) {
         return std::nullopt;
     }
     HelpTopic topic;
     topic.id = id;
-    topic.crumb = QString::fromUtf8(head->second.crumb);
-    topic.title = QString::fromUtf8(head->second.title);
+    topic.crumb = QString::fromUtf8(head->crumb);
+    topic.title = QString::fromUtf8(head->title);
     for (const QString &text : {moduleHelp(id), modeHelp(id), optionHelp(id)}) {
         if (!text.isEmpty()) {
             topic.paragraphs.push_back(text);
         }
     }
-    if (!moduleHelp(id).isEmpty() && head->second.example) { // a module topic: its example mode's line too
-        topic.paragraphs.push_back(modeHelp(head->second.example->modeId));
+    if (!moduleHelp(id).isEmpty() && head->example) { // a module topic: its example mode's line too
+        topic.paragraphs.push_back(modeHelp(head->example->modeId));
     }
-    topic.example = head->second.example;
-    topic.related = head->second.related;
+    topic.example = head->example;
+    topic.related = head->related;
     return topic;
 }
 

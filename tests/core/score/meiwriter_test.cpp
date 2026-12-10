@@ -169,6 +169,43 @@ TEST_CASE("mei: tab without rhythm writes a smaller staff, no duration symbols o
     loaded(toolkit, mei);
 }
 
+TEST_CASE("mei: a beat's pick stroke is written as a down-bow or up-bow sign and Verovio draws it")
+{
+    // rudiment.md section 5: B2 on string 5 down, E2 on string 4 up, as eighths.
+    model::ScoreSpec spec;
+    model::MeasureSpec measure;
+    for (int i = 0; i < 8; ++i) {
+        model::BeatSpec beat{model::Dur::Eighth, {theory::StringFret{i % 2 == 0 ? 5 : 4, 2}}, false};
+        beat.pick = i % 2 == 0 ? theory::PickStroke::Down : theory::PickStroke::Up;
+        measure.beats.push_back(beat);
+    }
+    spec.measures.push_back(measure);
+    model::IdGenerator ids = model::IdGenerator::seeded(1);
+    const model::Score score = model::buildScore(spec, ids);
+    const auto count = [](const std::string &text, const std::string &what) {
+        std::size_t n = 0;
+        for (std::size_t at = text.find(what); at != std::string::npos; at = text.find(what, at + 1)) {
+            ++n;
+        }
+        return n;
+    };
+    MeiOptions notation;
+    notation.notationOnly = true;
+    const std::string mei = writeMei(score, notation);
+    REQUIRE(count(mei, "artic=\"dnbow\"") == 4);
+    REQUIRE(count(mei, "artic=\"upbow\"") == 4);
+    vrv::Toolkit toolkit(false);
+    const std::string svg = loaded(toolkit, mei).RenderToSVG(1);
+    REQUIRE(count(mei, "<beam>") == 4); // two eighths to the beat, beamed (plain beats too since 2026-12-10)
+    REQUIRE(count(svg, "#E610") == 4); // SMuFL stringsDownBow
+    REQUIRE(count(svg, "#E612") == 4); // SMuFL stringsUpBow
+    // The TAB staff carries none: Verovio 6.3.0 ignores <artic> in a tabGrp and crashes on one in a tab note.
+    MeiOptions tab;
+    tab.tabOnly = true;
+    tab.tabRhythm = false;
+    REQUIRE_FALSE(writeMei(score, tab).contains("<artic"));
+}
+
 TEST_CASE("mei: spelling follows the key signature and marks the key's own accidentals as gestural")
 {
     using detail::spell;

@@ -42,7 +42,7 @@ QLabel *groupLabel(const QString &text, const Theme &theme, QWidget *parent)
 
 std::string moduleIdOf(int module)
 {
-    return QStringLiteral("0%1").arg(module + 1).toStdString();
+    return std::string(routine::moduleIds.at(static_cast<std::size_t>(module)));
 }
 
 } // namespace

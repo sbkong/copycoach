@@ -23,6 +23,31 @@ QString rootStringLabel(const std::string &value)
     return found == strings.end() ? QString::fromStdString(value) : found->second;
 }
 
+/// Values whose word depends on the option they belong to: a scale mode 1..7 is its name, and the rudiment module's
+/// "up" is 업 where a direction's is 상행. Empty when the option has no word of its own for the value.
+QString ownLabel(const std::string &name, const std::string &value)
+{
+    static const std::map<std::string, QString> modeNames{
+        {"1", QStringLiteral("이오니안")},
+        {"2", QStringLiteral("도리안")},
+        {"3", QStringLiteral("프리지안")},
+        {"4", QStringLiteral("리디안")},
+        {"5", QStringLiteral("믹솔리디안")},
+        {"6", QStringLiteral("에올리안")},
+        {"7", QStringLiteral("로크리안")},
+    };
+    if (name == "mode" && modeNames.contains(value)) { // user 2026-11-28: words, not 1..7
+        return modeNames.at(value);
+    }
+    if (name == "start") {
+        return value == "up" ? QStringLiteral("업") : QStringLiteral("다운");
+    }
+    if (name == "pair" && value.size() == 2) { // two strings, the lower one first: "54" reads 5·4
+        return QStringLiteral("%1·%2").arg(QLatin1Char(value[0])).arg(QLatin1Char(value[1]));
+    }
+    return {};
+}
+
 } // namespace
 
 QString optionLabel(const std::string &name, const std::string &value)
@@ -41,17 +66,8 @@ QString optionLabel(const std::string &name, const std::string &value)
         {"up", QStringLiteral("상행")}, // words, not arrows (user 2026-12-04)
         {"down", QStringLiteral("하행")},
     };
-    static const std::map<std::string, QString> modeNames{
-        {"1", QStringLiteral("이오니안")},
-        {"2", QStringLiteral("도리안")},
-        {"3", QStringLiteral("프리지안")},
-        {"4", QStringLiteral("리디안")},
-        {"5", QStringLiteral("믹솔리디안")},
-        {"6", QStringLiteral("에올리안")},
-        {"7", QStringLiteral("로크리안")},
-    };
-    if (name == "mode" && modeNames.contains(value)) { // user 2026-11-28: words, not 1..7
-        return modeNames.at(value);
+    if (const QString own = ownLabel(name, value); !own.isEmpty()) {
+        return own;
     }
     const auto it = labels.find(value);
     if (it != labels.end()) {
@@ -77,6 +93,9 @@ QString optionTitle(const std::string &name)
         {"inversion", QStringLiteral("전위")},
         {"cycle", QStringLiteral("사이클")},
         {"direction", QStringLiteral("방향")},
+        {"pair", QStringLiteral("줄")},
+        {"notes", QStringLiteral("줄당 음")},
+        {"start", QStringLiteral("시작")},
     };
     const auto it = titles.find(name);
     return it == titles.end() ? QString::fromStdString(name) : it->second;

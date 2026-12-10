@@ -4,6 +4,7 @@
 
 #include "core/theory/constants.h"
 #include "ui/audio/audioservice.h"
+#include "ui/routine/modulesettings.h"
 #include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
 
@@ -24,9 +25,11 @@ namespace
 constexpr int maxCountInBars = 4;
 constexpr int maxTimerMinutes = 120;
 constexpr std::array<const char *, 5> timeSignatures{"4/4", "3/4", "6/8", "2/4", "5/4"};
-constexpr std::array<const char *, 3> timerLabels{"스케일",
-                                                  "쉘 + 드롭 2",
-                                                  "트라이어드"}; // module names, no numbers (user 2026-12-06)
+constexpr std::array<const char *, routine::moduleCount> timerLabels{
+    "스케일",
+    "쉘 + 드롭 2",
+    "트라이어드",
+    "루디먼트"}; // module names, no numbers (user 2026-12-06)
 
 } // namespace
 
@@ -139,11 +142,9 @@ void PracticePage::saveTimerMinutes()
     if (m_syncing) {
         return;
     }
-    nlohmann::json minutes = nlohmann::json::array();
-    for (const QSpinBox *spin : m_timer) {
-        minutes.push_back(spin->value());
+    for (std::size_t i = 0; i < m_timer.size(); ++i) {
+        setModuleMinutes(*m_settings, static_cast<int>(i), m_timer[i]->value());
     }
-    m_settings->setValue(setting::Key::PracticeTimerMinutes, minutes);
 }
 
 void PracticePage::bindSimpleControls()
@@ -184,9 +185,8 @@ void PracticePage::syncFromSettings()
     m_guitar->setCurrentIndex(
         std::max(0, m_guitar->findData(m_settings->stringValue(setting::Key::PracticeGuitarSound))));
     m_piano->setCurrentIndex(std::max(0, m_piano->findData(m_settings->stringValue(setting::Key::PracticePianoSound))));
-    const nlohmann::json minutes = m_settings->value(setting::Key::PracticeTimerMinutes);
     for (std::size_t i = 0; i < m_timer.size(); ++i) {
-        m_timer[i]->setValue(minutes.is_array() && minutes.size() > i ? minutes[i].get<int>() : 10);
+        m_timer[i]->setValue(moduleMinutes(*m_settings, static_cast<int>(i)));
     }
     m_tempo->setValue(m_settings->intValue(setting::Key::PracticeTempoDefault));
     m_timeSig->setCurrentIndex(

@@ -656,7 +656,7 @@ TEST_CASE("shell: the today rows and the mode buttons follow the session and dri
     QTest::qWait(50);
     auto *modules = shell.findChild<TodayPanel *>();
     REQUIRE(modules != nullptr);
-    REQUIRE(TodayPanel::moduleCount == 3); // 04 라인 left the app 2026-12-05
+    REQUIRE(TodayPanel::moduleCount == 4); // 04 라인 left 2026-12-05; the rudiment module "05" came 2026-12-10
     const auto modeButton = [&](const QString &name) -> QToolButton * {
         for (QToolButton *b : shell.findChildren<QToolButton *>()) {
             if (b->accessibleName() == name) {
@@ -1552,4 +1552,35 @@ TEST_CASE("instrument panel: the avoid note sounding now turns light, the other 
     REQUIRE(std::ranges::any_of(dots, [](const FretDot &dot) {
         return dot.avoid && dot.fill == QColor(Qt::black);
     }));
+}
+
+TEST_CASE("shell: the rudiment module names its pair and crossing, and the fourth module action opens it")
+{
+    // docs/features/rudiment.md sections 2 and 3 (user 2026-12-10).
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    QTest::qWait(50);
+    f.actions.action(action::Id::RoutineModuleN, 4)->trigger(); // Ctrl+Alt+4: the fourth module is "05"
+    QTest::qWait(50);
+    REQUIRE(f.session.state().moduleId == "05");
+    auto *head = shell.findChild<ModuleHead *>();
+    REQUIRE(head != nullptr);
+    const QString key = keyLabel(f.session.state().currentKey);
+    REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 5·4번 줄 · 아웃사이드").arg(key));
+    REQUIRE(head->timeText() == QStringLiteral("00:00 / 05:00"));
+    f.session.setOption("start", "up");
+    REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 5·4번 줄 · 인사이드").arg(key));
+    f.session.setOption("notes", "2");
+    f.session.setOption("pair", "32");
+    REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 3·2번 줄 · 번갈아").arg(key));
+    f.session.setOption("notes", "3");
+    f.session.setOption("pair", "54");
+    f.session.setOption("start", "down");
+    QTest::qWait(300); // the strip engraves off the event loop
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    REQUIRE(shell.grab().save(shots.filePath(QStringLiteral("rudiment-shell.png")))); // for eyes: the stroke signs
 }

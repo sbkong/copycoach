@@ -79,6 +79,22 @@
           }
         }
       ]
+    },
+    {
+      "id": "05",
+      "name": "루디먼트",
+      "default_minutes": 5,
+      "modes": [
+        {
+          "id": "two-string",
+          "name": "두 줄",
+          "options": {
+            "pair": ["54", "65", "43", "32", "21"],
+            "notes": ["1", "2", "3", "4"],
+            "start": ["down", "up"]
+          }
+        }
+      ]
     }
   ],
   "weekday_plan": {

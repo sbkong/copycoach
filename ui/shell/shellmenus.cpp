@@ -874,7 +874,7 @@ void Shell::wireRoutineNavigation()
     }
     for (int n = 1; n <= routine::RoutineTimer::moduleCount; ++n) {
         connect(m_actions->action(Id::RoutineModuleN, n), &QAction::triggered, this, [this, n] {
-            m_session->setModule(QStringLiteral("0%1").arg(n).toStdString());
+            m_session->setModule(std::string(routine::moduleIds.at(static_cast<std::size_t>(n) - 1)));
         });
     }
 }

@@ -3,8 +3,11 @@
 #include "ui/routine/routinetimer.h"
 
 #include "generated/settingkeys.h"
+#include "ui/routine/modulesettings.h"
 #include "ui/routine/routinesession.h"
 #include "ui/shell/settings.h"
+
+#include <algorithm>
 
 namespace cc::ui
 {
@@ -14,7 +17,6 @@ namespace
 
 constexpr int secondsPerMinute = 60;
 constexpr int clockIntervalMs = 1000;
-constexpr int defaultMinutes = 10;
 
 } // namespace
 
@@ -37,8 +39,7 @@ RoutineTimerController::RoutineTimerController(Settings &settings, RoutineSessio
 
 int RoutineTimerController::moduleIndexOf(const std::string &moduleId)
 {
-    const int number = moduleId.size() == 2 ? (moduleId[1] - '0') : 0;
-    return number >= 1 && number <= routine::RoutineTimer::moduleCount ? number - 1 : 0;
+    return std::max(0, routine::moduleIndexOf(moduleId));
 }
 
 const routine::RoutineTimer &RoutineTimerController::timer() const
@@ -53,10 +54,10 @@ int RoutineTimerController::currentModule() const
 
 int RoutineTimerController::lengthSeconds(int module) const
 {
-    const nlohmann::json minutes = m_settings->value(setting::Key::PracticeTimerMinutes);
-    const auto index = static_cast<std::size_t>(module);
-    const int value = minutes.is_array() && minutes.size() > index ? minutes[index].get<int>() : defaultMinutes;
-    return value * secondsPerMinute;
+    if (module < 0 || module >= routine::moduleCount) {
+        return 0;
+    }
+    return moduleMinutes(*m_settings, module) * secondsPerMinute;
 }
 
 QString RoutineTimerController::moduleLabel(int module) const
@@ -66,7 +67,7 @@ QString RoutineTimerController::moduleLabel(int module) const
     if (index < modules.size()) {
         return QString::fromStdString(modules[index].name); // no "01 " prefix (user 2026-11-28)
     }
-    return QStringLiteral("0%1").arg(module + 1);
+    return {};
 }
 
 QString RoutineTimerController::remainingText() const

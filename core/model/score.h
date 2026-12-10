@@ -4,6 +4,7 @@
 
 #include "core/model/duration.h"
 #include "core/model/id.h"
+#include "core/theory/pickstroke.h"
 #include "core/theory/tuning.h"
 
 #include <cstddef>
@@ -36,6 +37,7 @@ struct Beat {
     std::optional<Tuplet> tuplet;
     bool rest = false;
     std::vector<Note> notes; // empty when rest
+    theory::PickStroke pick = theory::PickStroke::None; // the down/up sign over the beat (rudiment.md)
 
     [[nodiscard]] Tick ticks() const
     {

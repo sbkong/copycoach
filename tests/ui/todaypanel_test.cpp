@@ -98,17 +98,31 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     }
     REQUIRE(fifteen != nullptr);
     fifteen->trigger();
-    REQUIRE(f.settings.value(setting::Key::PracticeTimerMinutes) == nlohmann::json({10, 10, 15}));
+    // stored by module id since 2026-12-10 (rudiment.md section 9-2)
+    REQUIRE(f.settings.value(setting::Key::PracticeTimerMinutes)
+            == nlohmann::json({{"01", 10}, {"02", 10}, {"03", 15}, {"05", 5}}));
     REQUIRE(f.timer.lengthSeconds(2) == 15 * 60);
-    f.settings.setValue(setting::Key::PracticeTimerMinutes, nlohmann::json({5, 10, 15}));
+    f.settings.setValue(setting::Key::PracticeTimerMinutes, nlohmann::json({5, 10, 15})); // an older file's array
     REQUIRE(panel.minutesButton(0)->minutes() == 5);
+    REQUIRE(panel.minutesButton(3)->minutes() == 5); // the array has no fourth value: the rudiment's default
     // checks: practice.module-enabled (proposal b: an unchecked module is not today's)
     REQUIRE(panel.includeBox(0)->isChecked());
     panel.includeBox(0)->setChecked(false);
-    REQUIRE(f.settings.value(setting::Key::PracticeModuleEnabled) == nlohmann::json({false, true, true}));
-    f.settings.setValue(setting::Key::PracticeModuleEnabled, nlohmann::json({true, false, true}));
+    REQUIRE(f.settings.value(setting::Key::PracticeModuleEnabled)
+            == nlohmann::json({{"01", false}, {"02", true}, {"03", true}, {"05", false}}));
+    f.settings.setValue(setting::Key::PracticeModuleEnabled, nlohmann::json({true, false, true})); // an older file
     REQUIRE(panel.includeBox(0)->isChecked());
     REQUIRE_FALSE(panel.includeBox(1)->isChecked());
+    REQUIRE_FALSE(panel.includeBox(3)->isChecked()); // the rudiment module is left out until it is checked
+    // the fourth row is the rudiment module "05": an id is not its place (rudiment.md section 9-1)
+    REQUIRE(panel.nameButton(3)->text() == QStringLiteral("루디먼트"));
+    panel.nameButton(3)->click();
+    REQUIRE(f.session.state().moduleId == "05");
+    REQUIRE(f.timer.lengthSeconds(3) == 5 * 60);
+    panel.includeBox(3)->setChecked(true);
+    REQUIRE(f.settings.value(setting::Key::PracticeModuleEnabled)
+            == nlohmann::json({{"01", true}, {"02", false}, {"03", true}, {"05", true}}));
+    f.session.setModule("03"); // back where the rest of this test expects the session
     // a finished segment shows its time with a check
     f.timer.toggle();
     f.timer.advance(15 * 60);

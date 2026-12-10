@@ -57,6 +57,12 @@ TEST_CASE("definition: data/routines/default.json loads and equals the built-in 
     const ModeDefinition &open = builtIn.modules[2].modes[1];
     REQUIRE(open.id == "open");
     REQUIRE(open.options.at("cycle") == std::vector<std::string>{"2-7", "3-6"});
+    // Module 05 is the fourth one: an id is not its place (rudiment.md section 9-1).
+    REQUIRE(builtIn.modules.size() == moduleIds.size());
+    REQUIRE(builtIn.modules[3].id == "05");
+    REQUIRE(moduleIndexOf("05") == 3);
+    REQUIRE(moduleIndexOf("04") == -1);
+    REQUIRE(builtIn.modules[3].modes.front().options.at("pair").front() == "54");
 }
 
 TEST_CASE("definition: broken files are reported as values, not crashes")
@@ -67,10 +73,11 @@ TEST_CASE("definition: broken files are reported as values, not crashes")
     writeText(dir / "newer.json", R"({"schema_version": 99, "modules": []})");
     REQUIRE(loadRoutineDefinition(dir / "newer.json").error().code == ErrorCode::SchemaTooNew);
 
-    writeText(dir / "badid.json", R"({"schema_version": 1, "modules": [{"id": "05", "modes": []}]})");
+    // "04" is the line module that left the app 2026-12-05: its id stays unused (rudiment.md section 9-1)
+    writeText(dir / "badid.json", R"({"schema_version": 1, "modules": [{"id": "04", "modes": []}]})");
     const auto badId = loadRoutineDefinition(dir / "badid.json");
     REQUIRE(badId.error().code == ErrorCode::FileCorrupt);
-    REQUIRE(badId.error().detail.contains("05"));
+    REQUIRE(badId.error().detail.contains("04"));
 
     writeText(dir / "badkeys.json", R"({"schema_version": 1, "modules": [{"id": "01", "modes": []}],
                                         "weekday_plan": {"mon": {"mode": 2, "keys": ["C", "H"]}}})");
@@ -82,7 +89,18 @@ TEST_CASE("definition: broken files are reported as values, not crashes")
     writeText(dir / "nomodes.json", R"({"schema_version": 1, "modules": [{"id": "02", "modes": []}]})");
     REQUIRE(loadRoutineDefinition(dir / "nomodes.json").error().code == ErrorCode::FileCorrupt); // 04 left 2026-12-05
 
-    writeText(dir / "custom.json", R"({"schema_version": 1, "modules": [{"id": "02", "modes": [{"id": "x"}]}],
+    // the views index modules by place, so a file lists every module in routine order (rudiment.md section 9-1)
+    writeText(dir / "partial.json", R"({"schema_version": 1, "modules": [{"id": "01", "modes": [{"id": "x"}]}]})");
+    REQUIRE(loadRoutineDefinition(dir / "partial.json").error().code == ErrorCode::FileCorrupt);
+    writeText(dir / "order.json", R"({"schema_version": 1, "modules": [{"id": "02", "modes": [{"id": "x"}]},
+                                                                      {"id": "01", "modes": [{"id": "x"}]}]})");
+    REQUIRE(loadRoutineDefinition(dir / "order.json").error().code == ErrorCode::FileCorrupt);
+
+    writeText(dir / "custom.json", R"({"schema_version": 1,
+                                       "modules": [{"id": "01", "modes": [{"id": "x"}]},
+                                                   {"id": "02", "modes": [{"id": "x"}]},
+                                                   {"id": "03", "modes": [{"id": "x"}]},
+                                                   {"id": "05", "modes": [{"id": "x"}]}],
                                        "weekday_plan": {"tue": {"mode": 5, "keys": ["Eb", "Ab"]}}})");
     const auto custom = loadRoutineDefinition(dir / "custom.json");
     REQUIRE(custom.has_value());

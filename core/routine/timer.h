@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
+#include "core/routine/definition.h"
+
 #include <array>
 #include <cstdint>
 
@@ -21,7 +23,7 @@ enum class TimerState : std::uint8_t {
 class RoutineTimer
 {
 public:
-    static constexpr int moduleCount = 3; // 01 scale · 02 shell+drop 2 · 03 triads (04 lines: TODO.md)
+    static constexpr int moduleCount = routine::moduleCount; // one segment per module in routine order
 
     /// Enters a module: loads its segment length and goes Idle. Elapsed time of every module is kept.
     void enterModule(int module, int lengthSeconds);

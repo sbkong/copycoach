@@ -12,6 +12,7 @@ set(CC_TEST_SOURCES
     core/theory/chord_test.cpp
     core/theory/shellloop_table_test.cpp
     core/theory/scaleform_test.cpp
+    core/theory/rudiment_test.cpp
     core/theory/triadcycle_test.cpp
     core/theory/weekdayplan_test.cpp
     core/theory/chordsymbol_test.cpp

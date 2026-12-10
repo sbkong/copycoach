@@ -17,6 +17,7 @@ struct BeatSpec {
     std::vector<theory::StringFret> notes; // empty = rest
     bool tieToNext = false; // every note of this beat ties into the same string's note on the next beat
     int dots = 0; // last so the older {dur, notes, tie} initialisers stay valid
+    theory::PickStroke pick = theory::PickStroke::None;
 };
 
 struct MeasureSpec {

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
+#include "core/routine/definition.h"
 #include "generated/settingkeys.h"
 #include "ui/prefs/preferencesdialog.h"
 
@@ -50,7 +51,7 @@ private:
     QComboBox *m_metronome;
     QComboBox *m_guitar;
     QComboBox *m_piano;
-    std::array<QSpinBox *, 3> m_timer{};
+    std::array<QSpinBox *, routine::moduleCount> m_timer{};
     QSpinBox *m_tempo;
     QComboBox *m_timeSig;
     QCheckBox *m_autoAssign;

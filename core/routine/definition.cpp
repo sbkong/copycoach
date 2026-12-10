@@ -61,8 +61,8 @@ Result<ModeDefinition> parseMode(const json &node, const std::filesystem::path &
 Result<ModuleDefinition> parseModule(const json &node, const std::filesystem::path &path)
 {
     const std::string id = node.value("id", "");
-    if (id.size() != 2 || id < "01" || id > "03") {
-        return corrupt(path, R"(module id must be "01".."03", got ")" + id + "\"");
+    if (moduleIndexOf(id) < 0) {
+        return corrupt(path, "unknown module id \"" + id + "\"");
     }
     ModuleDefinition module{id, node.value("name", ""), node.value("default_minutes", 10), {}};
     if (module.defaultMinutes <= 0) {
@@ -133,7 +133,14 @@ Result<RoutineDefinition> loadRoutineDefinition(const std::filesystem::path &pat
         if (!module) {
             return std::unexpected(module.error());
         }
+        // the views index modules by place (timer segment, settings row): the file must list all of them in order
+        if (moduleIndexOf(module->id) != static_cast<int>(definition.modules.size())) {
+            return corrupt(path, "module \"" + module->id + "\" is out of order");
+        }
         definition.modules.push_back(std::move(*module));
+    }
+    if (definition.modules.size() != moduleIds.size()) {
+        return corrupt(path, "modules incomplete");
     }
     const json plan = document->value("weekday_plan", json::object());
     for (std::size_t day = 0; day < weekdayKeys.size(); ++day) {
@@ -146,6 +153,24 @@ Result<RoutineDefinition> loadRoutineDefinition(const std::filesystem::path &pat
     }
     return definition;
 }
+
+namespace
+{
+
+/// 05: alternate picking across two strings (user 2026-12-10; docs/features/rudiment.md section 4).
+ModuleDefinition rudimentModule()
+{
+    return ModuleDefinition{
+        "05",
+        "루디먼트",
+        5,
+        {ModeDefinition{
+            "two-string",
+            "두 줄",
+            {{"pair", {"54", "65", "43", "32", "21"}}, {"notes", {"1", "2", "3", "4"}}, {"start", {"down", "up"}}}}}};
+}
+
+} // namespace
 
 RoutineDefinition builtInRoutineDefinition()
 {
@@ -182,6 +207,7 @@ RoutineDefinition builtInRoutineDefinition()
                                           {"cycle", {"2-7", "3-6", "4-5"}},
                                           {"direction", {"up", "down"}}}},
                           ModeDefinition{"open", "오픈", {{"cycle", {"2-7", "3-6"}}, {"direction", {"up", "down"}}}}}},
+        rudimentModule(),
     }; // 04 라인 (Wes lines) left the app 2026-12-05: user, until the fingerings are confirmed (TODO.md)
     for (std::size_t day = 0; day < definition.weekdayPlan.size(); ++day) {
         definition.weekdayPlan[day] = theory::defaultWeekdayPlan(static_cast<theory::Weekday>(day));

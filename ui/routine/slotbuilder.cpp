@@ -5,6 +5,7 @@
 #include "ui/routine/optionnames.h"
 
 #include "core/theory/chord.h"
+#include "core/theory/rudiment.h"
 #include "core/theory/scaleform.h"
 #include "core/theory/shellvoicing.h"
 #include "core/theory/triadcycle.h"
@@ -286,6 +287,34 @@ std::vector<Slot> scaleSlots(const routine::RoutineState &state, const theory::T
     return {slot};
 }
 
+/// Module 05 (rudiment.md section 5): one slot, the two-string pattern in the key's major scale with its strokes.
+/// No note is the "root" here: the root display option must not thin a picking pattern.
+std::vector<Slot> rudimentSlots(const routine::RoutineState &state, const theory::Tuning &tuning)
+{
+    const int lowString = std::clamp(option(state, "pair", "54").left(1).toInt(), 2, tuning.stringCount());
+    const int count =
+        std::clamp(option(state, "notes", "1").toInt(), theory::rudimentMinNotes, theory::rudimentMaxNotes);
+    const theory::PickStroke start =
+        option(state, "start", "down") == QStringLiteral("up") ? theory::PickStroke::Up : theory::PickStroke::Down;
+    Slot slot;
+    slot.name = keyLabel(state.currentKey) + QStringLiteral(" 메이저");
+    slot.chordColor = Token::ChordCColor;
+    slot.isScaleRun = true;
+    for (const theory::RudimentNote &note :
+         theory::twoStringPattern(state.currentKey, lowString, count, start, tuning)) {
+        SlotNote slotNote{note.position,
+                          QString::number(note.parentDegree),
+                          keyLabel(tuning.pitchClassAt(note.position)),
+                          DotKind::Scale,
+                          false,
+                          scaleDegreeColor(note.parentDegree)};
+        slotNote.scaleDegree = note.parentDegree;
+        slot.notes.push_back(slotNote);
+        slot.pickStrokes.push_back(note.stroke);
+    }
+    return {slot};
+}
+
 template<typename Enum>
 Enum lookup(const QString &value, const std::map<QString, Enum> &table, Enum fallback)
 {
@@ -357,6 +386,9 @@ std::vector<Slot> buildSlots(const routine::RoutineState &state, const theory::T
     }
     if (state.moduleId == "03") {
         return triadSlots(state, tuning);
+    }
+    if (state.moduleId == "05") {
+        return rudimentSlots(state, tuning);
     }
     return {};
 }

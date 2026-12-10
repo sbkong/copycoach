@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
+#include "core/routine/definition.h"
 #include "core/routine/journal.h"
 
 #include <QTimer>
@@ -69,7 +70,7 @@ class TodayPanel final : public QWidget
 {
     Q_OBJECT
 public:
-    static constexpr int moduleCount = 3;
+    static constexpr int moduleCount = routine::moduleCount;
 
     TodayPanel(const Theme &theme, const TodaySources &sources, QWidget *parent = nullptr);
 
@@ -110,7 +111,6 @@ private:
     void syncRow(int module);
     void syncRowTime(const Row &row, int module, bool current);
     [[nodiscard]] int rowHeight() const;
-    void writeEnabled();
     void writeMinutes(int module, int minutes);
     void loadJournal();
     void scheduleSave();

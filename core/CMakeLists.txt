@@ -21,6 +21,9 @@ set(CC_CORE_SOURCES
     theory/shellvoicing.cpp
     theory/scaleform.h
     theory/scaleform.cpp
+    theory/pickstroke.h
+    theory/rudiment.h
+    theory/rudiment.cpp
     theory/triadcycle.h
     theory/triadcycle.cpp
     theory/weekdayplan.h

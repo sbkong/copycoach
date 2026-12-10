@@ -151,6 +151,20 @@ model::Note noteFromJson(const json &node, int strings)
     return note;
 }
 
+/// "pick": "down" / "up", absent when the beat names no stroke (files from before 2026-12-10 have none).
+theory::PickStroke pickFromJson(const json &node)
+{
+    const auto pick = node.find("pick");
+    if (pick == node.end() || !pick->is_string()) {
+        return theory::PickStroke::None;
+    }
+    const std::string value = pick->get<std::string>();
+    if (value == "down") {
+        return theory::PickStroke::Down;
+    }
+    return value == "up" ? theory::PickStroke::Up : theory::PickStroke::None;
+}
+
 model::Beat beatFromJsonOrThrow(const json &node, std::size_t trackCount, int strings)
 {
     model::Beat beat;
@@ -165,6 +179,7 @@ model::Beat beatFromJsonOrThrow(const json &node, std::size_t trackCount, int st
                                     static_cast<int>(intAt(*tuplet, "numbase", 1, maxTupletPart))};
     }
     beat.rest = boolAt(node, "rest", false);
+    beat.pick = pickFromJson(node);
     for (const json &note : arrayAt(node, "notes", io::maxNotesPerBeat)) {
         beat.notes.push_back(noteFromJson(note, strings));
     }
@@ -194,6 +209,9 @@ json beatToJson(const model::Beat &beat)
     };
     if (beat.tuplet) {
         out["tuplet"] = {{"num", beat.tuplet->num}, {"numbase", beat.tuplet->numbase}};
+    }
+    if (beat.pick != theory::PickStroke::None) {
+        out["pick"] = beat.pick == theory::PickStroke::Down ? "down" : "up";
     }
     return out;
 }

@@ -127,7 +127,7 @@ std::vector<std::size_t> RoutineSession::measureCounts() const
     std::vector<std::size_t> counts;
     counts.reserve(m_slots.size());
     for (const Slot &slot : m_slots) {
-        counts.push_back(slot.isScaleRun ? routine::scaleRunMeasures(playedVoicing(slot), m_state.timeSig).size() : 1);
+        counts.push_back(slot.isScaleRun ? runMeasures(slot).size() : 1);
     }
     return counts;
 }
@@ -178,6 +178,19 @@ routine::Voicing RoutineSession::playedVoicing(const Slot &slot) const
     return voicing;
 }
 
+/// A run slot's measures: a rudiment's picking pattern (every note, with its stroke), or the scale up and down.
+std::vector<model::MeasureSpec> RoutineSession::runMeasures(const Slot &slot) const
+{
+    if (slot.pickStrokes.empty()) {
+        return routine::scaleRunMeasures(playedVoicing(slot), m_state.timeSig);
+    }
+    routine::Voicing pattern;
+    for (const SlotNote &note : slot.notes) {
+        pattern.push_back(note.position);
+    }
+    return routine::patternMeasures(pattern, slot.pickStrokes, m_state.timeSig);
+}
+
 model::Score RoutineSession::buildScore() const
 {
     model::ScoreSpec spec;
@@ -185,14 +198,9 @@ model::Score RoutineSession::buildScore() const
     spec.tempoBpm = m_state.tempoBpm;
     spec.tuning = m_tuning;
     for (const Slot &slot : m_slots) {
-        const routine::Voicing voicing = playedVoicing(slot);
-        if (slot.isScaleRun) {
-            const auto measures = routine::scaleRunMeasures(voicing, m_state.timeSig);
-            spec.measures.insert(spec.measures.end(), measures.begin(), measures.end());
-        } else {
-            const auto measures = routine::slotMeasures({voicing}, m_state.timeSig, m_style);
-            spec.measures.insert(spec.measures.end(), measures.begin(), measures.end());
-        }
+        const auto measures = slot.isScaleRun ? runMeasures(slot)
+                                              : routine::slotMeasures({playedVoicing(slot)}, m_state.timeSig, m_style);
+        spec.measures.insert(spec.measures.end(), measures.begin(), measures.end());
     }
     model::IdGenerator ids;
     model::Score score = model::buildScore(spec, ids);
@@ -206,7 +214,7 @@ model::Score RoutineSession::buildScore() const
             score.measures[measure].chords.push_back({ids.next(), 0, m_slots[i].name.toStdString()});
         }
     }
-    if (m_drone && m_slots.size() == 1 && m_slots.front().isScaleRun) {
+    if (m_drone && m_slots.size() == 1 && m_slots.front().isScaleRun && m_slots.front().pickStrokes.empty()) {
         addDrone(score, ids); // the scale becomes a duet: the run over a sustained root + fifth
     }
     return score;
@@ -476,11 +484,18 @@ void RoutineSession::setPlayingMeasure(int measure)
 }
 
 /// The scale slot's played positions in run order: up the form, then back down (the top note once), as the
-/// sequencer plays them (sequencer.cpp scaleRunMeasures).
+/// sequencer plays them (sequencer.cpp scaleRunMeasures). A rudiment's pattern is already in playing order.
 routine::Voicing RoutineSession::scaleRunPositions() const
 {
     if (m_slots.size() != 1 || !m_slots.front().isScaleRun) {
         return {};
+    }
+    if (!m_slots.front().pickStrokes.empty()) {
+        routine::Voicing pattern;
+        for (const SlotNote &note : m_slots.front().notes) {
+            pattern.push_back(note.position);
+        }
+        return pattern;
     }
     routine::Voicing form = playedVoicing(m_slots.front());
     if (form.size() < 2) {
@@ -498,11 +513,14 @@ void RoutineSession::setPlayingTick(std::optional<model::Tick> tick)
     std::optional<theory::StringFret> position;
     if (tick) {
         const routine::Voicing run = scaleRunPositions();
-        const model::Tick beatTicks = model::durationTicks(model::beatDur(m_state.timeSig));
-        if (!run.empty() && beatTicks > 0) {
-            const auto last = static_cast<std::int64_t>(run.size()) - 1;
-            const auto index = std::clamp(*tick / beatTicks, std::int64_t{0}, last);
-            position = run[static_cast<std::size_t>(index)];
+        const bool pattern = !run.empty() && !m_slots.front().pickStrokes.empty();
+        // a scale run is one note per beat, played once; a picking pattern is shorter notes, the pass repeating
+        const model::Dur noteDur = pattern ? routine::patternNoteDur(m_state.timeSig) : model::beatDur(m_state.timeSig);
+        const model::Tick noteTicks = model::durationTicks(noteDur);
+        if (!run.empty() && noteTicks > 0) {
+            const auto size = static_cast<std::int64_t>(run.size());
+            const std::int64_t step = std::max<std::int64_t>(*tick / noteTicks, 0);
+            position = run[static_cast<std::size_t>(pattern ? step % size : std::min(step, size - 1))];
         }
     }
     if (position != m_playingScalePos) {

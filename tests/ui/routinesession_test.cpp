@@ -285,3 +285,43 @@ TEST_CASE("routine session: selection and the playable score")
     session.setPlaybackStyle(routine::PlaybackStyle::Arp);
     REQUIRE(session.buildScore().measures[0].beats.size() == 4); // 3 notes + rest
 }
+
+TEST_CASE("routine session: the rudiment module is a looped two-string picking pattern with strokes")
+{
+    // docs/features/rudiment.md sections 5 and 10.
+    RoutineSession session = makeSession();
+    session.setScaleDrone(true);
+    session.setModule("05");
+    REQUIRE(session.state().modeId == "two-string");
+    REQUIRE(session.slotList().size() == 1);
+    const Slot &one = session.slotList().front();
+    REQUIRE(one.isScaleRun);
+    REQUIRE(one.name == QStringLiteral("C 메이저"));
+    REQUIRE(one.notes.size() == 2); // strings 5 and 4, one note each: B2 | E2
+    REQUIRE(one.notes[0].position == theory::StringFret{5, 2});
+    REQUIRE(one.notes[1].position == theory::StringFret{4, 2});
+    REQUIRE(one.pickStrokes == std::vector<theory::PickStroke>{theory::PickStroke::Down, theory::PickStroke::Up});
+
+    session.setOption("notes", "3");
+    session.setOption("start", "up");
+    session.setRootDisplay(RootDisplay::Hide); // must not thin a picking pattern
+    REQUIRE(session.slotList().front().notes.size() == 6);
+    const model::Score score = session.buildScore();
+    REQUIRE(score.tracks.size() == 1); // no drone under a rudiment, whatever the scale's setting
+    REQUIRE(score.measures.size() == 3); // six eighths against eight a bar: three bars until it loops
+    std::size_t index = 0;
+    for (const model::Measure &measure : score.measures) {
+        REQUIRE(measure.beats.size() == 8);
+        for (const model::Beat &beat : measure.beats) {
+            REQUIRE(beat.dur == model::Dur::Eighth);
+            REQUIRE(beat.pick == (index % 2 == 0 ? theory::PickStroke::Up : theory::PickStroke::Down));
+            ++index;
+        }
+    }
+    // the lit note follows the eighths and wraps with the pass: the 8th eighth is the pass's 2nd note again
+    const model::Tick eighth = model::durationTicks(model::Dur::Eighth);
+    session.setPlayingTick(7 * eighth);
+    REQUIRE(session.playingScalePosition() == session.slotList().front().notes[1].position);
+    session.setPlayingTick(23 * eighth);
+    REQUIRE(session.playingScalePosition() == session.slotList().front().notes[5].position);
+}

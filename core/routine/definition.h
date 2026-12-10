@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // routines/default.json (routine-spec.md section 7, routine.md section 4): modules, their modes and option value
@@ -22,8 +23,25 @@ struct ModeDefinition { // NOLINT(bugprone-exception-escape) plain aggregate; st
     std::map<std::string, std::vector<std::string>> options; // option name -> allowed values, first = default
 };
 
+/// The modules in routine order: the index is the timer segment, the settings row and the stats row. An id is not
+/// its position: "04" stays free for the line module that left the app 2026-12-05 (old stats rows carry it), so the
+/// rudiment module is "05" (rudiment.md section 9).
+constexpr std::array<std::string_view, 4> moduleIds{"01", "02", "03", "05"};
+constexpr int moduleCount = static_cast<int>(moduleIds.size());
+
+/// 0-based place of a module id in the routine, -1 for an id the app does not know.
+constexpr int moduleIndexOf(std::string_view id)
+{
+    for (int index = 0; index < moduleCount; ++index) {
+        if (moduleIds[static_cast<std::size_t>(index)] == id) {
+            return index;
+        }
+    }
+    return -1;
+}
+
 struct ModuleDefinition { // NOLINT(bugprone-exception-escape) plain aggregate; string members may allocate
-    std::string id; // "01".."03", same as the stats event module field
+    std::string id; // one of moduleIds, same as the stats event module field
     std::string name;
     int defaultMinutes = 10;
     std::vector<ModeDefinition> modes; // empty while a module is on hold
@@ -37,9 +55,8 @@ struct RoutineDefinition {
 
 constexpr int routineSchemaVersion = 1;
 
-/// Parses and validates the file: ids "01".."03", at least one mode each, non-empty option lists, modes 1..7,
-/// key names. Keys "auto"
-/// resolve to theory::defaultWeekdayPlan.
+/// Parses and validates the file: the modules are exactly moduleIds in that order, at least one mode each, non-empty
+/// option lists, modes 1..7, key names. Keys "auto" resolve to theory::defaultWeekdayPlan.
 Result<RoutineDefinition> loadRoutineDefinition(const std::filesystem::path &path);
 
 /// The compiled-in fallback used when the file is missing or broken (routine.md section 7): same content as

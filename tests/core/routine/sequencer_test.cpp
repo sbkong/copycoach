@@ -125,6 +125,42 @@ TEST_CASE("sequencer: scale run climbs the form then descends, one note per beat
     REQUIRE(measures.back().beats[3].notes.empty());
 }
 
+TEST_CASE("sequencer: a picking pattern is eighths with strokes, repeated until it ends on a bar line")
+{
+    // rudiment.md section 5 rule 3: 4/4 holds eight eighths; passes of 2, 4 and 8 notes fill one measure, 6 take three.
+    const model::TimeSignature fourFour{4, 4};
+    const auto measuresFor = [&](std::size_t notes) {
+        Voicing pattern;
+        std::vector<theory::PickStroke> strokes;
+        for (std::size_t i = 0; i < notes; ++i) {
+            pattern.push_back({i < notes / 2 ? 5 : 4, static_cast<int>(2 + i)});
+            strokes.push_back(i % 2 == 0 ? theory::PickStroke::Down : theory::PickStroke::Up);
+        }
+        return patternMeasures(pattern, strokes, fourFour);
+    };
+    CHECK(measuresFor(2).size() == 1);
+    CHECK(measuresFor(4).size() == 1);
+    CHECK(measuresFor(8).size() == 1);
+    const auto six = measuresFor(6);
+    REQUIRE(six.size() == 3);
+    for (const model::MeasureSpec &measure : six) {
+        REQUIRE(measure.beats.size() == 8);
+        for (const model::BeatSpec &beat : measure.beats) {
+            REQUIRE(beat.dur == model::Dur::Eighth);
+            REQUIRE(beat.notes.size() == 1);
+        }
+    }
+    // the strokes keep alternating across the bar lines and the loop point: note 24 would be a downstroke again
+    CHECK(six[0].beats[0].pick == theory::PickStroke::Down);
+    CHECK(six[0].beats[7].pick == theory::PickStroke::Up);
+    CHECK(six[1].beats[0].pick == theory::PickStroke::Down);
+    CHECK(six[2].beats[7].pick == theory::PickStroke::Up);
+    CHECK(six[0].beats[6].notes.front() == six[0].beats[0].notes.front()); // the pass starts over at its 7th note
+    CHECK(patternNoteDur({6, 8}) == model::Dur::Eighth);
+    CHECK(patternNoteDur({7, 16}) == model::Dur::Sixteenth);
+    CHECK(patternMeasures({}, {}, fourFour).empty());
+}
+
 TEST_CASE("sequence: a second-track note plays on the sustained drone channel, the melody on its own")
 {
     // User 2026-12-09: the drone must ring (a sustained pad channel), not decay like the melody's guitar.

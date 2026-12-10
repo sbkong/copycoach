@@ -5,6 +5,7 @@
 #include "core/routine/definition.h"
 #include "core/theory/pitch.h"
 #include "generated/settingkeys.h"
+#include "ui/routine/modulesettings.h"
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinetimer.h"
 #include "ui/routine/todaypanel.h"
@@ -287,10 +288,9 @@ void AdjustDialog::loadFromState()
     for (std::size_t i = 0; i < state.keys.size() && i < keysToday; ++i) {
         checkValue(m_keys, QString::number(static_cast<int>(state.keys[i])));
     }
-    const nlohmann::json enabled = m_settings->value(setting::Key::PracticeModuleEnabled);
     for (std::size_t i = 0; i < m_blocks.size(); ++i) {
         Block &block = m_blocks[i];
-        block.include->setChecked(!enabled.is_array() || enabled.size() <= i || enabled[i].get<bool>());
+        block.include->setChecked(moduleEnabled(*m_settings, static_cast<int>(i)));
         block.minutes->setMinutes(m_timer->lengthSeconds(static_cast<int>(i)) / secondsPerMinute);
         const std::string modeId = chosenMode(block);
         if (block.modes != nullptr) {
@@ -411,14 +411,10 @@ void AdjustDialog::blockAdjustment(const Block &block, TodayAdjustment &into)
 
 void AdjustDialog::writeSettings() const
 {
-    nlohmann::json enabled = nlohmann::json::array();
-    nlohmann::json minutes = nlohmann::json::array();
-    for (const Block &block : m_blocks) {
-        enabled.push_back(block.include->isChecked());
-        minutes.push_back(block.minutes->minutes());
+    for (std::size_t i = 0; i < m_blocks.size(); ++i) {
+        setModuleEnabled(*m_settings, static_cast<int>(i), m_blocks[i].include->isChecked());
+        setModuleMinutes(*m_settings, static_cast<int>(i), m_blocks[i].minutes->minutes());
     }
-    m_settings->setValue(setting::Key::PracticeModuleEnabled, enabled);
-    m_settings->setValue(setting::Key::PracticeTimerMinutes, minutes);
 }
 
 void AdjustDialog::accept()

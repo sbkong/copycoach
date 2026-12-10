@@ -4,6 +4,7 @@
 
 #include "core/routine/definition.h"
 #include "generated/settingkeys.h"
+#include "ui/routine/modulesettings.h"
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinesession.h"
@@ -206,8 +207,8 @@ TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
     row.include = new QCheckBox(this);
     row.include->setAccessibleName(tr("오늘 포함 %1").arg(id));
     row.include->setToolTip(tr("오늘 연습에 포함"));
-    connect(row.include, &QCheckBox::toggled, this, [this](bool) {
-        writeEnabled();
+    connect(row.include, &QCheckBox::toggled, this, [this, module](bool on) {
+        setModuleEnabled(*m_settings, module, on); // this row alone: the write re-syncs the other rows' checks
     });
     row.include->setFixedHeight(rowHeight());
     line->addWidget(row.include, 0, Qt::AlignTop);
@@ -392,8 +393,7 @@ void TodayPanel::syncRow(int module)
 {
     const Row &row = m_rows[static_cast<std::size_t>(module)];
     const auto at = static_cast<std::size_t>(module);
-    const nlohmann::json enabled = m_settings->value(setting::Key::PracticeModuleEnabled);
-    const bool included = !enabled.is_array() || enabled.size() <= at || enabled[at].get<bool>();
+    const bool included = moduleEnabled(*m_settings, module);
     const QSignalBlocker blockCheck(row.include);
     row.include->setChecked(included);
     row.minutes->setMinutes(m_timer->lengthSeconds(module) / secondsPerMinute);
@@ -435,22 +435,9 @@ void TodayPanel::syncRowTime(const Row &row, int module, bool current)
     row.elapsed->setVisible(done || current);
 }
 
-void TodayPanel::writeEnabled()
-{
-    nlohmann::json enabled = nlohmann::json::array();
-    for (const Row &row : m_rows) {
-        enabled.push_back(row.include->isChecked());
-    }
-    m_settings->setValue(setting::Key::PracticeModuleEnabled, enabled);
-}
-
 void TodayPanel::writeMinutes(int module, int minutes)
 {
-    nlohmann::json values = nlohmann::json::array();
-    for (int each = 0; each < moduleCount; ++each) {
-        values.push_back(each == module ? minutes : m_rows[static_cast<std::size_t>(each)].minutes->minutes());
-    }
-    m_settings->setValue(setting::Key::PracticeTimerMinutes, values);
+    setModuleMinutes(*m_settings, module, minutes);
 }
 
 void TodayPanel::loadJournal()

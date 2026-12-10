@@ -98,6 +98,7 @@ private:
     void setScaleMode(const std::string &value); // module 01's "mode", remembered and live
     void applyKeyScaleMode(); // the current key's paired scale mode, when there is one
     [[nodiscard]] routine::Voicing playedVoicing(const Slot &slot) const;
+    [[nodiscard]] std::vector<model::MeasureSpec> runMeasures(const Slot &slot) const;
     [[nodiscard]] routine::Voicing scaleRunPositions() const; // the one scale slot's form up then down, else empty
     [[nodiscard]] std::vector<std::size_t> measureCounts() const;
     [[nodiscard]] routine::Voicing droneVoicing() const; // the modal tonic's root + fifth, low, for the drone

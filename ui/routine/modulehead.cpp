@@ -5,6 +5,7 @@
 #include "core/routine/definition.h"
 #include "core/routine/timer.h"
 #include "core/theory/pitch.h"
+#include "core/theory/rudiment.h"
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
@@ -15,6 +16,10 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QToolButton>
+
+#include <algorithm>
+#include <map>
+#include <string>
 
 namespace cc::ui
 {
@@ -30,6 +35,27 @@ QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, b
     label->setFont(theme.font(style, tabular));
     bindInk(label, QPalette::WindowText, ink, theme);
     return label;
+}
+
+/// "5·4번 줄 · 아웃사이드": the pair and what the string change is (rudiment.md section 5 rule 4), the thing being
+/// practised.
+QString rudimentLine(const std::map<std::string, std::string> &options)
+{
+    const auto value = [&options](const char *name, const char *fallback) {
+        const auto it = options.find(name);
+        return it == options.end() ? std::string(fallback) : it->second;
+    };
+    const int count = std::clamp(QString::fromStdString(value("notes", "1")).toInt(),
+                                 theory::rudimentMinNotes,
+                                 theory::rudimentMaxNotes);
+    const theory::PickStroke start = value("start", "down") == "up" ? theory::PickStroke::Up : theory::PickStroke::Down;
+    QString crossing = ModuleHead::tr("번갈아");
+    if (theory::crossingOf(count, start) == theory::StringCrossing::Outside) {
+        crossing = ModuleHead::tr("아웃사이드");
+    } else if (theory::crossingOf(count, start) == theory::StringCrossing::Inside) {
+        crossing = ModuleHead::tr("인사이드");
+    }
+    return ModuleHead::tr("%1번 줄 · %2").arg(optionLabel("pair", value("pair", "54")), crossing);
 }
 
 } // namespace
@@ -109,6 +135,8 @@ void ModuleHead::sync()
     if (modules[at].id == "01") { // its one mode is the diagonal form: the scale mode is what differs
         const auto scaleMode = m_session->state().options.find("mode");
         what = scaleMode == m_session->state().options.end() ? QString() : optionLabel("mode", scaleMode->second);
+    } else if (modules[at].id == "05") { // its one mode says nothing: the pair and the crossing do
+        what = rudimentLine(m_session->state().options);
     } else if (mode != nullptr) {
         what = QString::fromStdString(mode->name);
     }

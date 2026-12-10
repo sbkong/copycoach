@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <functional>
 #include <map>
+#include <numeric>
 #include <utility>
 
 namespace cc::routine
@@ -168,6 +169,32 @@ std::vector<MeasureSpec> scaleRunMeasures(const Voicing &ascendingForm, const mo
             measure.beats.push_back(BeatSpec{beat, notes, false});
         }
         measures.push_back(measure);
+    }
+    return measures;
+}
+
+model::Dur patternNoteDur(const model::TimeSignature &timeSig)
+{
+    const bool wholeEighths = model::measureTicks(timeSig) % model::baseTicks(Dur::Eighth) == 0;
+    return wholeEighths ? Dur::Eighth : Dur::Sixteenth;
+}
+
+std::vector<MeasureSpec> patternMeasures(const Voicing &pattern,
+                                         const std::vector<theory::PickStroke> &strokes,
+                                         const model::TimeSignature &timeSig)
+{
+    if (pattern.empty() || strokes.size() != pattern.size()) {
+        return {};
+    }
+    const Dur note = patternNoteDur(timeSig);
+    const auto perMeasure = static_cast<std::size_t>(model::measureTicks(timeSig) / model::baseTicks(note));
+    const std::size_t total = std::lcm(pattern.size(), perMeasure); // whole passes that end on a bar line
+    std::vector<MeasureSpec> measures(total / perMeasure);
+    for (std::size_t i = 0; i < total; ++i) {
+        const std::size_t at = i % pattern.size();
+        BeatSpec beat{note, Voicing{pattern[at]}, false};
+        beat.pick = strokes[at];
+        measures[i / perMeasure].beats.push_back(beat);
     }
     return measures;
 }

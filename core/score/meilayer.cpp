@@ -101,6 +101,14 @@ void writeStaffNote(pugi::xml_node parent, const MeasureContext &ctx, const mode
     }
 }
 
+/// The pick stroke as the bowing signs guitar notation borrows: dnbow = down, upbow = up (rudiment.md section 5).
+void writePick(pugi::xml_node node, theory::PickStroke pick)
+{
+    if (pick != theory::PickStroke::None) {
+        node.append_child("artic").append_attribute("artic") = pick == theory::PickStroke::Down ? "dnbow" : "upbow";
+    }
+}
+
 void writeStaffBeat(pugi::xml_node parent, const MeasureContext &ctx, const model::Beat &beat, std::size_t track)
 {
     if (beat.rest) {
@@ -113,11 +121,13 @@ void writeStaffBeat(pugi::xml_node parent, const MeasureContext &ctx, const mode
         writeStaffNote(parent, ctx, beat.notes.front(), track);
         const pugi::xml_node note = parent.last_child();
         setDuration(note, beat);
+        writePick(note, beat.pick);
         return;
     }
     pugi::xml_node chord = parent.append_child("chord");
     chord.append_attribute("xml:id") = ("bs-" + beat.id).c_str();
     setDuration(chord, beat);
+    writePick(chord, beat.pick);
     for (const model::Note &note : beat.notes) {
         writeStaffNote(chord, ctx, note, track);
     }
@@ -139,6 +149,7 @@ void writeTabBeat(pugi::xml_node parent, const model::Beat &beat, bool rhythm)
         n.append_attribute("tab.course") = note.string;
         n.append_attribute("tab.fret") = note.fret;
     }
+    // no pick sign here: Verovio 6.3.0 ignores <artic> in a tabGrp and crashes on one inside a tab note (2026-12-10)
 }
 
 bool beamable(const model::Beat &beat)
@@ -185,13 +196,20 @@ bool sameTuplet(const model::Beat &a, const model::Beat &b)
     return a.tuplet && b.tuplet && a.tuplet->num == b.tuplet->num && a.tuplet->numbase == b.tuplet->numbase;
 }
 
-/// Runs of beats sharing a tuplet ratio go under <tuplet>, beamed inside it.
+/// True when `next` continues the run `first` started: the same tuplet ratio, or neither in a tuplet.
+bool sameRun(const model::Beat &first, const model::Beat &next)
+{
+    return first.tuplet ? sameTuplet(first, next) : !next.tuplet;
+}
+
+/// Runs of beats sharing a tuplet ratio go under <tuplet>, beamed inside it; a run of plain beats is beamed as it
+/// stands (until 2026-12-10 each plain beat was passed alone, so eighths outside a tuplet never got a beam).
 void writeLayerContent(pugi::xml_node layer, const MeasureContext &ctx, const Beats &beats, std::size_t track, bool tab)
 {
     std::size_t i = 0;
     while (i < beats.size()) {
         std::size_t end = i;
-        while (beats[i]->tuplet && end + 1 < beats.size() && sameTuplet(*beats[i], *beats[end + 1])) {
+        while (end + 1 < beats.size() && sameRun(*beats[i], *beats[end + 1])) {
             ++end;
         }
         pugi::xml_node target = layer;

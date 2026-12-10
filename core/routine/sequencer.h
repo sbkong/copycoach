@@ -27,6 +27,15 @@ slotMeasures(const std::vector<Voicing> &slots, const model::TimeSignature &time
 /// Scale run: every note one beat, ascending then descending (the top note is not repeated), last measure padded.
 std::vector<model::MeasureSpec> scaleRunMeasures(const Voicing &ascendingForm, const model::TimeSignature &timeSig);
 
+/// The note value of a picking pattern: an eighth, or a sixteenth when the measure is not a whole number of eighths.
+model::Dur patternNoteDur(const model::TimeSignature &timeSig);
+
+/// A looped picking pattern (rudiment.md section 5 rule 3): one note per `patternNoteDur` with its stroke, the pass
+/// repeated until it ends on a bar line (4/4: six notes take three measures). `strokes` runs parallel to `pattern`.
+std::vector<model::MeasureSpec> patternMeasures(const Voicing &pattern,
+                                                const std::vector<theory::PickStroke> &strokes,
+                                                const model::TimeSignature &timeSig);
+
 struct NoteEvent {
     model::Tick onTick = 0; // absolute
     model::Tick offTick = 0; // absolute

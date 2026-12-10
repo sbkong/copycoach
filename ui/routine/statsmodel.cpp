@@ -16,14 +16,12 @@ namespace
 
 constexpr int secondsPerMinute = 60;
 
-/// "01".."03" -> 0..2; -1 for any other id. A store written by another version may name a module this
-/// build does not have (04 라인 until 2026-12-05); its seconds are shown nowhere rather than credited to
-/// module 01 (stats.md section 9).
+/// The module's row (routine::moduleIds); -1 for any other id. A store written by another version may name a
+/// module this build does not have (04 라인 until 2026-12-05); its seconds are shown nowhere rather than credited
+/// to module 01 (stats.md section 9).
 int moduleIndexOrNone(const std::string &moduleId)
 {
-    const bool twoDigits = moduleId.size() == 2 && moduleId[0] == '0';
-    const int number = twoDigits ? moduleId[1] - '0' : 0;
-    return number >= 1 && number <= StatsModel::moduleCount ? number - 1 : -1;
+    return routine::moduleIndexOf(moduleId);
 }
 
 /// Adds a per-module query result to today's array, dropping ids this build has no module for.

@@ -31,6 +31,7 @@ namespace
 constexpr int keysPerRow = 4; // six clipped Db and G at the dock's width (design review 2026-11-29)
 constexpr int segmentColumns = 4; // seven mode names do not fit one row of the dock (user 2026-11-28)
 constexpr const char *scaleModuleId = "01";
+constexpr const char *rudimentModuleId = "05";
 constexpr const char *scaleModeOption = "mode";
 constexpr int scaleModeColumns = 3;
 constexpr std::array<int, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7}; // C F Bb Eb Ab Db Gb B E A D G
@@ -273,7 +274,10 @@ void InspectorPanel::buildStepGroup()
     auto *host = qobject_cast<QVBoxLayout *>(m_stepsHost->layout());
     const bool staged = mode != nullptr && mode->options.contains("upper");
     addGroupTitle(host, staged ? tr("단계") : tr("연습 설정"), nullptr, *m_theme, this);
-    buildRootSegment(host);
+    m_root = {};
+    if (m_session->state().moduleId != rudimentModuleId) { // a picking pattern has no root to show or hide
+        buildRootSegment(host);
+    }
     if (mode == nullptr) {
         return;
     }
