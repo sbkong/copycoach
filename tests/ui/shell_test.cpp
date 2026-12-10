@@ -783,7 +783,9 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     REQUIRE_FALSE(shell.findChild<QToolBar *>()->isHidden());
 }
 
-TEST_CASE("instrument panel: 전체 진행 adds every other voicing faintly with its name, 현재 shows the slot alone")
+TEST_CASE(
+    "instrument panel: the whole view adds every other voicing faintly with its name, the current view "
+    "shows the slot alone")
 {
     // User 2026-11-29 (mockup C, the original app's screens): the whole progression on one board. The switch
     // is the inspector's 보기 › 지판 row since 2026-12-06.

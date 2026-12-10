@@ -17,11 +17,15 @@
 
 #include <QCheckBox>
 #include <QDate>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
 #include <QMenu>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -37,6 +41,9 @@ namespace
 constexpr int secondsPerMinute = 60;
 constexpr int keysToday = 2;
 constexpr int dialogWidth = 680;
+constexpr int fallbackScreenHeight = 720; // the window's design height (PLAN section 4-3), when no screen is known
+constexpr int windowFrameAllowance = 56; // the title bar and a little air under the dialog
+constexpr int minBodyHeight = 240;
 constexpr const char *scaleModuleId = "01";
 constexpr const char *scaleModeOption = "mode";
 constexpr std::array<theory::PitchClass, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7};
@@ -57,7 +64,12 @@ void addRow(QVBoxLayout *into, const QString &label, QWidget *segment, const The
 {
     auto *row = new QHBoxLayout();
     row->setSpacing(theme.spacing(theme::Spacing::Control));
-    QLabel *name = styled(label, theme::TypeStyle::Body, theme, true, parent);
+    // a title of three words keeps its first two together ("낮은 줄" + "음"): three lines do not fit the row
+    QString text = label;
+    if (text.count(QLatin1Char(' ')) >= 2) {
+        text.replace(text.indexOf(QLatin1Char(' ')), 1, QChar(QChar::Nbsp));
+    }
+    QLabel *name = styled(text, theme::TypeStyle::Body, theme, true, parent);
     name->setMinimumWidth(theme.spacing(theme::Spacing::TargetMin) * 2);
     row->addWidget(name, 0, Qt::AlignTop);
     row->addWidget(segment);
@@ -112,19 +124,51 @@ AdjustDialog::AdjustDialog(const Theme &theme,
     , m_timer(&timer)
 {
     setWindowTitle(tr("루틴 편집"));
-    setMinimumWidth(dialogWidth);
+    setMinimumWidth(dialogWidth + style()->pixelMetric(QStyle::PM_ScrollBarExtent));
     auto *layout = new QVBoxLayout(this);
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     layout->setContentsMargins(edge, edge, edge, edge);
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
     buildHead(layout);
-    buildKeys(layout);
+    QVBoxLayout *body = buildBody(layout);
+    buildKeys(body);
     for (const routine::ModuleDefinition &module : m_session->definition().modules) {
-        buildBlock(layout, module);
+        buildBlock(body, module);
     }
-    layout->addStretch(); // a mode with fewer rows leaves the gap at the bottom, not between rows (user 2026-12-06)
+    body->addStretch(); // a mode with fewer rows leaves the gap at the bottom, not between rows (user 2026-12-06)
     buildFooter(layout);
     loadFromState();
+    fitBody();
+}
+
+/// The keys and the module blocks scroll between the title and the buttons: with four modules the dialog was taller
+/// than the 720 px window it belongs to (2026-12-10), and more modules are coming.
+QVBoxLayout *AdjustDialog::buildBody(QVBoxLayout *into)
+{
+    m_body = new QScrollArea(this);
+    m_body->setFrameShape(QFrame::NoFrame);
+    m_body->setWidgetResizable(true);
+    m_body->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_body->viewport()->setAutoFillBackground(false);
+    auto *content = new QWidget(m_body);
+    content->setAutoFillBackground(false);
+    auto *body = new QVBoxLayout(content);
+    body->setContentsMargins(0, 0, 0, 0);
+    body->setSpacing(m_theme->spacing(theme::Spacing::Control));
+    m_body->setWidget(content);
+    into->addWidget(m_body, 1);
+    return body;
+}
+
+/// The body as tall as its content, up to what the screen leaves for the dialog; past that it scrolls.
+void AdjustDialog::fitBody()
+{
+    const QScreen *shown = screen() != nullptr ? screen() : QGuiApplication::primaryScreen();
+    const int available = shown != nullptr ? shown->availableGeometry().height() : fallbackScreenHeight;
+    layout()->activate();
+    const int chrome = sizeHint().height() - m_body->sizeHint().height(); // the title, the buttons, the margins
+    const int room = available - windowFrameAllowance - chrome;
+    m_body->setMinimumHeight(std::clamp(m_body->widget()->sizeHint().height(), 0, std::max(room, minBodyHeight)));
 }
 
 /// "루틴 편집": the title line.

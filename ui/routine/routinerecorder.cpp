@@ -46,7 +46,10 @@ std::string RoutineRecorder::moduleId(int module) const
 {
     const auto &modules = m_session->definition().modules;
     const auto index = static_cast<std::size_t>(module);
-    return index < modules.size() ? modules[index].id : "0" + std::to_string(module + 1);
+    if (index < modules.size()) {
+        return modules[index].id;
+    }
+    return index < routine::moduleIds.size() ? std::string(routine::moduleIds[index]) : std::string();
 }
 
 int RoutineRecorder::elapsedSeconds() const

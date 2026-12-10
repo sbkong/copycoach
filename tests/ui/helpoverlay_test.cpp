@@ -141,3 +141,43 @@ TEST_CASE(
     REQUIRE(overlay.showTopic("horizontal"));
     REQUIRE(overlay.photo()->isHidden());
 }
+
+TEST_CASE("help overlay: every rudiment topic opens with its text and draws its example")
+{
+    // docs/features/rudiment.md sections 3 and 15: the module, its three modes and their options.
+    Fixture f;
+    HelpOverlay overlay(f.theme, f.settings, f.session, f.photoDir);
+    for (const char *id : {"05",
+                           "two-string",
+                           "three-string",
+                           "pedal-tone",
+                           "pair",
+                           "notes",
+                           "notes_high",
+                           "way",
+                           "start",
+                           "set",
+                           "roll",
+                           "hold",
+                           "moves"}) {
+        INFO(id);
+        REQUIRE(overlay.showTopic(id));
+        REQUIRE_FALSE(overlay.topic().paragraphs.isEmpty());
+        REQUIRE(overlay.topic().example.has_value());
+        REQUIRE_FALSE(overlay.diagrams().empty());
+        REQUIRE_FALSE(overlay.diagrams().front()->dots().empty());
+        for (const std::string &related : overlay.topic().related) {
+            INFO(related);
+            REQUIRE(helpTopic(related).has_value()); // no dead link
+        }
+    }
+    REQUIRE(overlay.showTopic("pedal-tone"));
+    overlay.popUpOver(nullptr);
+    QTest::qWait(20);
+    overlay.resize(overlay.sizeHint());
+    QTest::qWait(10);
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    REQUIRE(overlay.grab().save(shots.filePath(QStringLiteral("help-rudiment.png"))));
+    overlay.hide();
+}

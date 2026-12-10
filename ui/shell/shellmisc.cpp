@@ -232,6 +232,13 @@ namespace
 std::vector<int> midisOf(const Slot &slot, RootDisplay display, const theory::Tuning &tuning)
 {
     std::vector<int> midis;
+    midis.reserve(std::max(slot.pattern.size(), slot.notes.size()));
+    for (const theory::StringFret &position : slot.pattern) { // a rudiment: the pass as it is played (repeats too)
+        midis.push_back(tuning.pitchAt(position));
+    }
+    if (!midis.empty()) {
+        return midis;
+    }
     for (const SlotNote &note : slot.notes) {
         if (noteShown(note, display)) {
             midis.push_back(tuning.pitchAt(note.position));

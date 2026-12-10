@@ -124,7 +124,7 @@ TEST_CASE("routine score strip: the loop's bars carry their chord symbols, the l
     REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-notation.png"))));
 }
 
-TEST_CASE("routine score strip: 타브 switches the staff and a scale run names itself once")
+TEST_CASE("routine score strip: the tab view switches the staff and a scale run names itself once")
 {
     Fixture f;
     RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());

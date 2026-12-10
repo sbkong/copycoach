@@ -50,7 +50,7 @@ void ChordDiagram::computeWindow()
     for (const DiagramDot &dot : m_dots) {
         high = std::max(high, dot.position.fret);
     }
-    m_firstFret = anyFretted ? std::max(low - 1, 0) : 0; // one fret of air before the voicing, or the nut
+    m_firstFret = anyFretted ? std::max(low - 1, 0) : 0; // the wire before the lowest fretted note, or the nut
     m_lastFret = std::max({high, m_firstFret + windowFrets, m_firstFret + minFrets});
 }
 
@@ -86,9 +86,12 @@ struct ChordDiagram::Geometry {
     {
         return leftPad + ((fret - firstFret) * cellW);
     }
+    /// The middle of fret `fret`'s cell: between the wire before it and its own wire, where the finger goes and
+    /// where its number is printed. (Until 2026-12-10 this was the cell after the wire: every dot sat one number to
+    /// the right, and a note on the window's last fret was cut off.)
     [[nodiscard]] qreal cellX(int fret) const
     {
-        return fretX(fret) + (cellW / 2.0);
+        return fretX(fret) - (cellW / 2.0);
     }
     [[nodiscard]] static qreal stringY(int string)
     {

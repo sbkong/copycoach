@@ -12,6 +12,7 @@
 
 class QCheckBox;
 class QLabel;
+class QScrollArea;
 class QVBoxLayout;
 
 // 루틴 편집 (user 2026-12-06 as 오늘 조정; mockup routine-chalk-3.html #adjust): one page that sets today's keys (two),
@@ -68,6 +69,8 @@ private:
     };
 
     void buildHead(QVBoxLayout *into);
+    QVBoxLayout *buildBody(QVBoxLayout *into); // the scrolling part: keys and module blocks
+    void fitBody();
     void buildKeys(QVBoxLayout *into);
     void buildBlock(QVBoxLayout *into, const routine::ModuleDefinition &module);
     void buildBlockTitle(Block &block, QVBoxLayout *into, const routine::ModuleDefinition &module);
@@ -91,6 +94,7 @@ private:
     RoutineSession *m_session;
     RoutineTimerController *m_timer;
     SegmentFrame *m_keys = nullptr;
+    QScrollArea *m_body = nullptr;
     SegmentFrame *m_scaleModes = nullptr;
     std::vector<Block> m_blocks;
 };

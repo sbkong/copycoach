@@ -156,7 +156,7 @@ TEST_CASE("fingering pattern: names round-trip and unknown names are rejected")
 }
 
 // User 2026-12-07: the page prints ♭ and ♯, the model keeps the ASCII the parser and MusicXML use.
-TEST_CASE("chord symbol display: accidentals of the root, the bass and the alterations become ♭ and ♯")
+TEST_CASE("chord symbol display: accidentals of the root, the bass and the alterations become the flat and sharp signs")
 {
     REQUIRE(displayChordSymbol("Bbm7b5/Ab") == "B\u266dm7\u266d5/A\u266d");
     REQUIRE(displayChordSymbol("F#7#9") == "F\u266f7\u266f9");
