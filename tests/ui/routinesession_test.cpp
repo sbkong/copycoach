@@ -288,7 +288,7 @@ TEST_CASE("routine session: selection and the playable score")
 
 TEST_CASE("routine session: the rudiment module is a looped two-string picking pattern with strokes")
 {
-    // docs/features/rudiment.md sections 5 and 10.
+    // docs/features/rudiment.md sections 5, 10 and 15.
     RoutineSession session = makeSession();
     session.setScaleDrone(true);
     session.setModule("05");
@@ -298,14 +298,15 @@ TEST_CASE("routine session: the rudiment module is a looped two-string picking p
     REQUIRE(one.isScaleRun);
     REQUIRE(one.name == QStringLiteral("C 메이저"));
     REQUIRE(one.notes.size() == 2); // strings 5 and 4, one note each: B2 | E2
-    REQUIRE(one.notes[0].position == theory::StringFret{5, 2});
-    REQUIRE(one.notes[1].position == theory::StringFret{4, 2});
+    REQUIRE(one.pattern == std::vector<theory::StringFret>{{5, 2}, {4, 2}});
     REQUIRE(one.pickStrokes == std::vector<theory::PickStroke>{theory::PickStroke::Down, theory::PickStroke::Up});
+    REQUIRE(one.crossing == theory::StringCrossing::Outside);
 
-    session.setOption("notes", "3");
+    session.setOption("notes", "3"); // the higher string follows: "same"
     session.setOption("start", "up");
     session.setRootDisplay(RootDisplay::Hide); // must not thin a picking pattern
     REQUIRE(session.slotList().front().notes.size() == 6);
+    REQUIRE(session.slotList().front().crossing == theory::StringCrossing::Inside);
     const model::Score score = session.buildScore();
     REQUIRE(score.tracks.size() == 1); // no drone under a rudiment, whatever the scale's setting
     REQUIRE(score.measures.size() == 3); // six eighths against eight a bar: three bars until it loops
@@ -321,7 +322,48 @@ TEST_CASE("routine session: the rudiment module is a looped two-string picking p
     // the lit note follows the eighths and wraps with the pass: the 8th eighth is the pass's 2nd note again
     const model::Tick eighth = model::durationTicks(model::Dur::Eighth);
     session.setPlayingTick(7 * eighth);
-    REQUIRE(session.playingScalePosition() == session.slotList().front().notes[1].position);
+    REQUIRE(session.playingScalePosition() == session.slotList().front().pattern[1]);
     session.setPlayingTick(23 * eighth);
-    REQUIRE(session.playingScalePosition() == session.slotList().front().notes[5].position);
+    REQUIRE(session.playingScalePosition() == session.slotList().front().pattern[5]);
+}
+
+TEST_CASE("routine session: the rudiment's uneven counts, ways, roll and pedal reach the slot")
+{
+    // docs/features/rudiment.md section 15 (user 2026-12-10 "종류가 빈약한 것 같아 ... 다 넣어").
+    RoutineSession session = makeSession();
+    session.setModule("05");
+    session.setOption("notes", "3");
+    session.setOption("notes_high", "1");
+    REQUIRE(session.slotList().front().pattern == std::vector<theory::StringFret>{{5, 2}, {5, 3}, {5, 5}, {4, 2}});
+    session.setOption("pair", "64"); // one string skipped
+    REQUIRE(session.slotList().front().pattern.back().string == 4);
+    REQUIRE(session.slotList().front().pattern.front().string == 6);
+    session.setOption("pair", "54");
+    session.setOption("notes", "2");
+    session.setOption("notes_high", "same");
+    session.setOption("way", "both");
+    const Slot both = session.slotList().front();
+    REQUIRE(both.pattern.size() == 6); // B2 C3 E2 F3, then E2 C3 on the way back
+    REQUIRE(both.notes.size() == 4); // four dots: a position that comes twice is drawn once
+    REQUIRE(both.pickStrokes.size() == both.pattern.size());
+
+    session.setMode("three-string");
+    const Slot roll = session.slotList().front();
+    REQUIRE(roll.isScaleRun);
+    REQUIRE(roll.pattern.size() == 6); // three strings, the roll twice so the strokes come round
+    REQUIRE(roll.notes.size() == 3);
+    REQUIRE(roll.pattern[0].string == 4); // strings 4, 3, 2 by default
+    REQUIRE(roll.pattern[1].string == 3);
+    session.setOption("roll", "backward");
+    REQUIRE(session.slotList().front().pattern[1].string == 2); // low, high, middle
+    REQUIRE(session.buildScore().measures.size() == 3);
+
+    session.setMode("pedal-tone");
+    const Slot pedal = session.slotList().front();
+    REQUIRE(pedal.pattern == std::vector<theory::StringFret>{{5, 2}, {4, 2}, {5, 2}, {4, 3}});
+    REQUIRE(pedal.notes.size() == 3); // the pedal note is one dot
+    REQUIRE(pedal.crossing == theory::StringCrossing::Outside);
+    REQUIRE(session.buildScore().measures.size() == 1); // four eighths, twice a bar
+    session.setOption("hold", "high");
+    REQUIRE(session.slotList().front().pattern.front() == theory::StringFret{4, 2});
 }

@@ -16,6 +16,11 @@ namespace cc::theory
 namespace
 {
 
+struct Tone {
+    StringFret position{1, 0};
+    int parentDegree = 1;
+};
+
 std::optional<int> majorDegreeOf(PitchClass major, PitchClass pitchClass)
 {
     for (int degree = 1; degree <= degreesPerScale; ++degree) {
@@ -27,69 +32,128 @@ std::optional<int> majorDegreeOf(PitchClass major, PitchClass pitchClass)
 }
 
 /// The position's notes on one string, low to high, cut or continued up the string to exactly `count`.
-std::vector<ScaleNote>
-stringNotes(const std::vector<ScaleNote> &form, PitchClass major, int string, int count, const Tuning &tuning)
+std::vector<Tone> stringTones(PitchClass major, int string, int count, const Tuning &tuning)
 {
-    std::vector<ScaleNote> notes;
-    std::ranges::copy_if(form, std::back_inserter(notes), [string](const ScaleNote &note) {
-        return note.position.string == string;
-    });
-    std::ranges::sort(notes, {}, [](const ScaleNote &note) {
-        return note.position.fret;
+    std::vector<Tone> tones;
+    for (const ScaleNote &note : verticalMajorForm(major, RootString::Five, tuning)) {
+        if (note.position.string == string) {
+            tones.push_back(Tone{note.position, note.parentDegree});
+        }
+    }
+    std::ranges::sort(tones, {}, [](const Tone &tone) {
+        return tone.position.fret;
     });
     const auto wanted = static_cast<std::size_t>(count);
-    if (notes.size() > wanted) {
-        notes.resize(wanted);
+    if (tones.size() > wanted) {
+        tones.resize(wanted);
     }
-    int fret = notes.empty() ? 0 : notes.back().position.fret + 1;
-    for (; notes.size() < wanted; ++fret) { // a scale note comes at least every two frets: this ends
+    int fret = tones.empty() ? 0 : tones.back().position.fret + 1;
+    for (; tones.size() < wanted; ++fret) { // a scale note comes at least every two frets: this ends
         const StringFret position{string, fret};
         if (const auto degree = majorDegreeOf(major, tuning.pitchClassAt(position))) {
-            notes.push_back(ScaleNote{position, *degree, ScaleGroup::Root});
+            tones.push_back(Tone{position, *degree});
         }
     }
-    return notes;
+    return tones;
 }
 
-/// The stroke of the pass's note `index`: alternating from `start`.
-PickStroke strokeAt(std::size_t index, PickStroke start)
+/// Strokes alternating from `start` over the sequence; an odd sequence is written twice so the pass loops with the
+/// same strokes every time.
+RudimentPattern withStrokes(const std::vector<Tone> &sequence, PickStroke start)
 {
-    return index % 2 == 0 ? start : opposite(start);
-}
-
-StringCrossing crossingKind(PickStroke onLowString, PickStroke onHighString)
-{
-    return onLowString == PickStroke::Down && onHighString == PickStroke::Up ? StringCrossing::Outside
-                                                                             : StringCrossing::Inside;
-}
-
-} // namespace
-
-std::vector<RudimentNote>
-twoStringPattern(PitchClass major, int lowString, int notesPerString, PickStroke start, const Tuning &tuning)
-{
-    assert(lowString >= 2 && lowString <= tuning.stringCount());
-    assert(notesPerString >= rudimentMinNotes && notesPerString <= rudimentMaxNotes);
     assert(start != PickStroke::None);
-    const std::vector<ScaleNote> form = verticalMajorForm(major, RootString::Five, tuning);
-    std::vector<RudimentNote> pattern;
-    for (const int string : {lowString, lowString - 1}) {
-        for (const ScaleNote &note : stringNotes(form, major, string, notesPerString, tuning)) {
-            pattern.push_back(RudimentNote{note.position, note.parentDegree, strokeAt(pattern.size(), start)});
-        }
+    const std::size_t passes = sequence.size() % 2 == 0 ? 1 : 2;
+    RudimentPattern pattern;
+    pattern.reserve(sequence.size() * passes);
+    for (std::size_t i = 0; i < sequence.size() * passes; ++i) {
+        const Tone &tone = sequence[i % sequence.size()];
+        pattern.push_back(RudimentNote{tone.position, tone.parentDegree, i % 2 == 0 ? start : opposite(start)});
     }
     return pattern;
 }
 
-StringCrossing crossingOf(int notesPerString, PickStroke start)
+/// Up, then back down: the two turning notes (the first and the last) are played once.
+std::vector<Tone> thereAndBack(const std::vector<Tone> &up)
 {
-    assert(notesPerString >= rudimentMinNotes && start != PickStroke::None);
-    const auto count = static_cast<std::size_t>(notesPerString);
-    // going up: the low string's last note, then the high string's first; coming back: the high string's last
-    // note, then the low string's first of the next pass (index 0 again: the pass is 2 * count long, even)
-    const StringCrossing up = crossingKind(strokeAt(count - 1, start), strokeAt(count, start));
-    const StringCrossing back = crossingKind(strokeAt(0, start), strokeAt((2 * count) - 1, start));
-    return up == back ? up : StringCrossing::Mixed;
+    std::vector<Tone> both = up;
+    if (up.size() > 2) {
+        std::copy(up.rbegin() + 1, up.rend() - 1, std::back_inserter(both));
+    }
+    return both;
+}
+
+} // namespace
+
+RudimentPattern twoStringPattern(PitchClass major, const TwoStringOptions &options, const Tuning &tuning)
+{
+    assert(options.highString >= 1 && options.highString < options.lowString);
+    assert(options.lowString <= tuning.stringCount());
+    assert(std::min(options.lowCount, options.highCount) >= rudimentMinNotes);
+    assert(std::max(options.lowCount, options.highCount) <= rudimentMaxNotes);
+    std::vector<Tone> up = stringTones(major, options.lowString, options.lowCount, tuning);
+    std::ranges::copy(stringTones(major, options.highString, options.highCount, tuning), std::back_inserter(up));
+    if (options.way == PickingWay::Both) {
+        return withStrokes(thereAndBack(up), options.start);
+    }
+    if (options.way == PickingWay::Down) {
+        std::ranges::reverse(up);
+    }
+    return withStrokes(up, options.start);
+}
+
+RudimentPattern rollPattern(PitchClass major, const RollOptions &options, const Tuning &tuning)
+{
+    const ClosedCycleOptions voicing{options.strings, Inversion::Auto, TriadCycle::Seconds, Direction::Up};
+    const TriadVoicing triad =
+        closedTriadCycle(major, voicing, tuning).front(); // the key's I chord, lowest string first
+    std::vector<Tone> roll;
+    roll.reserve(triad.notes.size());
+    for (const StringFret &position : triad.notes) {
+        roll.push_back(Tone{position, majorDegreeOf(major, tuning.pitchClassAt(position)).value_or(1)});
+    }
+    if (options.backward) {
+        std::swap(roll[1], roll[2]); // low, high, middle
+    }
+    return withStrokes(roll, options.start);
+}
+
+RudimentPattern pedalPattern(PitchClass major, const PedalOptions &options, const Tuning &tuning)
+{
+    assert(options.highString >= 1 && options.highString < options.lowString);
+    assert(options.moves >= pedalMinMoves && options.moves <= pedalMaxMoves);
+    const int heldString = options.holdLow ? options.lowString : options.highString;
+    const int movingString = options.holdLow ? options.highString : options.lowString;
+    const Tone pedal = stringTones(major, heldString, 1, tuning).front();
+    std::vector<Tone> sequence;
+    for (const Tone &moving : stringTones(major, movingString, options.moves, tuning)) {
+        sequence.push_back(pedal);
+        sequence.push_back(moving);
+    }
+    return withStrokes(sequence, options.start);
+}
+
+StringCrossing crossingOf(const RudimentPattern &pattern)
+{
+    bool outside = false;
+    bool inside = false;
+    for (std::size_t i = 0; i < pattern.size(); ++i) {
+        const RudimentNote &from = pattern[i];
+        const RudimentNote &to = pattern[(i + 1) % pattern.size()]; // the loop point is a string change too
+        if (from.position.string == to.position.string) {
+            continue;
+        }
+        // the bigger string number is the lower-pitched string; strict alternation makes the two strokes differ
+        const RudimentNote &lower = from.position.string > to.position.string ? from : to;
+        if (lower.stroke == PickStroke::Down) {
+            outside = true;
+        } else {
+            inside = true;
+        }
+    }
+    if (outside == inside) {
+        return StringCrossing::Mixed;
+    }
+    return outside ? StringCrossing::Outside : StringCrossing::Inside;
 }
 
 } // namespace cc::theory

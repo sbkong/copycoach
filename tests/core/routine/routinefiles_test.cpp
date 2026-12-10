@@ -63,6 +63,9 @@ TEST_CASE("definition: data/routines/default.json loads and equals the built-in 
     REQUIRE(moduleIndexOf("05") == 3);
     REQUIRE(moduleIndexOf("04") == -1);
     REQUIRE(builtIn.modules[3].modes.front().options.at("pair").front() == "54");
+    REQUIRE(builtIn.modules[3].modes.size() == 3); // two strings, the three-string roll, the pedal (section 15)
+    REQUIRE(builtIn.modules[3].modes.front().options.at("pair").size() == 9); // five neighbours + four skips
+    REQUIRE(builtIn.modules[3].modes.front().options.at("notes_high").front() == "same");
 }
 
 TEST_CASE("definition: broken files are reported as values, not crashes")

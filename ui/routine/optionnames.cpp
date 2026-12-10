@@ -23,6 +23,21 @@ QString rootStringLabel(const std::string &value)
     return found == strings.end() ? QString::fromStdString(value) : found->second;
 }
 
+/// The rudiment module's value words that no other option uses (docs/features/rudiment.md section 15).
+QString pickingWord(const std::string &value)
+{
+    static const std::map<std::string, QString> words{
+        {"same", QStringLiteral("같게")},
+        {"both", QStringLiteral("왕복")},
+        {"forward", QStringLiteral("포워드")},
+        {"backward", QStringLiteral("백워드")},
+        {"low", QStringLiteral("낮은 줄")},
+        {"high", QStringLiteral("높은 줄")},
+    };
+    const auto it = words.find(value);
+    return it == words.end() ? QString() : it->second;
+}
+
 /// Values whose word depends on the option they belong to: a scale mode 1..7 is its name, and the rudiment module's
 /// "up" is 업 where a direction's is 상행. Empty when the option has no word of its own for the value.
 QString ownLabel(const std::string &name, const std::string &value)
@@ -45,7 +60,7 @@ QString ownLabel(const std::string &name, const std::string &value)
     if (name == "pair" && value.size() == 2) { // two strings, the lower one first: "54" reads 5·4
         return QStringLiteral("%1·%2").arg(QLatin1Char(value[0])).arg(QLatin1Char(value[1]));
     }
-    return {};
+    return pickingWord(value);
 }
 
 } // namespace
@@ -94,8 +109,14 @@ QString optionTitle(const std::string &name)
         {"cycle", QStringLiteral("사이클")},
         {"direction", QStringLiteral("방향")},
         {"pair", QStringLiteral("줄")},
-        {"notes", QStringLiteral("줄당 음")},
+        {"notes", QStringLiteral("낮은 줄 음")},
+        {"notes_high", QStringLiteral("높은 줄 음")},
+        {"way", QStringLiteral("방향")},
         {"start", QStringLiteral("시작")},
+        {"set", QStringLiteral("줄")},
+        {"roll", QStringLiteral("롤")},
+        {"hold", QStringLiteral("페달 줄")},
+        {"moves", QStringLiteral("움직이는 음")},
     };
     const auto it = titles.find(name);
     return it == titles.end() ? QString::fromStdString(name) : it->second;

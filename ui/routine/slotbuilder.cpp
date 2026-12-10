@@ -287,21 +287,88 @@ std::vector<Slot> scaleSlots(const routine::RoutineState &state, const theory::T
     return {slot};
 }
 
-/// Module 05 (rudiment.md section 5): one slot, the two-string pattern in the key's major scale with its strokes.
-/// No note is the "root" here: the root display option must not thin a picking pattern.
+theory::PickStroke startStroke(const routine::RoutineState &state)
+{
+    return option(state, "start", "down") == QStringLiteral("up") ? theory::PickStroke::Up : theory::PickStroke::Down;
+}
+
+struct StringPair {
+    int low = 5; // the lower-pitched string
+    int high = 4;
+};
+
+/// "54" = strings 5 and 4, "64" = 6 and 4 (one skipped); anything unusable falls back to 5 and 4.
+StringPair pairOf(const routine::RoutineState &state, const theory::Tuning &tuning)
+{
+    const QString value = option(state, "pair", "54");
+    const StringPair pair{value.left(1).toInt(), value.mid(1, 1).toInt()};
+    const bool usable = pair.high >= 1 && pair.high < pair.low && pair.low <= tuning.stringCount();
+    return usable ? pair : StringPair{};
+}
+
+theory::StringSet rollStrings(const routine::RoutineState &state)
+{
+    const QString value = option(state, "set", "234");
+    if (value == QStringLiteral("123")) {
+        return theory::StringSet::Strings123;
+    }
+    if (value == QStringLiteral("345")) {
+        return theory::StringSet::Strings345;
+    }
+    return value == QStringLiteral("456") ? theory::StringSet::Strings456 : theory::StringSet::Strings234;
+}
+
+theory::TwoStringOptions twoStringOptions(const routine::RoutineState &state, const theory::Tuning &tuning)
+{
+    const auto count = [&state](const char *name, int fallback) {
+        const QString value = option(state, name, "");
+        return value.toInt() == 0 ? fallback // "same", or nothing stored
+                                  : std::clamp(value.toInt(), theory::rudimentMinNotes, theory::rudimentMaxNotes);
+    };
+    const StringPair pair = pairOf(state, tuning);
+    theory::TwoStringOptions options{pair.low, pair.high, count("notes", theory::rudimentMinNotes)};
+    options.highCount = count("notes_high", options.lowCount);
+    const QString way = option(state, "way", "up");
+    if (way != QStringLiteral("up")) {
+        options.way = way == QStringLiteral("down") ? theory::PickingWay::Down : theory::PickingWay::Both;
+    }
+    options.start = startStroke(state);
+    return options;
+}
+
+/// The mode's pattern (rudiment.md sections 5 and 15): two strings, a three-string roll or a pedal.
+theory::RudimentPattern rudimentPattern(const routine::RoutineState &state, const theory::Tuning &tuning)
+{
+    const theory::PickStroke start = startStroke(state);
+    if (state.modeId == "three-string") {
+        const bool backward = option(state, "roll", "forward") == QStringLiteral("backward");
+        return theory::rollPattern(state.currentKey, {rollStrings(state), backward, start}, tuning);
+    }
+    if (state.modeId == "pedal-tone") {
+        const StringPair pair = pairOf(state, tuning);
+        const bool holdLow = option(state, "hold", "low") != QStringLiteral("high");
+        const int moves = std::clamp(option(state, "moves", "2").toInt(), theory::pedalMinMoves, theory::pedalMaxMoves);
+        return theory::pedalPattern(state.currentKey, {pair.low, pair.high, holdLow, moves, start}, tuning);
+    }
+    return theory::twoStringPattern(state.currentKey, twoStringOptions(state, tuning), tuning);
+}
+
+/// Module 05: one slot, the picking pattern in the key's major scale with its strokes. The dots are the pattern's
+/// positions once each. No note is the "root" here: the root display option must not thin a picking pattern.
 std::vector<Slot> rudimentSlots(const routine::RoutineState &state, const theory::Tuning &tuning)
 {
-    const int lowString = std::clamp(option(state, "pair", "54").left(1).toInt(), 2, tuning.stringCount());
-    const int count =
-        std::clamp(option(state, "notes", "1").toInt(), theory::rudimentMinNotes, theory::rudimentMaxNotes);
-    const theory::PickStroke start =
-        option(state, "start", "down") == QStringLiteral("up") ? theory::PickStroke::Up : theory::PickStroke::Down;
+    const theory::RudimentPattern pattern = rudimentPattern(state, tuning);
     Slot slot;
     slot.name = keyLabel(state.currentKey) + QStringLiteral(" 메이저");
     slot.chordColor = Token::ChordCColor;
     slot.isScaleRun = true;
-    for (const theory::RudimentNote &note :
-         theory::twoStringPattern(state.currentKey, lowString, count, start, tuning)) {
+    slot.crossing = theory::crossingOf(pattern);
+    for (const theory::RudimentNote &note : pattern) {
+        slot.pattern.push_back(note.position);
+        slot.pickStrokes.push_back(note.stroke);
+        if (std::ranges::find(slot.notes, note.position, &SlotNote::position) != slot.notes.end()) {
+            continue; // a pedal note or the way back: one dot per position
+        }
         SlotNote slotNote{note.position,
                           QString::number(note.parentDegree),
                           keyLabel(tuning.pitchClassAt(note.position)),
@@ -310,7 +377,6 @@ std::vector<Slot> rudimentSlots(const routine::RoutineState &state, const theory
                           scaleDegreeColor(note.parentDegree)};
         slotNote.scaleDegree = note.parentDegree;
         slot.notes.push_back(slotNote);
-        slot.pickStrokes.push_back(note.stroke);
     }
     return {slot};
 }

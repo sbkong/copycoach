@@ -1576,11 +1576,21 @@ TEST_CASE("shell: the rudiment module names its pair and crossing, and the fourt
     f.session.setOption("notes", "2");
     f.session.setOption("pair", "32");
     REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 3·2번 줄 · 번갈아").arg(key));
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    const auto shoot = [&](const QString &name) { // for eyes: the dots, the stroke signs, the option rows
+        QTest::qWait(300); // the strip engraves off the event loop
+        REQUIRE(shell.grab().save(shots.filePath(name)));
+    };
+    f.session.setMode("three-string");
+    REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 세 줄 롤 · 포워드").arg(key));
+    shoot(QStringLiteral("rudiment-roll.png"));
+    f.session.setMode("pedal-tone");
+    REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 페달 · 5·4번 줄 · 아웃사이드").arg(key));
+    shoot(QStringLiteral("rudiment-pedal.png"));
+    f.session.setMode("two-string");
     f.session.setOption("notes", "3");
     f.session.setOption("pair", "54");
     f.session.setOption("start", "down");
-    QTest::qWait(300); // the strip engraves off the event loop
-    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
-    REQUIRE(shots.mkpath(QStringLiteral(".")));
-    REQUIRE(shell.grab().save(shots.filePath(QStringLiteral("rudiment-shell.png")))); // for eyes: the stroke signs
+    shoot(QStringLiteral("rudiment-shell.png"));
 }

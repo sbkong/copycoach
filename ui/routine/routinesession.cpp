@@ -184,11 +184,7 @@ std::vector<model::MeasureSpec> RoutineSession::runMeasures(const Slot &slot) co
     if (slot.pickStrokes.empty()) {
         return routine::scaleRunMeasures(playedVoicing(slot), m_state.timeSig);
     }
-    routine::Voicing pattern;
-    for (const SlotNote &note : slot.notes) {
-        pattern.push_back(note.position);
-    }
-    return routine::patternMeasures(pattern, slot.pickStrokes, m_state.timeSig);
+    return routine::patternMeasures(slot.pattern, slot.pickStrokes, m_state.timeSig);
 }
 
 model::Score RoutineSession::buildScore() const
@@ -491,11 +487,7 @@ routine::Voicing RoutineSession::scaleRunPositions() const
         return {};
     }
     if (!m_slots.front().pickStrokes.empty()) {
-        routine::Voicing pattern;
-        for (const SlotNote &note : m_slots.front().notes) {
-            pattern.push_back(note.position);
-        }
-        return pattern;
+        return m_slots.front().pattern;
     }
     routine::Voicing form = playedVoicing(m_slots.front());
     if (form.size() < 2) {

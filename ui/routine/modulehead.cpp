@@ -37,25 +37,29 @@ QLabel *inkLabel(const Theme &theme, theme::TypeStyle style, theme::Token ink, b
     return label;
 }
 
-/// "5·4번 줄 · 아웃사이드": the pair and what the string change is (rudiment.md section 5 rule 4), the thing being
-/// practised.
-QString rudimentLine(const std::map<std::string, std::string> &options)
+QString crossingWord(theory::StringCrossing crossing)
 {
+    if (crossing == theory::StringCrossing::Outside) {
+        return ModuleHead::tr("아웃사이드");
+    }
+    return crossing == theory::StringCrossing::Inside ? ModuleHead::tr("인사이드") : ModuleHead::tr("번갈아");
+}
+
+/// What a rudiment practises, per mode (rudiment.md sections 3 and 15): "5·4번 줄 · 아웃사이드", "세 줄 롤 · 포워드",
+/// "페달 · 5·4번 줄 · 아웃사이드". The crossing comes from the slot's pattern.
+QString rudimentLine(const RoutineSession &session)
+{
+    const auto &options = session.state().options;
     const auto value = [&options](const char *name, const char *fallback) {
         const auto it = options.find(name);
         return it == options.end() ? std::string(fallback) : it->second;
     };
-    const int count = std::clamp(QString::fromStdString(value("notes", "1")).toInt(),
-                                 theory::rudimentMinNotes,
-                                 theory::rudimentMaxNotes);
-    const theory::PickStroke start = value("start", "down") == "up" ? theory::PickStroke::Up : theory::PickStroke::Down;
-    QString crossing = ModuleHead::tr("번갈아");
-    if (theory::crossingOf(count, start) == theory::StringCrossing::Outside) {
-        crossing = ModuleHead::tr("아웃사이드");
-    } else if (theory::crossingOf(count, start) == theory::StringCrossing::Inside) {
-        crossing = ModuleHead::tr("인사이드");
+    if (session.state().modeId == "three-string") {
+        return ModuleHead::tr("세 줄 롤 · %1").arg(optionLabel("roll", value("roll", "forward")));
     }
-    return ModuleHead::tr("%1번 줄 · %2").arg(optionLabel("pair", value("pair", "54")), crossing);
+    const QString crossing = session.slotList().empty() ? QString() : crossingWord(session.slotList().front().crossing);
+    const QString strings = ModuleHead::tr("%1번 줄 · %2").arg(optionLabel("pair", value("pair", "54")), crossing);
+    return session.state().modeId == "pedal-tone" ? ModuleHead::tr("페달 · %1").arg(strings) : strings;
 }
 
 } // namespace
@@ -136,7 +140,7 @@ void ModuleHead::sync()
         const auto scaleMode = m_session->state().options.find("mode");
         what = scaleMode == m_session->state().options.end() ? QString() : optionLabel("mode", scaleMode->second);
     } else if (modules[at].id == "05") { // its one mode says nothing: the pair and the crossing do
-        what = rudimentLine(m_session->state().options);
+        what = rudimentLine(*m_session);
     } else if (mode != nullptr) {
         what = QString::fromStdString(mode->name);
     }

@@ -59,18 +59,37 @@ const std::map<std::string, QString> &triadOptionTexts()
     return texts;
 }
 
-// Module 05 options (docs/features/rudiment.md section 5; the inside / outside definitions are its section 12 sources).
+// Module 05 options (docs/features/rudiment.md sections 5 and 15; the inside / outside and roll definitions are its
+// section 12 and 15 sources).
 const std::map<std::string, QString> &rudimentOptionTexts()
 {
     static const std::map<std::string, QString> texts{
-        {"pair", QStringLiteral("연습할 두 줄입니다. 6번 줄이 가장 낮은 줄입니다(5·4는 5번 줄과 4번 줄).")},
+        {"pair",
+         QStringLiteral("연습할 두 줄입니다. 6번 줄이 가장 낮은 줄입니다(5·4는 5번 줄과 4번 줄). 6·4처럼 한 줄을 "
+                        "건너뛴 쌍은 피크가 가운데 줄을 넘어갑니다.")},
         {"notes",
-         QStringLiteral("한 줄에서 치는 음의 개수입니다. 홀수(1, 3)이면 줄을 넘는 방식이 한 가지만 나옵니다. 짝수(2, "
-                        "4)이면 올라갈 때와 돌아올 때의 방식이 서로 다릅니다.")},
+         QStringLiteral("낮은 줄에서 치는 음의 개수입니다. 두 줄의 개수가 모두 홀수이면 줄을 넘는 방식이 한 가지만 "
+                        "나옵니다. 그 밖에는 두 방식이 섞입니다.")},
+        {"notes_high",
+         QStringLiteral("높은 줄에서 치는 음의 개수입니다. 같게는 낮은 줄과 같은 개수입니다. 다르게 두면 한 줄에 "
+                        "오래 머물다가 넘어갑니다(낮은 줄 3음, 높은 줄 1음).")},
+        {"way",
+         QStringLiteral("두 줄을 치는 순서입니다. 상행은 낮은 줄에서 높은 줄로 갑니다. 하행은 같은 음을 거꾸로 "
+                        "칩니다. 왕복은 올라갔다가 내려옵니다. 하행은 줄을 넘는 방식이 상행과 반대입니다.")},
         {"start",
-         QStringLiteral("첫 음의 피킹 방향입니다. 줄당 음이 홀수일 때 다운으로 시작하면 아웃사이드(낮은 줄 다운, 높은 "
-                        "줄 업), 업으로 시작하면 인사이드(낮은 줄 업, 높은 줄 다운)입니다. 아웃사이드는 피크가 두 줄 "
-                        "바깥을 돌고, 인사이드는 두 줄 사이를 지납니다.")},
+         QStringLiteral("첫 음의 피킹 방향입니다. 두 줄의 음이 모두 홀수인 상행에서 다운으로 시작하면 아웃사이드(낮은 "
+                        "줄 다운, 높은 줄 업), 업으로 시작하면 인사이드(낮은 줄 업, 높은 줄 다운)입니다. "
+                        "아웃사이드는 피크가 두 줄 바깥을 돌고, 인사이드는 두 줄 사이를 지납니다.")},
+        {"set", QStringLiteral("롤을 치는 인접한 세 줄입니다. 1번 줄이 가장 높은 줄입니다(234는 4·3·2번 줄).")},
+        {"roll",
+         QStringLiteral("세 줄을 치는 순서입니다. 포워드는 낮은 줄, 가운데 줄, 높은 줄 순서입니다. 백워드는 낮은 "
+                        "줄에서 높은 줄로 건너뛴 다음 가운데 줄을 칩니다.")},
+        {"hold",
+         QStringLiteral("같은 음을 반복하는 줄입니다. 낮은 줄이면 낮은 음을 반복하고 높은 줄의 음이 바뀝니다. 높은 "
+                        "줄이면 그 반대입니다.")},
+        {"moves",
+         QStringLiteral("페달 음 사이에 치는 음의 개수입니다. 다른 줄에서 낮은 음부터 차례로 칩니다(페달, 1, 페달, "
+                        "2).")},
     };
     return texts;
 }
@@ -240,37 +259,87 @@ const std::map<std::string, TopicHead> &rudimentTopicHeads()
 {
     using Options = std::map<std::string, std::string>;
     const Options picking{{"pair", "54"}, {"notes", "1"}, {"start", "down"}};
+    const Options rolling{{"set", "234"}, {"roll", "forward"}, {"start", "down"}};
+    const Options pedal{{"pair", "54"}, {"hold", "low"}, {"moves", "3"}, {"start", "down"}};
     static const std::map<std::string, TopicHead> heads{
         {"05",
-         {"루디먼트", "루디먼트: 줄 넘기 피킹", HelpExample{"05", "two-string", picking}, {"pair", "notes", "start"}}},
+         {"루디먼트",
+          "루디먼트: 줄 넘기 피킹",
+          HelpExample{"05", "two-string", picking},
+          {"two-string", "three-string", "pedal-tone"}}},
         {"two-string",
          {"루디먼트 › 모드",
           "두 줄: 낮은 줄에서 높은 줄로",
           HelpExample{"05", "two-string", picking},
-          {"pair", "notes", "start"}}},
+          {"pair", "notes", "way", "start"}}},
+        {"three-string",
+         {"루디먼트 › 모드", "세 줄 롤: 세 줄에 한 음씩", HelpExample{"05", "three-string", rolling}, {"set", "roll"}}},
+        {"pedal-tone",
+         {"루디먼트 › 모드", "페달: 한 음을 반복", HelpExample{"05", "pedal-tone", pedal}, {"hold", "moves"}}},
+    };
+    return heads;
+}
+
+// Module 05's option topics, apart for the same reason: the two-string mode's ...
+const std::map<std::string, TopicHead> &rudimentOptionHeads()
+{
+    static const std::map<std::string, TopicHead> heads{
         {"pair",
          {"루디먼트 › 단계",
           "줄: 두 줄 한 쌍",
-          HelpExample{"05", "two-string", {{"pair", "32"}, {"notes", "1"}, {"start", "down"}}},
+          HelpExample{"05", "two-string", {{"pair", "64"}, {"notes", "1"}, {"start", "down"}}},
           {"notes"}}},
         {"notes",
          {"루디먼트 › 단계",
-          "줄당 음: 홀수와 짝수",
+          "낮은 줄 음: 홀수와 짝수",
           HelpExample{"05", "two-string", {{"pair", "54"}, {"notes", "3"}, {"start", "down"}}},
+          {"notes_high", "start"}}},
+        {"notes_high",
+         {"루디먼트 › 단계",
+          "높은 줄 음: 같게와 다르게",
+          HelpExample{"05", "two-string", {{"pair", "54"}, {"notes", "3"}, {"notes_high", "1"}, {"start", "down"}}},
+          {"notes"}}},
+        {"way",
+         {"루디먼트 › 단계",
+          "방향: 상행, 하행, 왕복",
+          HelpExample{"05", "two-string", {{"pair", "54"}, {"notes", "2"}, {"way", "both"}, {"start", "down"}}},
           {"start"}}},
         {"start",
          {"루디먼트 › 단계",
           "시작: 다운과 업",
           HelpExample{"05", "two-string", {{"pair", "54"}, {"notes", "1"}, {"start", "up"}}},
-          {"notes"}}},
+          {"notes", "way"}}},
     };
     return heads;
 }
 
-/// The head of a topic id in either table, or null.
+// ... and the roll's and the pedal's.
+const std::map<std::string, TopicHead> &rudimentShapeHeads()
+{
+    using Options = std::map<std::string, std::string>;
+    const Options rolling{{"set", "234"}, {"roll", "forward"}, {"start", "down"}};
+    const Options pedal{{"pair", "54"}, {"hold", "low"}, {"moves", "3"}, {"start", "down"}};
+    static const std::map<std::string, TopicHead> heads{
+        {"set", {"루디먼트 › 단계", "줄: 세 줄 한 세트", HelpExample{"05", "three-string", rolling}, {"roll"}}},
+        {"roll",
+         {"루디먼트 › 단계",
+          "롤: 포워드와 백워드",
+          HelpExample{"05", "three-string", {{"set", "234"}, {"roll", "backward"}, {"start", "down"}}},
+          {"set"}}},
+        {"hold",
+         {"루디먼트 › 단계",
+          "페달 줄: 낮은 줄과 높은 줄",
+          HelpExample{"05", "pedal-tone", {{"pair", "54"}, {"hold", "high"}, {"moves", "2"}, {"start", "down"}}},
+          {"moves"}}},
+        {"moves", {"루디먼트 › 단계", "움직이는 음: 페달 사이의 음", HelpExample{"05", "pedal-tone", pedal}, {"hold"}}},
+    };
+    return heads;
+}
+
+/// The head of a topic id in any of the tables, or null.
 const TopicHead *topicHead(const std::string &id)
 {
-    for (const auto *heads : {&topicHeads(), &rudimentTopicHeads()}) {
+    for (const auto *heads : {&topicHeads(), &rudimentTopicHeads(), &rudimentOptionHeads(), &rudimentShapeHeads()}) {
         if (const auto it = heads->find(id); it != heads->end()) {
             return &it->second;
         }
@@ -327,8 +396,14 @@ const std::map<std::string, QString> &modeTexts()
              "인접한 세 줄에 한 음씩 잡는 트라이어드입니다. 2·7 사이클은 세 음이 모두 움직여서 모양 익히기에 "
              "맞습니다. 3·6과 4·5는 공통음을 두고 나머지만 움직여서 스탠다드 진행에 가깝습니다.")},
         {"two-string",
-         QStringLiteral("인접한 두 줄에서 낮은 줄을 먼저 치고 높은 줄로 넘어갑니다. 음은 연습할 키의 메이저 스케일이고 "
-                        "한 포지션 안에 있습니다. 한 음은 8분음표입니다.")},
+         QStringLiteral("두 줄에서 낮은 줄을 먼저 치고 높은 줄로 넘어갑니다. 음은 연습할 키의 메이저 스케일이고 한 "
+                        "포지션 안에 있습니다. 한 음은 8분음표입니다.")},
+        {"three-string",
+         QStringLiteral("세 줄에 한 음씩 잡고 얼터네이트 피킹으로 돌립니다. 블루그래스의 크로스피킹입니다. 음은 "
+                        "연습할 키의 1도 트라이어드입니다. 세 음이라 한 바퀴마다 다운과 업이 바뀝니다.")},
+        {"pedal-tone",
+         QStringLiteral("한 줄의 음 하나를 반복하고 그 사이에 다른 줄의 음을 하나씩 칩니다. 음 하나마다 줄을 "
+                        "넘습니다.")},
         {"open",
          QStringLiteral("클로즈드 보이싱의 가운데 음을 한 옥타브 올린 보이싱입니다. 줄 하나를 건너뛰어서 소리가 넓게 "
                         "퍼집니다. 비워 둔 줄에 7도를 넣으면 드롭 2입니다.")},

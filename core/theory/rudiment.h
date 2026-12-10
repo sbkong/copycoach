@@ -3,14 +3,15 @@
 #pragma once
 
 #include "core/theory/pickstroke.h"
+#include "core/theory/triadcycle.h"
 #include "core/theory/tuning.h"
 
 #include <cstdint>
 #include <vector>
 
-// Routine module 05 "rudiment": alternate picking back and forth between two neighbouring strings, generated from
-// three choices — the string pair, the notes per string and the first stroke. Rules and expected values:
-// docs/features/rudiment.md section 5.
+// Routine module 05 "rudiment": alternate picking across strings, generated. Three shapes (the module's modes): two
+// strings with a note count each, a roll over three strings, and a pedal note against a moving string. Rules and
+// expected values: docs/features/rudiment.md sections 5 and 15.
 namespace cc::theory
 {
 
@@ -20,8 +21,12 @@ struct RudimentNote {
     PickStroke stroke = PickStroke::Down;
 };
 
+/// One pass of a pattern, in playing order. Strokes alternate strictly and the pass has an even length, so it loops
+/// without the strokes slipping (a shape with an odd count of notes is written out twice).
+using RudimentPattern = std::vector<RudimentNote>;
+
 /// How the pick travels at a string change: Outside = down on the lower string + up on the higher one (around the
-/// pair), Inside = up on the lower + down on the higher (between the pair), Mixed = the way up and the way back differ.
+/// pair), Inside = up on the lower + down on the higher (between the pair), Mixed = both kinds occur in the pass.
 enum class StringCrossing : std::uint8_t {
     Outside,
     Inside,
@@ -31,14 +36,51 @@ enum class StringCrossing : std::uint8_t {
 constexpr int rudimentMinNotes = 1;
 constexpr int rudimentMaxNotes = 4;
 
-/// One pass of the pattern: `notesPerString` scale notes on `lowString` (the lower-pitched string of the pair, 2 ..
-/// stringCount), then as many on the string above it, strokes alternating from `start`. The notes are the lowest ones
-/// of the major scale's vertical 5A position on each string; a string short of notes there continues up the string.
-/// The pass has an even length, so it loops without the strokes slipping.
-std::vector<RudimentNote>
-twoStringPattern(PitchClass major, int lowString, int notesPerString, PickStroke start, const Tuning &tuning);
+/// The order the two strings are played in.
+enum class PickingWay : std::uint8_t {
+    Up, // the lower string's notes rising, then the higher string's
+    Down, // the same notes backwards: the higher string falling, then the lower one
+    Both, // up, then back down without repeating the two turning notes
+};
 
-/// Rule 4: an odd count gives one kind of crossing only (down first = outside, up first = inside), an even count both.
-StringCrossing crossingOf(int notesPerString, PickStroke start);
+struct TwoStringOptions {
+    int lowString = 5; // the lower-pitched string, 2 .. stringCount
+    int highString = 4; // a higher-pitched one: the neighbour, or one string further (string skipping)
+    int lowCount = 1; // notes on the lower string, rudimentMinNotes .. rudimentMaxNotes
+    int highCount = 1; // notes on the higher string
+    PickingWay way = PickingWay::Up;
+    PickStroke start = PickStroke::Down;
+};
+
+/// Two strings: the lowest notes of the major scale's vertical 5A position on each string (a string short of notes
+/// there continues up the string), in the order of `way`.
+RudimentPattern twoStringPattern(PitchClass major, const TwoStringOptions &options, const Tuning &tuning);
+
+struct RollOptions {
+    StringSet strings = StringSet::Strings234;
+    bool backward = false; // forward = low, middle, high; backward = low, high, middle
+    PickStroke start = PickStroke::Down;
+};
+
+/// A roll: one note on each of three neighbouring strings, the key's I triad (closed, the routine's own voicing for
+/// that string set). Three notes, so the pass is the roll twice with the strokes carried through.
+RudimentPattern rollPattern(PitchClass major, const RollOptions &options, const Tuning &tuning);
+
+constexpr int pedalMinMoves = 2;
+constexpr int pedalMaxMoves = 4;
+
+struct PedalOptions {
+    int lowString = 5;
+    int highString = 4;
+    bool holdLow = true; // the pedal note is on the lower string; false: on the higher one
+    int moves = 2; // moving notes on the other string, pedalMinMoves .. pedalMaxMoves
+    PickStroke start = PickStroke::Down;
+};
+
+/// A pedal: the held string's lowest position note before each of the other string's notes (pedal, 1, pedal, 2 ...).
+RudimentPattern pedalPattern(PitchClass major, const PedalOptions &options, const Tuning &tuning);
+
+/// The kind of string change a pass has, the loop point included: one kind, or Mixed.
+StringCrossing crossingOf(const RudimentPattern &pattern);
 
 } // namespace cc::theory

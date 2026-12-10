@@ -157,17 +157,29 @@ Result<RoutineDefinition> loadRoutineDefinition(const std::filesystem::path &pat
 namespace
 {
 
-/// 05: alternate picking across two strings (user 2026-12-10; docs/features/rudiment.md section 4).
+/// 05: alternate picking across strings (user 2026-12-10; docs/features/rudiment.md sections 4 and 15). Three shapes:
+/// two strings (neighbours or one string skipped, a note count each, three ways), a three-string roll, a pedal.
 ModuleDefinition rudimentModule()
 {
+    const std::vector<std::string> pairs{"54", "65", "43", "32", "21", "64", "53", "42", "31"};
+    const std::vector<std::string> strokes{"down", "up"};
     return ModuleDefinition{
         "05",
         "루디먼트",
         5,
-        {ModeDefinition{
-            "two-string",
-            "두 줄",
-            {{"pair", {"54", "65", "43", "32", "21"}}, {"notes", {"1", "2", "3", "4"}}, {"start", {"down", "up"}}}}}};
+        {ModeDefinition{"two-string",
+                        "두 줄",
+                        {{"pair", pairs},
+                         {"notes", {"1", "2", "3", "4"}},
+                         {"notes_high", {"same", "1", "2", "3", "4"}},
+                         {"way", {"up", "down", "both"}},
+                         {"start", strokes}}},
+         ModeDefinition{"three-string",
+                        "세 줄 롤",
+                        {{"set", {"234", "123", "345", "456"}}, {"roll", {"forward", "backward"}}, {"start", strokes}}},
+         ModeDefinition{"pedal-tone",
+                        "페달",
+                        {{"pair", pairs}, {"hold", {"low", "high"}}, {"moves", {"2", "3", "4"}}, {"start", strokes}}}}};
 }
 
 } // namespace

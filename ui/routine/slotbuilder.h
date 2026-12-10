@@ -4,6 +4,7 @@
 
 #include "core/routine/state.h"
 #include "core/theory/pickstroke.h"
+#include "core/theory/rudiment.h"
 #include "core/theory/tuning.h"
 #include "generated/tokens.h"
 
@@ -45,9 +46,12 @@ struct Slot {
     std::vector<SlotNote> notes;
     QString upperFour; // module 02 with the upper layer on: what the notes above the root spell (Cmaj9 = C + "Em7")
     bool isScaleRun = false; // played as a run (one note per beat up and down) instead of a chord
-    // A rudiment (module 05): the stroke of each note. The run is then the notes in this order as a looped picking
-    // pattern (sequencer.h patternMeasures), not up and down.
+    // A rudiment (module 05): one pass of the picking pattern in playing order (a position may come more than once:
+    // a pedal note, the way back down) with the stroke of each note. The run is then this pass looped
+    // (sequencer.h patternMeasures), not the notes up and down; `notes` holds each position once, for the dots.
+    std::vector<theory::StringFret> pattern;
     std::vector<theory::PickStroke> pickStrokes;
+    theory::StringCrossing crossing = theory::StringCrossing::Mixed; // what the pass's string changes are
 };
 
 /// Slots for the state's module / mode / options in the state's current key. Unknown modules give no slotList.
