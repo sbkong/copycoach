@@ -206,6 +206,10 @@ void KeyboardStrip::setMarkPaint(QPainter &painter, const KeyMark &mark, bool bl
         fill = QColor(Qt::black);
         ring = black ? m_theme->color(Token::LabelInkLightColor) : ring;
     }
+    if (mark.lit) {
+        ring = QColor(Qt::black);
+        fill = m_theme->color(Token::LabelInkLightColor);
+    }
     const bool preview = mark.shape == DotShape::Dashed || mark.shape == DotShape::DashedDiamond;
     if (!preview) {
         painter.setPen(QPen(ring, markOutlinePx));

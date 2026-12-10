@@ -56,6 +56,7 @@ private:
     void drainCommands();
     void apply(const Command &command);
     void applyTransport(const Command &command);
+    void resyncPlayer(std::int64_t position);
     void applySwap(const Command &command);
     void applySetting(const Command &command);
     void applyMetronomeSetting(const Command &command);

@@ -1527,3 +1527,29 @@ TEST_CASE("shell: a BS-RoFormer separation through the job queue finishes and gi
     REQUIRE(mixer->stemCount() == 6);
     std::filesystem::remove(modelDir / model.filename()); // the Spleeter case in this binary must not find it
 }
+
+TEST_CASE("instrument panel: the avoid note sounding now turns light, the other avoid notes stay black")
+{
+    // User 2026-12-10: every avoid dot was black, sounding or not, so the place in the run was lost on one.
+    Fixture f;
+    f.session.setModule("01");
+    f.session.setOption("mode", "7"); // Locrian: the b2 is the avoid note
+    f.settings.setValue(setting::Key::ViewAvoidNotes, nlohmann::json(true));
+    InstrumentPanel panel(f.theme, f.settings, f.session);
+    const auto litCount = [&panel] {
+        return std::ranges::count_if(panel.fretboard()->scene().dots, [](const FretDot &dot) {
+            return dot.avoid && dot.fill != QColor(Qt::black);
+        });
+    };
+    REQUIRE(litCount() == 0); // stopped: all of them black
+    bool found = false;
+    for (int tick = 0; tick < 40000 && !found; tick += 120) {
+        f.session.setPlayingTick(tick);
+        found = litCount() == 1;
+    }
+    REQUIRE(found);
+    const auto &dots = panel.fretboard()->scene().dots;
+    REQUIRE(std::ranges::any_of(dots, [](const FretDot &dot) {
+        return dot.avoid && dot.fill == QColor(Qt::black);
+    }));
+}

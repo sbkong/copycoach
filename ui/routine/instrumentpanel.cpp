@@ -173,7 +173,11 @@ std::vector<FretDot> InstrumentPanel::slotDots(const Slot &slot) const
             shape = diamond ? DotShape::DashedDiamond : DotShape::Dashed;
         }
         const bool avoid = avoidOn && note.isAvoid;
-        const QColor fill = avoid ? QColor(Qt::black) : boardFill(note, slot); // avoid: black, with a light ring
+        QColor fill = boardFill(note, slot);
+        if (avoid) { // black, but the one sounding now turns over to a light dot so the place still shows
+            const bool sounding = playing && note.position == *playing;
+            fill = sounding ? m_theme->color(theme::Token::LabelInkLightColor) : QColor(Qt::black);
+        }
         dots.push_back(FretDot{note.position,
                                labelFor(note),
                                fill,
@@ -286,6 +290,7 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
         }
         const theory::Midi pitch = m_session->tuning().pitchAt(note.position);
         KeyMark mark{pitch, tokenFor(note, slot), shape, avoidOn && note.isAvoid};
+        mark.lit = mark.avoid && playing && note.position == *playing;
         if (const std::optional<QColor> override = degreeColorOverride(note.scaleDegree)) {
             mark.override = *override;
         }

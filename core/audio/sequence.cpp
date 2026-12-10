@@ -43,7 +43,7 @@ void SequencePlayer::setChannel(int channel)
     m_channel = channel;
 }
 
-void SequencePlayer::resync(ISynth &synth, const rt::TickClock &clock, std::int64_t startSample)
+void SequencePlayer::resync(const rt::TickClock &clock, std::int64_t startSample)
 {
     if (m_sequence == nullptr) {
         return;
@@ -54,7 +54,6 @@ void SequencePlayer::resync(ISynth &synth, const rt::TickClock &clock, std::int6
     while (m_cursor > 0 && clock.sampleAt(m_sequence->notes[m_cursor - 1].onTick) >= startSample) {
         --m_cursor; // rounding at the boundary: do not skip a note that starts in this block
     }
-    startSpanning(synth, clock, tick); // re-sound a held note (the drone) the seek or resume landed inside
 }
 
 void SequencePlayer::process(ISynth &synth, const rt::TickClock &clock, std::int64_t startSample, int frames)
@@ -83,10 +82,21 @@ void SequencePlayer::startNote(ISynth &synth, const SequencedNote &note, std::in
     synth.noteOn(channel, note.note, velocity);
 }
 
-void SequencePlayer::startSpanning(ISynth &synth, const rt::TickClock &clock, std::int64_t tick)
+void SequencePlayer::resound(ISynth &synth, const rt::TickClock &clock, std::int64_t startSample)
 {
+    if (m_sequence == nullptr) {
+        return;
+    }
+    const std::int64_t tick = clock.tickAt(startSample);
     for (const SequencedNote &note : m_sequence->notes) {
-        if (note.onTick < tick && note.offTick > tick) { // only a note that straddles the seek/resume point
+        if (note.onTick >= tick || note.offTick <= tick) {
+            continue; // only a note that straddles this point
+        }
+        const int channel = note.channel < 0 ? m_channel : note.channel;
+        const bool ringing = std::ranges::any_of(m_active, [&](const Active &a) {
+            return a.note == note.note && a.channel == channel;
+        });
+        if (!ringing) { // a tempo change re-aims the clock without stopping notes: do not strike those twice
             startNote(synth, note, clock.sampleAt(note.offTick));
         }
     }

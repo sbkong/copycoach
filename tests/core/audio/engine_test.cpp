@@ -254,6 +254,36 @@ TEST_CASE("engine: a seek into a held note re-sounds it, so the drone keeps ring
     REQUIRE(rig.synth.noteOns > afterPlay); // re-sounded at the seek point
 }
 
+TEST_CASE("engine: a pause silences a held note, and a tempo change does not strike it twice")
+{
+    // User 2026-12-10: pausing struck the current melody note once more and left the drone ringing, because the
+    // "re-sound a held note" step also ran while stopped.
+    Rig rig;
+    NoteSequence held;
+    held.notes.push_back(SequencedNote{0, 4 * measure, 60, 0, -1});
+    held.lengthTicks = 4 * measure;
+    rig.post(CommandType::SwapSequence, 0, 0, 0.0, &held);
+    rig.post(CommandType::SetTempo, 0, 0, 120.0);
+    rig.post(CommandType::Play, 0);
+    rig.render(4 * pumpFrames);
+    REQUIRE(rig.synth.noteOns == 1);
+    rig.post(CommandType::SetTempo, 0, 0, 100.0); // the clock is re-aimed while the note still rings
+    rig.render(pumpFrames);
+    REQUIRE(rig.synth.noteOns == 1);
+    REQUIRE(rig.synth.sounding() == 1);
+    rig.post(CommandType::Stop);
+    rig.render(pumpFrames);
+    REQUIRE(rig.synth.noteOns == 1); // nothing struck again
+    REQUIRE(rig.synth.sounding() == 0); // and nothing left ringing
+    rig.post(CommandType::Seek, measure); // the snap back to a note onset while paused stays silent too
+    rig.render(pumpFrames);
+    REQUIRE(rig.synth.sounding() == 0);
+    rig.post(CommandType::Play, 0); // the resume brings the held note back
+    rig.render(pumpFrames);
+    REQUIRE(rig.synth.noteOns == 2);
+    REQUIRE(rig.synth.sounding() == 1);
+}
+
 TEST_CASE("engine: tempo change moves the next measure boundary the way TimeMap segments do")
 {
     Rig rig;

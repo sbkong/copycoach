@@ -28,6 +28,7 @@ struct KeyMark {
     DotShape shape = DotShape::Circle;
     bool avoid = false; // a modal avoid note: drawn black instead of the token colour (view.avoid-notes)
     QColor override{}; // a user per-degree colour (view.degree-colors): used as-is when valid, else the token
+    bool lit = false; // the avoid note sounding now: a light mark with a dark ring, so the place shows among black ones
 };
 
 class KeyboardStrip final : public QWidget

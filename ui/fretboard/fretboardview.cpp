@@ -493,7 +493,8 @@ void FretboardView::paintDotShape(QPainter &painter, const FretDot &dot, const Q
             outline = m_theme->color(Token::AccentColorDefault);
             penWidth = 3.0;
         } else if (dot.avoid) {
-            outline = m_theme->color(Token::LabelInkLightColor); // a light ring so a black avoid dot reads on dark wood
+            // a light ring so a black avoid dot reads on dark wood; the sounding one is a light dot with a dark ring
+            outline = inkFor(dot.fill, *m_theme);
         }
         painter.setBrush(dot.fill);
         painter.setPen(QPen(outline, penWidth));
