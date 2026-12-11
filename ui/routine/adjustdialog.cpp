@@ -163,12 +163,25 @@ QVBoxLayout *AdjustDialog::buildBody(QVBoxLayout *into)
 /// The body as tall as its content, up to what the screen leaves for the dialog; past that it scrolls.
 void AdjustDialog::fitBody()
 {
+    if (m_body == nullptr) {
+        return; // a check toggled while the dialog is still being built
+    }
     const QScreen *shown = screen() != nullptr ? screen() : QGuiApplication::primaryScreen();
     const int available = shown != nullptr ? shown->availableGeometry().height() : fallbackScreenHeight;
+    m_body->setMinimumHeight(0); // measured afresh: a module checked or unchecked changes the content's height
     layout()->activate();
+    m_body->widget()->layout()->activate();
     const int chrome = sizeHint().height() - m_body->sizeHint().height(); // the title, the buttons, the margins
     const int room = available - windowFrameAllowance - chrome;
     m_body->setMinimumHeight(std::clamp(m_body->widget()->sizeHint().height(), 0, std::max(room, minBodyHeight)));
+    // wide enough for the content beside a scroll bar: the bar must not cover the minutes at the right edge
+    const QMargins edges = layout()->contentsMargins();
+    const int scrollBar = style()->pixelMetric(QStyle::PM_ScrollBarExtent);
+    const int needed = m_body->widget()->minimumSizeHint().width() + scrollBar + edges.left() + edges.right();
+    setMinimumWidth(std::max(dialogWidth + scrollBar, needed));
+    if (isVisible()) {
+        resize(width(), sizeHint().height()); // follow the content both ways, not only when it grows
+    }
 }
 
 /// "루틴 편집": the title line.
@@ -202,12 +215,27 @@ void AdjustDialog::buildBlock(QVBoxLayout *into, const routine::ModuleDefinition
     Block block;
     block.id = module.id;
     buildBlockTitle(block, into, module);
-    buildModes(block, into, module);
-    block.optionsHost = new QWidget(this);
+    // the mode and its options: shown only for a module that is in the routine (user 2026-12-11), so the dialog
+    // lists every module but spends its height on the ones being practised
+    block.details = new QWidget(this);
+    auto *details = new QVBoxLayout(block.details);
+    details->setContentsMargins(0, 0, 0, 0);
+    details->setSpacing(into->spacing());
+    buildModes(block, details, module);
+    block.optionsHost = new QWidget(block.details);
     auto *options = new QVBoxLayout(block.optionsHost);
     options->setContentsMargins(0, 0, 0, 0);
     options->setSpacing(m_theme->spacing(theme::Spacing::Unit));
-    into->addWidget(block.optionsHost);
+    details->addWidget(block.optionsHost);
+    into->addWidget(block.details);
+    connect(block.include,
+            &QCheckBox::toggled,
+            this,
+            [this, details = block.details, minutes = block.minutes](bool on) {
+                details->setVisible(on);
+                minutes->setVisible(on);
+                fitBody();
+            });
     m_blocks.push_back(std::move(block));
 }
 
@@ -335,6 +363,8 @@ void AdjustDialog::loadFromState()
     for (std::size_t i = 0; i < m_blocks.size(); ++i) {
         Block &block = m_blocks[i];
         block.include->setChecked(moduleEnabled(*m_settings, static_cast<int>(i)));
+        block.details->setVisible(block.include->isChecked()); // an unchecked box emits nothing on load
+        block.minutes->setVisible(block.include->isChecked());
         block.minutes->setMinutes(m_timer->lengthSeconds(static_cast<int>(i)) / secondsPerMinute);
         const std::string modeId = chosenMode(block);
         if (block.modes != nullptr) {

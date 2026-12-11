@@ -2377,7 +2377,8 @@
         "type": "enum",
         "values": [
           "notation",
-          "tab"
+          "tab",
+          "both"
         ],
         "default": "notation"
       },

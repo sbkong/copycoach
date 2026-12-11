@@ -74,7 +74,7 @@ public:
 
     TodayPanel(const Theme &theme, const TodaySources &sources, QWidget *parent = nullptr);
 
-    [[nodiscard]] QCheckBox *includeBox(int module) const;
+    [[nodiscard]] QWidget *rowBox(int module) const; // the module's row; hidden when it is not in the routine
     [[nodiscard]] MinutesButton *minutesButton(int module) const;
     [[nodiscard]] QToolButton *nameButton(int module) const;
     [[nodiscard]] QToolButton *helpButton(int module) const; // its "helpTopic" property is the module id
@@ -90,7 +90,7 @@ signals:
 
 private:
     struct Row {
-        QCheckBox *include = nullptr;
+        QWidget *box = nullptr; // the row and its rule: hidden for a module that is not in the routine
         QToolButton *name = nullptr;
         QLabel *mode = nullptr; // the current module's mode under its name
         QLabel *elapsed = nullptr; // "03:20 /" on the current module, "10:00 ✓" when done

@@ -802,8 +802,15 @@ void Shell::followPosition(std::int64_t ticks)
 void Shell::wireRoutineViewToggles()
 {
     connect(m_actions->action(Id::RoutineScoreStaff), &QAction::triggered, this, [this] {
-        const bool tab = m_settings->stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab");
-        m_settings->setValue(setting::Key::ViewRoutineStaff, tab ? QStringLiteral("notation") : QStringLiteral("tab"));
+        // notation -> TAB -> both -> notation
+        const QString staff = m_settings->stringValue(setting::Key::ViewRoutineStaff);
+        QString next = QStringLiteral("tab");
+        if (staff == QStringLiteral("tab")) {
+            next = QStringLiteral("both");
+        } else if (staff == QStringLiteral("both")) {
+            next = QStringLiteral("notation");
+        }
+        m_settings->setValue(setting::Key::ViewRoutineStaff, next);
     });
     connect(m_actions->action(Id::RoutineBoardWhole), &QAction::triggered, this, [this] {
         const bool whole = m_settings->boolValue(setting::Key::ViewFretboardWhole);

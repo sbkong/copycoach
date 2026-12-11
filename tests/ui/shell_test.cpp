@@ -767,9 +767,13 @@ TEST_CASE("shell: today's routine heads the inspector and offers the plan back o
     tab->click();
     REQUIRE(f.settings.stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab"));
     REQUIRE(strip->tabShown());
-    f.actions.action(action::Id::RoutineScoreStaff)->trigger();
+    f.actions.action(action::Id::RoutineScoreStaff)->trigger(); // notation -> TAB -> both -> notation
+    REQUIRE(f.settings.stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("both"));
     REQUIRE_FALSE(strip->tabShown());
     REQUIRE_FALSE(tab->isChecked());
+    f.actions.action(action::Id::RoutineScoreStaff)->trigger();
+    REQUIRE(f.settings.stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("notation"));
+    REQUIRE(notation->isChecked());
     hidden->click();
     REQUIRE_FALSE(f.settings.boolValue(setting::Key::ViewScoreStrip));
     REQUIRE(hidden->isChecked());

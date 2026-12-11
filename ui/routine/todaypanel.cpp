@@ -189,12 +189,13 @@ void TodayPanel::buildList(QVBoxLayout *into, QAction *adjust)
     list->addWidget(makeTitleRule(*m_theme, this));
     for (int module = 0; module < moduleCount; ++module) {
         m_rows[static_cast<std::size_t>(module)] = buildRow(list, module);
-        list->addWidget(makeDashedRule(*m_theme, this)); // each item on its own dashed line (routine-chalk.html)
     }
 }
 
-/// [✓] 쉘 + 드롭 2 ? ............ 03:20 / [10:00]
-///       다이어토닉 루프
+/// 쉘 + 드롭 2 ? ............ 03:20 / [10:00]
+///   다이어토닉 루프
+/// One box per module with its dashed rule (routine-chalk.html), so a module that is not in the routine takes no
+/// room at all: the checks left the dock for the edit dialog (user 2026-12-11), which alone lists every module.
 TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
 {
     const auto &modules = m_session->definition().modules;
@@ -202,16 +203,13 @@ TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
     const QString id = at < modules.size() ? QString::fromStdString(modules[at].id) : QString();
     const QString name = at < modules.size() ? QString::fromStdString(modules[at].name) : QString();
     Row row;
+    row.box = new QWidget(this);
+    row.box->setAccessibleName(tr("루틴 항목 %1").arg(id));
+    auto *box = new QVBoxLayout(row.box);
+    box->setContentsMargins(0, 0, 0, 0);
+    box->setSpacing(into->spacing());
     auto *line = new QHBoxLayout();
     line->setSpacing(m_theme->spacing(theme::Spacing::Control));
-    row.include = new QCheckBox(this);
-    row.include->setAccessibleName(tr("오늘 포함 %1").arg(id));
-    row.include->setToolTip(tr("오늘 연습에 포함"));
-    connect(row.include, &QCheckBox::toggled, this, [this, module](bool on) {
-        setModuleEnabled(*m_settings, module, on); // this row alone: the write re-syncs the other rows' checks
-    });
-    row.include->setFixedHeight(rowHeight());
-    line->addWidget(row.include, 0, Qt::AlignTop);
     buildNameColumn(row, line, id, name);
     row.elapsed = inkLabel(*m_theme, theme::TypeStyle::Body, theme::Token::ContentColorSecondary, true, this);
     row.elapsed->setAccessibleName(tr("진행 %1").arg(id));
@@ -221,7 +219,9 @@ TodayPanel::Row TodayPanel::buildRow(QVBoxLayout *into, int module)
     line->addSpacing(-m_theme->spacing(theme::Spacing::Unit)); // "03:20 / 10:00" reads as one
     buildMinutesButton(row, module, id);
     line->addWidget(row.minutes, 0, Qt::AlignTop);
-    into->addLayout(line);
+    box->addLayout(line);
+    box->addWidget(makeDashedRule(*m_theme, row.box));
+    into->addWidget(row.box);
     return row;
 }
 
@@ -342,9 +342,9 @@ void TodayPanel::buildReview(QVBoxLayout *into)
     m_next = line(tr("다음에 할 것"), tr("돌아보기 다음에 할 것")); // the shape of 잘된 것 · 아쉬운 것
 }
 
-QCheckBox *TodayPanel::includeBox(int module) const
+QWidget *TodayPanel::rowBox(int module) const
 {
-    return m_rows[static_cast<std::size_t>(module)].include;
+    return m_rows.at(static_cast<std::size_t>(module)).box;
 }
 
 MinutesButton *TodayPanel::minutesButton(int module) const
@@ -394,10 +394,11 @@ void TodayPanel::syncRow(int module)
     const Row &row = m_rows[static_cast<std::size_t>(module)];
     const auto at = static_cast<std::size_t>(module);
     const bool included = moduleEnabled(*m_settings, module);
-    const QSignalBlocker blockCheck(row.include);
-    row.include->setChecked(included);
     row.minutes->setMinutes(m_timer->lengthSeconds(module) / secondsPerMinute);
     const bool current = RoutineTimerController::moduleIndexOf(m_session->state().moduleId) == module;
+    // only the routine's modules are listed; the one on screen stays even when it is not part of it (a shortcut
+    // or the menu can open any module), in the secondary ink
+    row.box->setVisible(included || current);
     const auto &modules = m_session->definition().modules;
     const QString name = at < modules.size() ? QString::fromStdString(modules[at].name) : QString();
     row.name->setText(name); // the current one is only bold (user 2026-12-06: no ▶)

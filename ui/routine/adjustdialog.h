@@ -61,6 +61,7 @@ private:
     struct Block {
         std::string id;
         QCheckBox *include = nullptr;
+        QWidget *details = nullptr; // the mode row and the option rows: hidden while the module is not included
         MinutesButton *minutes = nullptr; // "10:00" with a dashed underline and its menu, as in the dock
         SegmentFrame *modes = nullptr;
         QWidget *optionsHost = nullptr;

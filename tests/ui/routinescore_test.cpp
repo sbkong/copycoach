@@ -140,6 +140,13 @@ TEST_CASE("routine score strip: the tab view switches the staff and a scale run 
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
     REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-tab.png"))));
 
+    // both staves as one system (user 2026-12-11): the notation staff over the TAB staff
+    f.settings.setValue(setting::Key::ViewRoutineStaff, QStringLiteral("both"));
+    REQUIRE_FALSE(strip.tabShown());
+    REQUIRE(strip.view()->document().mei().contains("tab.guitar"));
+    REQUIRE(strip.view()->document().mei().contains("shape=\"G\""));
+    REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-both.png"))));
+
     f.settings.setValue(setting::Key::ViewRoutineStaff, QStringLiteral("notation"));
     f.session.setModule("01"); // the scale run: one caption on its first bar, nothing on the rest
     QTest::qWait(20);

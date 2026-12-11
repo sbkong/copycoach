@@ -168,9 +168,11 @@ void RoutineScoreStrip::rebuild()
         setFixedHeight(emptyHeightPx);
         return;
     }
-    const bool tab = tabShown();
+    // notation, TAB, or both staves as a system (view.routine-staff "both", user 2026-12-11)
+    const QString staff = m_settings->stringValue(setting::Key::ViewRoutineStaff);
+    const bool tab = staff == QStringLiteral("tab");
     m_view->setMeiOptions(score::MeiOptions{.tabOnly = tab,
-                                            .notationOnly = !tab,
+                                            .notationOnly = !tab && staff != QStringLiteral("both"),
                                             .tempoMark = false,
                                             .oneSystem = true,
                                             .tabScalePercent = tabScalePercent,

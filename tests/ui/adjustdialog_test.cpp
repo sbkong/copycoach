@@ -98,7 +98,14 @@ TEST_CASE("adjust dialog: two keys and one scale mode for the day reach the sess
     buttonValued(dialog.scaleModeFrame(), QStringLiteral("4"))->setChecked(true); // 리디안, one for the day
     REQUIRE(dialog.scaleModeFrame()->checkedButtons().size() == 1);
     dialog.minutesBox(0)->setMinutes(15);
+    // every module is listed here, but only an included one shows its mode and options (user 2026-12-11)
+    REQUIRE(dialog.modeFrame("03")->isVisible());
     dialog.includeBox(2)->setChecked(false);
+    REQUIRE_FALSE(dialog.modeFrame("03")->isVisible());
+    REQUIRE_FALSE(dialog.minutesBox(2)->isVisible());
+    REQUIRE_FALSE(dialog.modeFrame("05")->isVisible()); // the rudiment module: left out by default
+    REQUIRE(dialog.includeBox(3)->isVisible()); // ... but its check is there to put it in
+    REQUIRE(dialog.modeFrame("02")->isVisible());
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots")); // for eyes, not pixels
     REQUIRE(shots.mkpath(QStringLiteral(".")));
     REQUIRE(dialog.grab().save(shots.filePath(QStringLiteral("adjust-dialog.png"))));

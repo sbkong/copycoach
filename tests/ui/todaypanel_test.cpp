@@ -105,24 +105,28 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     f.settings.setValue(setting::Key::PracticeTimerMinutes, nlohmann::json({5, 10, 15})); // an older file's array
     REQUIRE(panel.minutesButton(0)->minutes() == 5);
     REQUIRE(panel.minutesButton(3)->minutes() == 5); // the array has no fourth value: the rudiment's default
-    // checks: practice.module-enabled (proposal b: an unchecked module is not today's)
-    REQUIRE(panel.includeBox(0)->isChecked());
-    panel.includeBox(0)->setChecked(false);
-    REQUIRE(f.settings.value(setting::Key::PracticeModuleEnabled)
-            == nlohmann::json({{"01", false}, {"02", true}, {"03", true}, {"05", false}}));
+    // The dock lists the routine's modules only (user 2026-12-11: the checks live in the edit dialog). A module
+    // that practice.module-enabled leaves out has no row; the rudiment module is left out by default.
+    REQUIRE_FALSE(panel.findChild<QCheckBox *>() != nullptr);
+    REQUIRE_FALSE(panel.rowBox(0)->isHidden());
+    REQUIRE(panel.rowBox(3)->isHidden());
     f.settings.setValue(setting::Key::PracticeModuleEnabled, nlohmann::json({true, false, true})); // an older file
-    REQUIRE(panel.includeBox(0)->isChecked());
-    REQUIRE_FALSE(panel.includeBox(1)->isChecked());
-    REQUIRE_FALSE(panel.includeBox(3)->isChecked()); // the rudiment module is left out until it is checked
+    REQUIRE_FALSE(panel.rowBox(0)->isHidden());
+    REQUIRE(panel.rowBox(1)->isHidden());
+    REQUIRE(panel.rowBox(3)->isHidden()); // the array has no fourth value: the default, left out
+    f.settings.setValue(setting::Key::PracticeModuleEnabled,
+                        nlohmann::json({{"01", true}, {"02", false}, {"03", true}, {"05", true}}));
+    REQUIRE_FALSE(panel.rowBox(3)->isHidden());
     // the fourth row is the rudiment module "05": an id is not its place (rudiment.md section 9-1)
     REQUIRE(panel.nameButton(3)->text() == QStringLiteral("루디먼트"));
     panel.nameButton(3)->click();
     REQUIRE(f.session.state().moduleId == "05");
     REQUIRE(f.timer.lengthSeconds(3) == 5 * 60);
-    panel.includeBox(3)->setChecked(true);
-    REQUIRE(f.settings.value(setting::Key::PracticeModuleEnabled)
-            == nlohmann::json({{"01", true}, {"02", false}, {"03", true}, {"05", true}}));
+    // the module on screen keeps its row even when it is not in the routine (a shortcut can open any module)
+    f.session.setModule("02");
+    REQUIRE_FALSE(panel.rowBox(1)->isHidden());
     f.session.setModule("03"); // back where the rest of this test expects the session
+    REQUIRE(panel.rowBox(1)->isHidden());
     // a finished segment shows its time with a check
     f.timer.toggle();
     f.timer.advance(15 * 60);

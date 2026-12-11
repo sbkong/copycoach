@@ -540,13 +540,15 @@ void InspectorPanel::addLabelRows(QVBoxLayout *into)
     into->addWidget(m_labelRows);
 }
 
-/// 악보 음표 / 타브 / 끔 (user 2026-12-05, request 2; 끔 since 2026-12-06): one choice over two settings,
-/// view.routine-staff and view.score-strip, so hiding the strip is a third position rather than a second switch.
+/// 악보 오선보 / TAB / 오선보+TAB / 끔 (user 2026-12-05, request 2; 끔 since 2026-12-06; the two staves together
+/// since 2026-12-11): one choice over two settings, view.routine-staff and view.score-strip, so hiding the strip is
+/// a position of its own rather than a second switch.
 void InspectorPanel::addScoreRow(QVBoxLayout *into)
 {
     auto *host = new SegmentFrame(*m_theme, this);
     m_scoreNotation = host->addButton(tr("오선보"), tr("악보 오선보"));
     m_scoreTab = host->addButton(tr("TAB"), tr("악보 TAB"));
+    m_scoreBoth = host->addButton(tr("오선보+TAB"), tr("악보 오선보와 TAB"));
     m_scoreHidden = host->addButton(tr("끔"), tr("악보 끔"));
     const auto choose = [this](const char *staff) {
         if (staff != nullptr) {
@@ -559,6 +561,9 @@ void InspectorPanel::addScoreRow(QVBoxLayout *into)
     });
     connect(m_scoreTab, &QToolButton::clicked, this, [choose] {
         choose("tab");
+    });
+    connect(m_scoreBoth, &QToolButton::clicked, this, [choose] {
+        choose("both");
     });
     connect(m_scoreHidden, &QToolButton::clicked, this, [choose] {
         choose(nullptr);
@@ -588,9 +593,12 @@ void InspectorPanel::syncView()
     }
     m_labelRows->setVisible(m_settings->stringValue(setting::Key::ViewFretboardLabel) == QStringLiteral("custom"));
     const bool shown = m_settings->boolValue(setting::Key::ViewScoreStrip);
-    const bool tab = m_settings->stringValue(setting::Key::ViewRoutineStaff) == QStringLiteral("tab");
-    m_scoreNotation->setChecked(shown && !tab);
+    const QString staff = m_settings->stringValue(setting::Key::ViewRoutineStaff);
+    const bool tab = staff == QStringLiteral("tab");
+    const bool both = staff == QStringLiteral("both");
+    m_scoreNotation->setChecked(shown && !tab && !both);
     m_scoreTab->setChecked(shown && tab);
+    m_scoreBoth->setChecked(shown && both);
     m_scoreHidden->setChecked(!shown);
 }
 
