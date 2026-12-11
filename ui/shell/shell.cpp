@@ -13,7 +13,10 @@
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/inspectorpanel.h"
 #include "ui/routine/instrumentpanel.h"
+#include "ui/routine/licklibrary.h"
+#include "ui/routine/lickpanel.h"
 #include "ui/routine/modulehead.h"
+#include "ui/routine/routinepanes.h"
 #include "ui/routine/routinerecorder.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
@@ -210,6 +213,12 @@ void Shell::buildWorkspaces()
     // dock on the left, 오늘 할 것 and the journal the dock on the right (design review 10, N 칠판 2026-12-06).
     Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildRoutineCentral(), {}};
     auto *inspector = new InspectorPanel(*m_theme, *m_settings, *m_session, this);
+    m_licks = new LickLibrary(m_paths->userDir / "licks", *m_session, this);
+    inspector->setLickPanel(new LickPanel(*m_theme,
+                                          *m_licks,
+                                          LickPanel::Actions{m_actions->action(action::Id::RoutineLickImport),
+                                                             m_actions->action(action::Id::RoutineLickRemove)},
+                                          inspector));
     connect(inspector, &InspectorPanel::helpRequested, this, &Shell::showHelp);
     routine.panels[panel::Id::DockInspector] = scrollable(inspector, this); // the dock stacks both
     m_today = new TodayPanel(*m_theme,
@@ -274,38 +283,19 @@ QWidget *Shell::buildRoutineCentral()
                                                                      m_actions->action(action::Id::RoutineTimerReset)},
                                             routineCentral));
     routineLayout->addWidget(makeDivider(*m_theme, routineCentral));
-    routineLayout->addWidget(m_instrument, 1);
-    routineLayout->addWidget(buildScoreBlock(routineCentral));
+    // the score, the board and the keys as movable panes, arranged per module (user 2026-12-11); the instrument
+    // panel still builds what the board and the keys show, but its two widgets now live in the panes
+    m_instrument->hide();
+    m_panes =
+        new RoutinePanes(*m_theme,
+                         *m_settings,
+                         *m_session,
+                         RoutinePanes::Content{m_routineScore, m_instrument->fretboard(), m_instrument->keyboard()},
+                         routineCentral);
+    routineLayout->addWidget(m_panes, 1);
     routineLayout->addWidget(makeDivider(*m_theme, routineCentral));
     routineLayout->addWidget(buildPlaybackRow());
     return routineCentral;
-}
-
-/// Rule and the strip as one block, shown or hidden together (view.score-strip, user 2026-12-02 "악보도 켜고
-/// 끌 수 있게": from the inspector's 보기 › 악보 숨기기, the 보기 menu or Ctrl+J). 음표 / 타브 is the inspector's too.
-QWidget *Shell::buildScoreBlock(QWidget *parent)
-{
-    auto *block = new QWidget(parent);
-    auto *layout = new QVBoxLayout(block);
-    const int edge = m_theme->spacing(theme::Spacing::ContentArea);
-    layout->setContentsMargins(0, 0, 0, edge);
-    layout->setSpacing(0);
-    layout->addWidget(makeDivider(*m_theme, block));
-    layout->addSpacing(edge);
-    auto *scoreRow = new QHBoxLayout(); // the same side gutter as the fretboard and the rows around it
-    scoreRow->setContentsMargins(edge, 0, edge, 0);
-    scoreRow->addWidget(m_routineScore);
-    layout->addLayout(scoreRow);
-    const auto apply = [this, block] {
-        block->setVisible(m_settings->boolValue(setting::Key::ViewScoreStrip));
-    };
-    connect(m_settings, &Settings::valueChanged, block, [apply](setting::Key key) {
-        if (key == setting::Key::ViewScoreStrip) {
-            apply();
-        }
-    });
-    apply();
-    return block;
 }
 
 QStackedWidget *Shell::stackFor(panel::Id id)
@@ -574,6 +564,7 @@ void Shell::showPreferences(int page)
 void Shell::saveLayout()
 {
     m_settings->setLayoutState(m_active, saveState(dockLayoutVersion));
+    m_panes->saveLayout();
     m_settings->setWindowGeometry(saveGeometry());
 }
 
@@ -605,6 +596,7 @@ void Shell::resetLayout()
     for (const Workspace &ws : m_workspaces) {
         m_settings->setLayoutState(ws.id, QByteArray());
     }
+    m_panes->resetLayouts();
     placeDocks(m_active);
     for (auto &[id, dock] : m_docks) {
         dock->setVisible(workspace(m_active).panels.contains(id));

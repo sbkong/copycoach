@@ -16,6 +16,7 @@ using nlohmann::json;
 
 constexpr int settingsSchemaVersion = 1;
 constexpr int layoutSchemaVersion = 1;
+constexpr const char *routinePanesField = "routine_panes"; // optional: absent in files written before 2026-12-11
 
 std::string keyString(setting::Key key)
 {
@@ -109,6 +110,9 @@ Result<void> Settings::loadLayout()
             m_layouts[*id] = fromBase64(value);
         }
     }
+    for (const auto &[moduleId, value] : doc->value(routinePanesField, json::object()).items()) {
+        m_panes[moduleId] = fromBase64(value);
+    }
     return {};
 }
 
@@ -128,9 +132,14 @@ Result<void> Settings::save() const
     for (const auto &[id, state] : m_layouts) {
         layouts[std::string(workspace::idOf(id))] = base64(state);
     }
+    json panes = json::object();
+    for (const auto &[moduleId, state] : m_panes) {
+        panes[moduleId] = base64(state);
+    }
     const json layout{{"schema_version", layoutSchemaVersion},
                       {"window", {{"geometry", base64(m_geometry)}}},
-                      {"layouts", layouts}};
+                      {"layouts", layouts},
+                      {routinePanesField, panes}};
     return io::writeJsonFileAtomic(m_dir / "layout.json", layout);
 }
 
@@ -200,6 +209,22 @@ QByteArray Settings::layoutState(workspace::Id id) const
 void Settings::setLayoutState(workspace::Id id, const QByteArray &state)
 {
     m_layouts[id] = state;
+}
+
+QByteArray Settings::paneState(const std::string &moduleId) const
+{
+    const auto it = m_panes.find(moduleId);
+    return it == m_panes.end() ? QByteArray() : it->second;
+}
+
+void Settings::setPaneState(const std::string &moduleId, const QByteArray &state)
+{
+    m_panes[moduleId] = state;
+}
+
+void Settings::clearPaneStates()
+{
+    m_panes.clear();
 }
 
 const std::filesystem::path &Settings::dir() const

@@ -4,6 +4,7 @@
 
 #include "core/model/score.h"
 #include "core/routine/definition.h"
+#include "core/routine/lick.h"
 #include "core/routine/sequencer.h"
 #include "core/routine/state.h"
 #include "ui/routine/slotbuilder.h"
@@ -45,7 +46,13 @@ public:
     [[nodiscard]] const routine::ModuleDefinition *module() const;
     [[nodiscard]] const routine::ModeDefinition *mode() const;
     [[nodiscard]] const std::vector<Slot> &slotList() const;
-    [[nodiscard]] const theory::Tuning &tuning() const;
+    [[nodiscard]] const theory::Tuning &tuning() const; // the lick's own while a lick is on screen
+
+    /// Module 06's content (lick.md): the lick being practised, or none. The library sets it; the session moves it
+    /// to the current key, shows its positions and plays its score.
+    void setLick(std::optional<routine::Lick> lick);
+    [[nodiscard]] const routine::Lick *lick() const;
+    [[nodiscard]] bool onLick() const; // module 06 is on screen
 
     [[nodiscard]] int selectedSlot() const;
     [[nodiscard]] int playingSlot() const;
@@ -83,6 +90,9 @@ public:
     void setPlayingTick(std::optional<model::Tick> tick);
     /// The scale-run position sounding now, or nullopt (stopped, or not a scale). The fretboard lights it solid.
     [[nodiscard]] std::optional<theory::StringFret> playingScalePosition() const;
+    /// Every position of the run sounding now: one for a scale or a rudiment, several for a lick's double stop,
+    /// none during a lick's rest. nullopt when stopped or not on a run, which is when nothing is dimmed.
+    [[nodiscard]] const std::optional<routine::Voicing> &playingPositions() const;
 
 signals:
     void slotsChanged(); // module, mode, option or key changed: everything derived is new
@@ -93,6 +103,9 @@ signals:
 
 private:
     void rebuild();
+    [[nodiscard]] std::vector<Slot> lickSlots(); // moves the lick to the current key
+    [[nodiscard]] routine::Voicing lickPositionsAt(model::Tick tick) const;
+    [[nodiscard]] std::optional<routine::Voicing> runPositionAt(model::Tick tick) const;
     void applyModeDefaults();
     void restoreOptions(); // the current mode's remembered options, or none
     void setScaleMode(const std::string &value); // module 01's "mode", remembered and live
@@ -110,7 +123,10 @@ private:
     std::vector<Slot> m_slots;
     int m_selected = 0;
     int m_playing = -1;
-    std::optional<theory::StringFret> m_playingScalePos; // the scale run note sounding now
+    std::optional<routine::Voicing> m_playingPositions; // the run's notes sounding now
+    std::optional<routine::Lick> m_lick; // module 06's content
+    model::Score m_lickScore; // the lick in the current key
+    std::vector<routine::NoteEvent> m_lickEvents; // its notes by tick, for the lit dots
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;
     RootDisplay m_rootDisplay = RootDisplay::Show;
     bool m_drone = true; // the scale drone, on by default (practice.scale-drone)

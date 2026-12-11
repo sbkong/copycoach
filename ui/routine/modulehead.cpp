@@ -62,6 +62,19 @@ QString rudimentLine(const RoutineSession &session)
     return session.state().modeId == "pedal-tone" ? ModuleHead::tr("페달 · %1").arg(strings) : strings;
 }
 
+/// "Blues turnaround (원래 G)": the lick, with the key it was written in when it is being played in another one.
+/// Nothing registered yet: a word that says so.
+QString lickLine(const RoutineSession &session)
+{
+    const routine::Lick *lick = session.lick();
+    if (lick == nullptr) {
+        return ModuleHead::tr("등록한 릭 없음");
+    }
+    const QString name = QString::fromStdString(lick->name);
+    const bool moved = lick->key.tonic != session.state().currentKey;
+    return moved ? ModuleHead::tr("%1 (원래 %2)").arg(name, keyLabel(lick->key.tonic)) : name;
+}
+
 } // namespace
 
 ModuleHead::ModuleHead(const Theme &theme,
@@ -139,6 +152,8 @@ void ModuleHead::sync()
     if (modules[at].id == "01") { // its one mode is the diagonal form: the scale mode is what differs
         const auto scaleMode = m_session->state().options.find("mode");
         what = scaleMode == m_session->state().options.end() ? QString() : optionLabel("mode", scaleMode->second);
+    } else if (modules[at].id == "06") { // the lick's name, and its own key when it is played in another
+        what = lickLine(*m_session);
     } else if (modules[at].id == "05") { // its one mode says nothing: the pair and the crossing do
         what = rudimentLine(*m_session);
     } else if (mode != nullptr) {

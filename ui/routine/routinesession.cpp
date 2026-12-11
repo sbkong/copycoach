@@ -108,7 +108,44 @@ const std::vector<Slot> &RoutineSession::slotList() const
 
 const theory::Tuning &RoutineSession::tuning() const
 {
-    return m_tuning;
+    const bool lickTuning = onLick() && !m_lickScore.tracks.empty();
+    return lickTuning ? m_lickScore.tracks.front().tuning : m_tuning;
+}
+
+bool RoutineSession::onLick() const
+{
+    return m_state.moduleId == "06";
+}
+
+void RoutineSession::setLick(std::optional<routine::Lick> lick)
+{
+    m_lick = std::move(lick);
+    m_state.lickId = m_lick ? m_lick->id : std::string();
+    if (onLick()) {
+        rebuild();
+    }
+}
+
+const routine::Lick *RoutineSession::lick() const
+{
+    return m_lick ? &*m_lick : nullptr;
+}
+
+/// The lick in the key being practised (lick.md section 5): its score, its notes by tick, and the one slot whose
+/// dots are its positions. No lick: no slot, so the board and the strip are empty.
+std::vector<Slot> RoutineSession::lickSlots()
+{
+    m_lickScore = {};
+    m_lickEvents.clear();
+    if (!m_lick) {
+        return {};
+    }
+    m_lickScore = routine::transposedLick(*m_lick, m_state.currentKey);
+    for (model::Track &track : m_lickScore.tracks) {
+        track.name.clear(); // no part name in front of the routine strip
+    }
+    m_lickEvents = routine::noteEvents(m_lickScore);
+    return {lickSlot(m_lickScore, QString::fromStdString(m_lick->name), m_state.currentKey)};
 }
 
 int RoutineSession::selectedSlot() const
@@ -127,6 +164,10 @@ std::vector<std::size_t> RoutineSession::measureCounts() const
     std::vector<std::size_t> counts;
     counts.reserve(m_slots.size());
     for (const Slot &slot : m_slots) {
+        if (onLick()) {
+            counts.push_back(m_lickScore.measures.size());
+            continue;
+        }
         counts.push_back(slot.isScaleRun ? runMeasures(slot).size() : 1);
     }
     return counts;
@@ -189,6 +230,14 @@ std::vector<model::MeasureSpec> RoutineSession::runMeasures(const Slot &slot) co
 
 model::Score RoutineSession::buildScore() const
 {
+    if (onLick()) { // a lick is played as it was written, at the tempo on screen (lick.md section 5)
+        model::Score score = m_slots.empty() ? model::Score{} : m_lickScore;
+        score.initialTempoBpm = m_state.tempoBpm;
+        for (model::Measure &measure : score.measures) {
+            measure.tempoBpm.reset();
+        }
+        return score;
+    }
     model::ScoreSpec spec;
     spec.timeSig = m_state.timeSig;
     spec.tempoBpm = m_state.tempoBpm;
@@ -270,7 +319,7 @@ void RoutineSession::applyModeDefaults()
 
 void RoutineSession::rebuild()
 {
-    m_slots = buildSlots(m_state, m_tuning);
+    m_slots = onLick() ? lickSlots() : buildSlots(m_state, m_tuning);
     m_selected = m_slots.empty() ? -1 : std::clamp(m_selected, 0, static_cast<int>(m_slots.size()) - 1);
     emit slotsChanged();
     emit selectionChanged(m_selected);
@@ -500,30 +549,57 @@ routine::Voicing RoutineSession::scaleRunPositions() const
     return run;
 }
 
-void RoutineSession::setPlayingTick(std::optional<model::Tick> tick)
+/// Every note of the lick ringing at the tick; none in a rest.
+routine::Voicing RoutineSession::lickPositionsAt(model::Tick tick) const
 {
-    std::optional<theory::StringFret> position;
-    if (tick) {
-        const routine::Voicing run = scaleRunPositions();
-        const bool pattern = !run.empty() && !m_slots.front().pickStrokes.empty();
-        // a scale run is one note per beat, played once; a picking pattern is shorter notes, the pass repeating
-        const model::Dur noteDur = pattern ? routine::patternNoteDur(m_state.timeSig) : model::beatDur(m_state.timeSig);
-        const model::Tick noteTicks = model::durationTicks(noteDur);
-        if (!run.empty() && noteTicks > 0) {
-            const auto size = static_cast<std::int64_t>(run.size());
-            const std::int64_t step = std::max<std::int64_t>(*tick / noteTicks, 0);
-            position = run[static_cast<std::size_t>(pattern ? step % size : std::min(step, size - 1))];
+    routine::Voicing positions;
+    for (const routine::NoteEvent &event : m_lickEvents) {
+        if (event.onTick <= tick && tick < event.offTick) {
+            positions.push_back({event.string, event.fret});
         }
     }
-    if (position != m_playingScalePos) {
-        m_playingScalePos = position;
-        emit playingSlotChanged(m_playing); // the fretboard refresh picks up the newly lit note
+    return positions;
+}
+
+/// The note of the scale run or the picking pattern at the tick; nullopt on a module without a run.
+std::optional<routine::Voicing> RoutineSession::runPositionAt(model::Tick tick) const
+{
+    const routine::Voicing run = scaleRunPositions();
+    const bool pattern = !run.empty() && !m_slots.front().pickStrokes.empty();
+    // a scale run is one note per beat, played once; a picking pattern is shorter notes, the pass repeating
+    const model::Dur noteDur = pattern ? routine::patternNoteDur(m_state.timeSig) : model::beatDur(m_state.timeSig);
+    const model::Tick noteTicks = model::durationTicks(noteDur);
+    if (run.empty() || noteTicks <= 0) {
+        return std::nullopt;
+    }
+    const auto size = static_cast<std::int64_t>(run.size());
+    const std::int64_t step = std::max<std::int64_t>(tick / noteTicks, 0);
+    return routine::Voicing{run[static_cast<std::size_t>(pattern ? step % size : std::min(step, size - 1))]};
+}
+
+void RoutineSession::setPlayingTick(std::optional<model::Tick> tick)
+{
+    std::optional<routine::Voicing> positions;
+    if (tick && onLick() && !m_slots.empty()) {
+        positions = lickPositionsAt(*tick);
+    } else if (tick) {
+        positions = runPositionAt(*tick);
+    }
+    if (positions != m_playingPositions) {
+        m_playingPositions = std::move(positions);
+        emit playingSlotChanged(m_playing); // the fretboard refresh picks up the newly lit notes
     }
 }
 
 std::optional<theory::StringFret> RoutineSession::playingScalePosition() const
 {
-    return m_playingScalePos;
+    const bool one = m_playingPositions && !m_playingPositions->empty();
+    return one ? std::optional(m_playingPositions->front()) : std::nullopt;
+}
+
+const std::optional<routine::Voicing> &RoutineSession::playingPositions() const
+{
+    return m_playingPositions;
 }
 
 } // namespace cc::ui

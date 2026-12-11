@@ -39,6 +39,11 @@ public:
     void setPlayheadTick(std::optional<model::Tick> tick);
     [[nodiscard]] ScoreView *view() const;
     [[nodiscard]] bool tabShown() const;
+    /// Alone, the strip is exactly as tall as its engraving. In a pane (RoutinePanes) it takes the pane's height
+    /// instead, scrolls when the music is taller, and only says what height the engraving wants.
+    void setFreeHeight(bool on);
+    [[nodiscard]] int wantedHeight() const;
+    [[nodiscard]] QSize sizeHint() const override;
     /// The pointer at a viewport point of the view: over a chord name the balloon shows that slot, else hides.
     void hoverAt(QPoint viewportPoint);
     void hideBalloon();
@@ -50,11 +55,13 @@ signals:
     /// A click: the clicked note's tick, or the start of the clicked bar (user 2026-12-06 "음표를 누르면
     /// 플레이헤드가 해당 음표로").
     void seekRequested(model::Tick tick);
+    void heightWanted(int height); // the engraving's height changed
 
 private:
     void rebuild();
     void showPosition();
     void fitHeight();
+    void wantHeight(int height);
     [[nodiscard]] int slotOfChord(const std::string &elementId) const;
 
     const Theme *m_theme;
@@ -62,6 +69,8 @@ private:
     RoutineSession *m_session;
     ScoreView *m_view;
     std::optional<model::Tick> m_playhead;
+    int m_wanted = 0; // the engraving's height
+    bool m_free = false;
     ChordBalloon *m_balloon = nullptr; // a child of the window, made on first use
 };
 

@@ -32,6 +32,7 @@ struct RoutineState { // NOLINT(bugprone-exception-escape) plain aggregate; stri
     std::string day;
     std::map<std::string, std::string> moduleModes;
     std::map<theory::PitchClass, std::string> scaleModeByKey;
+    std::string lickId; // module 06: the lick last practised (lick.md section 4); empty = none
     double tempoBpm = 60.0;
     model::TimeSignature timeSig{4, 4};
     std::string metronomeSound = "click";

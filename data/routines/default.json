@@ -116,6 +116,18 @@
           }
         }
       ]
+    },
+    {
+      "id": "06",
+      "name": "릭",
+      "default_minutes": 10,
+      "modes": [
+        {
+          "id": "lick",
+          "name": "릭",
+          "options": {}
+        }
+      ]
     }
   ],
   "weekday_plan": {

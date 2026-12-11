@@ -25,6 +25,7 @@ namespace
 {
 
 constexpr int emptyHeightPx = 60; // before the first score (a module without slots)
+constexpr int freeMinHeightPx = 96; // a pane can be dragged down to about one staff
 // TAB at 75 % of Verovio's size and without rhythm stems, like Guitar Pro's plain TAB (user 2026-12-03 "타브
 // 글자를 줄이면" · "콩나물 없애자"): the TAB row then stands about as tall as the notation row.
 // The engraving size is the copy view's default (scale 40) and never changes with the window: a size that
@@ -165,16 +166,19 @@ void RoutineScoreStrip::rebuild()
     const model::Score score = m_session->buildScore();
     if (score.measures.empty()) {
         m_view->clear();
-        setFixedHeight(emptyHeightPx);
+        wantHeight(emptyHeightPx);
         return;
     }
     // notation, TAB, or both staves as a system (view.routine-staff "both", user 2026-12-11)
     const QString staff = m_settings->stringValue(setting::Key::ViewRoutineStaff);
     const bool tab = staff == QStringLiteral("tab");
+    // a routine pattern is one line whatever the width; a lick is a phrase of any length and wraps like a page
+    const bool oneSystem = !m_session->onLick();
+    m_view->document().setOneSystem(oneSystem);
     m_view->setMeiOptions(score::MeiOptions{.tabOnly = tab,
                                             .notationOnly = !tab && staff != QStringLiteral("both"),
                                             .tempoMark = false,
-                                            .oneSystem = true,
+                                            .oneSystem = oneSystem,
                                             .tabScalePercent = tabScalePercent,
                                             .tabRhythm = false});
     m_view->setScore(score);
@@ -213,7 +217,38 @@ void RoutineScoreStrip::fitHeight()
     for (int page = 0; page < document.pageCount(); ++page) {
         height += (document.page(page).sizePx.height() * m_view->zoom()) + gap;
     }
-    setFixedHeight(static_cast<int>(std::ceil(height)));
+    wantHeight(static_cast<int>(std::ceil(height)));
+}
+
+void RoutineScoreStrip::wantHeight(int height)
+{
+    if (!m_free) {
+        setFixedHeight(height);
+    }
+    if (height == m_wanted) {
+        return;
+    }
+    m_wanted = height;
+    updateGeometry();
+    emit heightWanted(height);
+}
+
+void RoutineScoreStrip::setFreeHeight(bool on)
+{
+    m_free = on;
+    setMinimumHeight(on ? freeMinHeightPx : m_wanted);
+    setMaximumHeight(on ? QWIDGETSIZE_MAX : m_wanted);
+    m_view->setVerticalScrollBarPolicy(on ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
+}
+
+int RoutineScoreStrip::wantedHeight() const
+{
+    return m_wanted;
+}
+
+QSize RoutineScoreStrip::sizeHint() const
+{
+    return {QWidget::sizeHint().width(), m_wanted};
 }
 
 } // namespace cc::ui

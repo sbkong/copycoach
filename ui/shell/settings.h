@@ -42,6 +42,11 @@ public:
     void setWindowGeometry(const QByteArray &geometry);
     [[nodiscard]] QByteArray layoutState(workspace::Id id) const;
     void setLayoutState(workspace::Id id, const QByteArray &state);
+    /// The routine centre's panes (score, fretboard, keyboard) as one module left them: where each stands and how
+    /// big (RoutinePanes, user 2026-12-11). Keyed by module id; empty = the module's default arrangement.
+    [[nodiscard]] QByteArray paneState(const std::string &moduleId) const;
+    void setPaneState(const std::string &moduleId, const QByteArray &state);
+    void clearPaneStates();
 
     [[nodiscard]] const std::filesystem::path &dir() const;
 
@@ -56,6 +61,7 @@ private:
     std::map<setting::Key, nlohmann::json> m_values; // only keys that differ from the default
     QByteArray m_geometry;
     std::map<workspace::Id, QByteArray> m_layouts;
+    std::map<std::string, QByteArray> m_panes; // routine module id -> pane arrangement
 };
 
 } // namespace cc::ui

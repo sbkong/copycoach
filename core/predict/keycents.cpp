@@ -4,6 +4,7 @@
 
 #include "core/dsp/fft.h"
 #include "core/predict/beatthis.h"
+#include "core/theory/keyfinder.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,10 +26,6 @@ constexpr int centsBins = 100; // one bin per cent, -50..49
 constexpr int centsWindow = 10; // the mean is taken this far around the histogram peak
 constexpr double peakFloor = 1e-4; // relative to the frame's loudest bin: quieter peaks are noise
 constexpr std::size_t stopCheckEvery = 16;
-
-// Krumhansl-Kessler probe-tone profiles (Krumhansl 1990, table 2.1), index 0 = the tonic.
-constexpr std::array<double, 12> majorProfile{6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88};
-constexpr std::array<double, 12> minorProfile{6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17};
 
 std::array<float, keyCentsFftSize> hann()
 {
@@ -133,55 +130,15 @@ std::array<double, 12> chromaOf(const std::vector<Peak> &peaks, double cents)
     return chroma;
 }
 
-double correlation(const std::array<double, 12> &chroma, const std::array<double, 12> &profile, int tonic)
-{
-    const double meanC = std::accumulate(chroma.begin(), chroma.end(), 0.0) / 12.0;
-    const double meanP = std::accumulate(profile.begin(), profile.end(), 0.0) / 12.0;
-    double num = 0.0;
-    double dc = 0.0;
-    double dp = 0.0;
-    for (int i = 0; i < 12; ++i) {
-        const double c = chroma[static_cast<std::size_t>(theory::wrapPitchClass(tonic + i))] - meanC;
-        const double p = profile[static_cast<std::size_t>(i)] - meanP;
-        num += c * p;
-        dc += c * c;
-        dp += p * p;
-    }
-    return dc > 0.0 && dp > 0.0 ? num / std::sqrt(dc * dp) : 0.0;
-}
-
-/// The best and the runner-up so far among the 24 keys.
-struct KeyRace {
-    double best = -2.0;
-    double second = -2.0;
-    int tonic = 0;
-    bool minor = false;
-
-    void offer(double r, int candidateTonic, bool candidateMinor)
-    {
-        if (r > best) {
-            second = best;
-            best = r;
-            tonic = candidateTonic;
-            minor = candidateMinor;
-        } else if (r > second) {
-            second = r;
-        }
-    }
-};
-
-/// Best of the 24 keys by profile correlation; the margin tells how far the runner-up was.
+/// Best of the 24 keys by profile correlation (theory/keyfinder, shared with the lick reader); the margin tells
+/// how far the runner-up was.
 void chooseKey(KeyCentsPrediction &out)
 {
-    KeyRace race;
-    for (int tonic = 0; tonic < 12; ++tonic) {
-        race.offer(correlation(out.chroma, majorProfile, tonic), tonic, false);
-        race.offer(correlation(out.chroma, minorProfile, tonic), tonic, true);
-    }
-    out.tonic = race.tonic;
-    out.minor = race.minor;
-    out.keyConfidence = std::max(0.0, race.best);
-    out.keyMargin = std::max(0.0, race.best - race.second);
+    const theory::KeyEstimate key = theory::estimateKey(out.chroma);
+    out.tonic = key.tonic;
+    out.minor = key.minor;
+    out.keyConfidence = key.correlation;
+    out.keyMargin = key.margin;
 }
 
 Result<void>

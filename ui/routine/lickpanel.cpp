@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 sbkong
+#include "ui/routine/lickpanel.h"
+
+#include "ui/routine/licklibrary.h"
+#include "ui/routine/optionnames.h"
+#include "ui/theme/divider.h"
+#include "ui/theme/ink.h"
+#include "ui/theme/theme.h"
+
+#include <QAction>
+#include <QComboBox>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QSignalBlocker>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+namespace cc::ui
+{
+
+namespace
+{
+
+constexpr int keysPerMode = 12;
+constexpr int listRows = 6; // the list's height: this many licks, then it scrolls
+
+QLabel *secondary(const QString &text, const Theme &theme, QWidget *parent)
+{
+    auto *label = new QLabel(text, parent);
+    label->setFont(theme.font(theme::TypeStyle::Body));
+    label->setWordWrap(true);
+    bindInk(label, QPalette::WindowText, theme::Token::ContentColorSecondary, theme);
+    return label;
+}
+
+/// A button that runs the action under a shorter word (the action keeps its full label for the menu and the
+/// palette) and is available when the action is. Not setDefaultAction: that takes the action's text back
+/// whenever the action changes.
+QToolButton *actionButton(const QAction *action, const QString &text, QWidget *parent)
+{
+    auto *button = new QToolButton(parent);
+    button->setText(text);
+    button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    button->setEnabled(action->isEnabled());
+    QObject::connect(button, &QToolButton::clicked, action, &QAction::trigger);
+    QObject::connect(action, &QAction::enabledChanged, button, &QToolButton::setEnabled);
+    return button;
+}
+
+/// "G 장조" / "E 단조": what the list and the key box call a key.
+QString keyName(theory::PitchClass tonic, bool minor)
+{
+    return keyLabel(tonic) + (minor ? LickPanel::tr(" 단조") : LickPanel::tr(" 장조"));
+}
+
+} // namespace
+
+LickPanel::LickPanel(const Theme &theme, LickLibrary &library, Actions actions, QWidget *parent)
+    : QWidget(parent)
+    , m_theme(&theme)
+    , m_library(&library)
+    , m_remove(actions.remove)
+{
+    auto *layout = new QVBoxLayout(this);
+    const int edge = theme.spacing(theme::Spacing::ContentArea);
+    layout->setContentsMargins(edge, edge, edge, theme.spacing(theme::Spacing::SurfaceEdge));
+    layout->setSpacing(theme.spacing(theme::Spacing::Control));
+    auto *title = new QLabel(tr("릭"), this);
+    title->setFont(theme.font(theme::TypeStyle::BodyStrong));
+    layout->addWidget(title);
+    layout->addWidget(makeTitleRule(theme, this));
+    buildList(actions);
+    buildDetails();
+    connect(m_library, &LickLibrary::changed, this, &LickPanel::sync);
+    sync();
+}
+
+/// The empty sentence, the genre to list, the licks, and [등록…] [삭제].
+void LickPanel::buildList(const Actions &actions)
+{
+    auto *layout = qobject_cast<QVBoxLayout *>(this->layout());
+    m_empty = secondary(tr("등록한 릭이 없습니다. Guitar Pro(.gp) 또는 MusicXML 파일을 등록합니다."), *m_theme, this);
+    layout->addWidget(m_empty);
+    m_filter = new QComboBox(this);
+    m_filter->setAccessibleName(tr("릭 장르 보기"));
+    layout->addWidget(m_filter);
+    m_list = new QListWidget(this);
+    m_list->setAccessibleName(tr("릭 목록"));
+    m_list->setFixedHeight((m_list->fontMetrics().height() + m_theme->spacing(theme::Spacing::Control)) * listRows);
+    layout->addWidget(m_list);
+    auto *buttons = new QHBoxLayout();
+    buttons->addWidget(actionButton(actions.import, tr("등록…"), this));
+    buttons->addWidget(actionButton(actions.remove, tr("삭제"), this));
+    buttons->addStretch();
+    layout->addLayout(buttons);
+    connect(m_filter, &QComboBox::activated, this, &LickPanel::syncList);
+    connect(m_list, &QListWidget::currentItemChanged, this, [this](const QListWidgetItem *item) {
+        if (item != nullptr) {
+            m_library->select(item->data(Qt::UserRole).toString().toStdString());
+        }
+    });
+}
+
+/// 이름 · 장르 · 키 of the current lick; each edit is saved when it is finished.
+void LickPanel::buildDetails()
+{
+    m_details = new QWidget(this);
+    auto *form = new QFormLayout(m_details);
+    form->setContentsMargins(0, 0, 0, 0);
+    m_name = new QLineEdit(m_details);
+    m_name->setAccessibleName(tr("릭 이름"));
+    m_genre = new QLineEdit(m_details);
+    m_genre->setAccessibleName(tr("릭 장르"));
+    m_key = new QComboBox(m_details);
+    m_key->setAccessibleName(tr("릭 키"));
+    for (const bool minor : {false, true}) {
+        for (int tonic = 0; tonic < keysPerMode; ++tonic) {
+            m_key->addItem(keyName(static_cast<theory::PitchClass>(tonic), minor), tonic + (minor ? keysPerMode : 0));
+        }
+    }
+    m_inferred = secondary(tr("추정"), *m_theme, m_details);
+    auto *keyRow = new QHBoxLayout();
+    keyRow->addWidget(m_key);
+    keyRow->addWidget(m_inferred);
+    keyRow->addStretch();
+    form->addRow(secondary(tr("이름"), *m_theme, m_details), m_name);
+    form->addRow(secondary(tr("장르"), *m_theme, m_details), m_genre);
+    form->addRow(secondary(tr("키"), *m_theme, m_details), keyRow);
+    qobject_cast<QVBoxLayout *>(layout())->addWidget(m_details);
+    connect(m_name, &QLineEdit::editingFinished, this, [this] {
+        m_library->setName(m_name->text());
+    });
+    connect(m_genre, &QLineEdit::editingFinished, this, [this] {
+        m_library->setGenre(m_genre->text());
+    });
+    connect(m_key, &QComboBox::activated, this, [this](int index) {
+        const int value = m_key->itemData(index).toInt();
+        m_library->setKey(static_cast<theory::PitchClass>(value % keysPerMode), value >= keysPerMode);
+    });
+}
+
+void LickPanel::sync()
+{
+    const bool any = !m_library->licks().empty();
+    m_empty->setVisible(!any);
+    m_filter->setVisible(any);
+    m_list->setVisible(any);
+    m_remove->setEnabled(m_library->current() != nullptr);
+    syncFilter();
+    syncList();
+    syncDetails();
+}
+
+/// "전체" and the genres in use; the choice survives a reload when its genre is still there.
+void LickPanel::syncFilter()
+{
+    const QSignalBlocker block(m_filter);
+    const QString chosen = m_filter->currentData().toString();
+    m_filter->clear();
+    m_filter->addItem(tr("전체"), QString());
+    for (const QString &genre : m_library->genres()) {
+        m_filter->addItem(genre, genre);
+    }
+    m_filter->setCurrentIndex(std::max(0, m_filter->findData(chosen)));
+}
+
+void LickPanel::syncList()
+{
+    const QSignalBlocker block(m_list);
+    const QString genre = m_filter->currentData().toString();
+    const routine::Lick *current = m_library->current();
+    m_list->clear();
+    for (const routine::Lick &lick : m_library->licks()) {
+        const bool listed = genre.isEmpty() || QString::fromStdString(lick.genre) == genre;
+        if (!listed && &lick != current) {
+            continue; // the current lick stays in sight whatever the genre shown
+        }
+        auto *item = new QListWidgetItem(
+            tr("%1 · %2").arg(QString::fromStdString(lick.name), keyName(lick.key.tonic, lick.key.minor)),
+            m_list);
+        item->setData(Qt::UserRole, QString::fromStdString(lick.id));
+        if (&lick == current) {
+            m_list->setCurrentItem(item);
+        }
+    }
+}
+
+void LickPanel::syncDetails()
+{
+    const routine::Lick *lick = m_library->current();
+    m_details->setVisible(lick != nullptr);
+    if (lick == nullptr) {
+        return;
+    }
+    const QSignalBlocker blockName(m_name);
+    const QSignalBlocker blockGenre(m_genre);
+    const QSignalBlocker blockKey(m_key);
+    m_name->setText(QString::fromStdString(lick->name));
+    m_genre->setText(QString::fromStdString(lick->genre));
+    m_key->setCurrentIndex(m_key->findData(static_cast<int>(lick->key.tonic) + (lick->key.minor ? keysPerMode : 0)));
+    m_inferred->setVisible(lick->key.inferred);
+}
+
+QListWidget *LickPanel::list() const
+{
+    return m_list;
+}
+
+QComboBox *LickPanel::genreFilter() const
+{
+    return m_filter;
+}
+
+QLineEdit *LickPanel::nameEdit() const
+{
+    return m_name;
+}
+
+QLineEdit *LickPanel::genreEdit() const
+{
+    return m_genre;
+}
+
+QComboBox *LickPanel::keyBox() const
+{
+    return m_key;
+}
+
+QLabel *LickPanel::emptyNote() const
+{
+    return m_empty;
+}
+
+QLabel *LickPanel::inferredNote() const
+{
+    return m_inferred;
+}
+
+} // namespace cc::ui

@@ -26,6 +26,7 @@
 #include "ui/routine/modulehead.h"
 #include "ui/routine/optionnames.h"
 #include "ui/routine/routinehelp.h"
+#include "ui/routine/routinepanes.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
@@ -151,7 +152,9 @@ TEST_CASE("shell: builds from the registry and the docks are named by panel id")
     f.actions.action(action::Id::WorkspaceRoutine)->trigger();
     REQUIRE(shell.minimumHeight() == 660);
     const auto docks = shell.findChildren<QDockWidget *>();
-    REQUIRE(docks.size() == 7); // navigator, inspector, 오늘 할 것 (2026-12-06), stats, audio track, video, stem mixer
+    // navigator, inspector, 오늘 할 것 (2026-12-06), stats, audio track, video, stem mixer, and the routine
+    // centre's three panes (score, fretboard, keyboard; 2026-12-11)
+    REQUIRE(docks.size() == 10);
     for (const QDockWidget *dock : docks) {
         bool known = false;
         for (const panel::Info &info : panel::infos) {
@@ -656,7 +659,7 @@ TEST_CASE("shell: the today rows and the mode buttons follow the session and dri
     QTest::qWait(50);
     auto *modules = shell.findChild<TodayPanel *>();
     REQUIRE(modules != nullptr);
-    REQUIRE(TodayPanel::moduleCount == 4); // 04 라인 left 2026-12-05; the rudiment module "05" came 2026-12-10
+    REQUIRE(TodayPanel::moduleCount == 5); // 04 라인 left 2026-12-05; "05" rudiment 2026-12-10; "06" lick 2026-12-11
     const auto modeButton = [&](const QString &name) -> QToolButton * {
         for (QToolButton *b : shell.findChildren<QToolButton *>()) {
             if (b->accessibleName() == name) {
@@ -1643,4 +1646,185 @@ TEST_CASE("shell: a Guitar Pro file dropped on the window is imported into the c
     // the status line counts what came in: four bars, one track, two warnings (a grace note, a muted note)
     REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("마디 4")));
     REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("경고 2")));
+}
+
+namespace
+{
+
+/// Where a pane of the routine centre stands in the window.
+QRect paneRect(const Shell &shell, panel::Id id)
+{
+    const QDockWidget *pane = shell.findChild<RoutinePanes *>()->pane(id);
+    return {pane->mapTo(&shell, QPoint(0, 0)), pane->size()};
+}
+
+void saveShot(Shell &shell, const QString &name)
+{
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    REQUIRE(shell.grab().save(shots.filePath(name)));
+}
+
+} // namespace
+
+TEST_CASE("shell: routine panes stand board, keys, score, and the score line follows its engraving")
+{
+    using panel::Id;
+    Fixture f;
+    f.settings.setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(true));
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    QTest::qWait(300);
+    const auto *panes = shell.findChild<RoutinePanes *>();
+    REQUIRE(panes != nullptr);
+    REQUIRE(paneRect(shell, Id::PaneFretboard).top() < paneRect(shell, Id::PaneKeyboard).top());
+    REQUIRE(paneRect(shell, Id::PaneKeyboard).top() < paneRect(shell, Id::PaneScore).top());
+    for (const Id id : {Id::PaneFretboard, Id::PaneKeyboard, Id::PaneScore}) {
+        REQUIRE(paneRect(shell, id).width() == panes->width()); // a column: each pane the whole width
+    }
+    REQUIRE(paneRect(shell, Id::PaneFretboard).top() == panes->mapTo(&shell, QPoint(0, 0)).y());
+    REQUIRE(paneRect(shell, Id::PaneScore).bottom() == panes->mapTo(&shell, QPoint(0, panes->height() - 1)).y());
+    const auto *strip = shell.findChild<RoutineScoreStrip *>();
+    REQUIRE(strip->wantedHeight() > 0);
+    REQUIRE(strip->height() == strip->wantedHeight()); // one line, exactly as tall as it is engraved
+    const int oneStaff = strip->height();
+    saveShot(shell, QStringLiteral("panes-default.png"));
+
+    // a taller window is the board's gain alone: the score line and the keys keep their heights
+    const int keysHeight = paneRect(shell, Id::PaneKeyboard).height();
+    const int boardHeight = paneRect(shell, Id::PaneFretboard).height();
+    shell.resize(1280, 900);
+    QTest::qWait(300);
+    REQUIRE(strip->height() == oneStaff);
+    REQUIRE(paneRect(shell, Id::PaneKeyboard).height() == keysHeight);
+    REQUIRE(paneRect(shell, Id::PaneFretboard).height() == boardHeight + 180);
+    shell.resize(1280, 720);
+    QTest::qWait(300);
+    REQUIRE(strip->height() == oneStaff);
+    REQUIRE(paneRect(shell, Id::PaneFretboard).height() == boardHeight);
+
+    f.settings.setValue(setting::Key::ViewRoutineStaff, QStringLiteral("both"));
+    QTest::qWait(400);
+    REQUIRE(strip->wantedHeight() > oneStaff);
+    REQUIRE(strip->height() == strip->wantedHeight()); // the taller line took its room from the board
+    f.settings.setValue(setting::Key::ViewRoutineStaff, QStringLiteral("notation"));
+    QTest::qWait(400);
+    REQUIRE(strip->height() == oneStaff);
+
+    // the view toggles put panes away: the score line, the keys, and the board with the keys
+    f.settings.setValue(setting::Key::ViewScoreStrip, nlohmann::json(false));
+    REQUIRE(panes->pane(Id::PaneScore)->isHidden());
+    f.settings.setValue(setting::Key::ViewScoreStrip, nlohmann::json(true));
+    REQUIRE_FALSE(panes->pane(Id::PaneScore)->isHidden());
+    f.actions.action(action::Id::ViewDockInstrument)->trigger();
+    REQUIRE(panes->pane(Id::PaneFretboard)->isHidden());
+    REQUIRE(panes->pane(Id::PaneKeyboard)->isHidden());
+    REQUIRE_FALSE(panes->pane(Id::PaneScore)->isHidden());
+    f.actions.action(action::Id::ViewDockInstrument)->trigger();
+    REQUIRE_FALSE(panes->pane(Id::PaneFretboard)->isHidden());
+}
+
+TEST_CASE("shell: a lick file dropped on the lick module is registered, and its score stands on top")
+{
+    using panel::Id;
+    Fixture f;
+    std::filesystem::remove_all(f.userDir / "licks");
+    f.settings.setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(true));
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    f.session.setModule("06");
+    QTest::qWait(300);
+    REQUIRE(f.session.slotList().empty()); // nothing registered yet
+
+    const std::filesystem::path file = std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
+    QMimeData mime;
+    mime.setUrls({QUrl::fromLocalFile(QString::fromStdWString(file.wstring()))});
+    QDragEnterEvent enter(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&shell, &enter);
+    REQUIRE(enter.isAccepted());
+    QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&shell, &drop);
+    REQUIRE(drop.isAccepted());
+    REQUIRE(shell.activeWorkspace() == workspace::Id::Routine); // a lick, not a song to copy
+    REQUIRE(shell.statusBar()->currentMessage() == QStringLiteral("릭 등록 · 2개"));
+    REQUIRE(f.session.lick() != nullptr);
+    REQUIRE(f.session.slotList().size() == 1);
+    REQUIRE(std::filesystem::exists(f.userDir / "licks" / "files" / f.session.lick()->file));
+    QTest::qWait(400);
+
+    // the score on top and the bigger of the two; the board and the keys under it
+    REQUIRE(paneRect(shell, Id::PaneScore).top() < paneRect(shell, Id::PaneFretboard).top());
+    REQUIRE(paneRect(shell, Id::PaneFretboard).top() < paneRect(shell, Id::PaneKeyboard).top());
+    REQUIRE(paneRect(shell, Id::PaneScore).height() > paneRect(shell, Id::PaneFretboard).height());
+    const auto *panel = shell.findChild<InstrumentPanel *>();
+    REQUIRE_FALSE(panel->fretboard()->scene().dots.empty()); // the lick's positions on the board
+    saveShot(shell, QStringLiteral("panes-lick.png"));
+
+    // the other modules keep their own column
+    f.session.setModule("02");
+    QTest::qWait(200);
+    REQUIRE(paneRect(shell, Id::PaneFretboard).top() < paneRect(shell, Id::PaneScore).top());
+    std::filesystem::remove_all(f.userDir / "licks");
+}
+
+TEST_CASE("shell: each module keeps its own pane arrangement, through a restart, until the layout is reset")
+{
+    using panel::Id;
+    Fixture f;
+    f.settings.clearPaneStates();
+    f.settings.setValue(setting::Key::ViewKeyboardStrip, nlohmann::json(true));
+    AudioService audio(f.paths, f.settings);
+    int keysWidth = 0;
+    {
+        Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+        shell.resize(1280, 720);
+        shell.show();
+        QTest::qWait(300);
+        auto *panes = shell.findChild<RoutinePanes *>();
+        // module 02: the keys to the right of the board, a third of the width
+        panes->splitDockWidget(panes->pane(Id::PaneFretboard), panes->pane(Id::PaneKeyboard), Qt::Horizontal);
+        panes->resizeDocks({panes->pane(Id::PaneFretboard), panes->pane(Id::PaneKeyboard)},
+                           {panes->width() * 2 / 3, panes->width() / 3},
+                           Qt::Horizontal);
+        QTest::qWait(300);
+        REQUIRE(paneRect(shell, Id::PaneKeyboard).left() > paneRect(shell, Id::PaneFretboard).left());
+        REQUIRE(paneRect(shell, Id::PaneKeyboard).top() == paneRect(shell, Id::PaneFretboard).top());
+        keysWidth = paneRect(shell, Id::PaneKeyboard).width();
+        REQUIRE(std::abs(keysWidth - (panes->width() / 3)) <= 8);
+        saveShot(shell, QStringLiteral("panes-moved.png"));
+
+        f.session.setModule("01"); // another module: its own (default) column
+        QTest::qWait(300);
+        REQUIRE(paneRect(shell, Id::PaneFretboard).top() < paneRect(shell, Id::PaneKeyboard).top());
+        REQUIRE(paneRect(shell, Id::PaneKeyboard).width() == panes->width());
+        f.session.setModule("02"); // and back: as it was left
+        QTest::qWait(300);
+        REQUIRE(paneRect(shell, Id::PaneKeyboard).left() > paneRect(shell, Id::PaneFretboard).left());
+        REQUIRE(std::abs(paneRect(shell, Id::PaneKeyboard).width() - keysWidth) <= 2);
+        shell.close(); // the way out writes the arrangement on screen
+    }
+    REQUIRE(f.settings.save());
+    Settings reloaded(f.userDir);
+    REQUIRE(reloaded.load());
+    REQUIRE_FALSE(reloaded.paneState("02").isEmpty());
+    REQUIRE(reloaded.paneState("02") == f.settings.paneState("02")); // layout.json carries it
+
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    QTest::qWait(300);
+    REQUIRE(paneRect(shell, Id::PaneKeyboard).left() > paneRect(shell, Id::PaneFretboard).left());
+    REQUIRE(std::abs(paneRect(shell, Id::PaneKeyboard).width() - keysWidth) <= 2);
+
+    f.actions.action(action::Id::ViewResetLayout)->trigger();
+    QTest::qWait(300);
+    REQUIRE(paneRect(shell, Id::PaneFretboard).top() < paneRect(shell, Id::PaneKeyboard).top());
+    REQUIRE(paneRect(shell, Id::PaneKeyboard).top() < paneRect(shell, Id::PaneScore).top());
+    REQUIRE(f.settings.paneState("01").isEmpty());
+    f.settings.clearPaneStates(); // the fixture's folder is shared by the tests of this file
+    REQUIRE(f.settings.save());
 }

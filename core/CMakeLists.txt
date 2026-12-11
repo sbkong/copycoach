@@ -24,6 +24,8 @@ set(CC_CORE_SOURCES
     theory/pickstroke.h
     theory/rudiment.h
     theory/rudiment.cpp
+    theory/keyfinder.h
+    theory/keyfinder.cpp
     theory/triadcycle.h
     theory/triadcycle.cpp
     theory/weekdayplan.h
@@ -148,6 +150,10 @@ set(CC_CORE_SOURCES
     routine/timer.cpp
     routine/journal.h
     routine/journal.cpp
+    routine/lick.h
+    routine/lick.cpp
+    routine/lickfile.h
+    routine/lickfile.cpp
     stats/event.h
     stats/reader.h
     stats/reader.cpp

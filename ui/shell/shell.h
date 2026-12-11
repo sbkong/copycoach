@@ -69,6 +69,8 @@ class InlineMessage;
 class InstrumentPanel;
 class ModuleHead;
 class TodayPanel;
+class RoutinePanes;
+class LickLibrary;
 class HelpOverlay;
 class JobService;
 class JobsChip;
@@ -135,7 +137,6 @@ private:
     void buildLoopButton(QBoxLayout *into, QWidget *parent); // 루프 N× / ∞ — the routine loop count
     void wireLoopCount(); // the loop count follows its setting into the engine, both ways
     void showLoopCount(int count); // set the loop button's label from a count
-    [[nodiscard]] QWidget *buildScoreBlock(QWidget *parent); // rule + strip, view.score-strip (2026-12-02)
     [[nodiscard]] QWidget *buildRoutineCentral(); // module head · instrument · score · playback, ruled
     void buildStatusBar();
     void wireActions();
@@ -144,6 +145,10 @@ private:
     void wireScaleDrone(); // practice.scale-drone into the session
     void wireRoutineActions();
     void wireRoutineNavigation();
+    void wireLicks(); // routine.lick.import / remove (shelllicks.cpp)
+    void registerLicks(const std::vector<std::filesystem::path> &files);
+    [[nodiscard]] bool takesLickDrop(const std::filesystem::path &file) const; // the lick module is up
+    void removeCurrentLick();
     void wireRoutineViewToggles(); // 음표/타브 and 현재/전체 진행 (user 2026-11-29)
     void followPosition(std::int64_t ticks); // the engine's position onto the score on screen
     void wireTempoAndKey();
@@ -351,7 +356,9 @@ private:
     std::map<panel::Id, QDockWidget *> m_docks;
     std::map<panel::Id, QStackedWidget *> m_dockStacks;
     QStackedWidget *m_central = nullptr;
-    InstrumentPanel *m_instrument = nullptr;
+    InstrumentPanel *m_instrument = nullptr; // builds the board's and the keys' scenes; the widgets sit in m_panes
+    RoutinePanes *m_panes = nullptr; // score, fretboard and keyboard, movable, one arrangement per module
+    LickLibrary *m_licks = nullptr; // the lick folder and the lick being practised (module 06)
     TodayPanel *m_today = nullptr; // dock.today, routine only (N 칠판 2026-12-06)
     QToolBar *m_toolbar = nullptr; // hidden in the routine workspace: the chalkboard has no toolbar
     QMenu *m_modeMenu = nullptr; // "모드: 루틴" = the workspace switch (user 2026-11-29: two clicks, title shows it)

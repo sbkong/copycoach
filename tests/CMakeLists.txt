@@ -21,6 +21,7 @@ set(CC_TEST_SOURCES
     core/routine/sequencer_test.cpp
     core/routine/routinefiles_test.cpp
     core/routine/timer_test.cpp
+    core/routine/lick_test.cpp
     core/routine/journal_test.cpp
     core/stats/sqlitestore_test.cpp
     core/project/project_test.cpp
@@ -100,6 +101,7 @@ if(CC_BUILD_APP)
         ui/todaypanel_test.cpp
         ui/helpoverlay_test.cpp
         ui/adjustdialog_test.cpp
+        ui/lickpanel_test.cpp
         ui/e2e_routine_test.cpp
         ui/palette_test.cpp
         ui/keymap_test.cpp

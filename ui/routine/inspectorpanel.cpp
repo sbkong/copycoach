@@ -32,6 +32,7 @@ constexpr int keysPerRow = 4; // six clipped Db and G at the dock's width (desig
 constexpr int segmentColumns = 4; // seven mode names do not fit one row of the dock (user 2026-11-28)
 constexpr const char *scaleModuleId = "01";
 constexpr const char *rudimentModuleId = "05";
+constexpr const char *lickModuleId = "06";
 constexpr const char *scaleModeOption = "mode";
 constexpr int scaleModeColumns = 3;
 constexpr std::array<int, 12> circleOfFourths{0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7}; // C F Bb Eb Ab Db Gb B E A D G
@@ -165,6 +166,15 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     });
 }
 
+void InspectorPanel::setLickPanel(QWidget *panel)
+{
+    m_lickPanel = panel;
+    m_layout->insertWidget(0, panel);
+    m_layout->insertWidget(1, makeDivider(*m_theme, this)); // the rule every group ends with
+    m_lickRule = m_layout->itemAt(1)->widget();
+    syncScaleRows();
+}
+
 /// A click on a segment must not rebuild that segment, or its pill snaps instead of sliding (user 2026-12-03).
 /// New modes come only with a new module and new steps only with a new mode; anything else is a sync.
 void InspectorPanel::refresh()
@@ -275,7 +285,9 @@ void InspectorPanel::buildStepGroup()
     const bool staged = mode != nullptr && mode->options.contains("upper");
     addGroupTitle(host, staged ? tr("단계") : tr("연습 설정"), nullptr, *m_theme, this);
     m_root = {};
-    if (m_session->state().moduleId != rudimentModuleId) { // a picking pattern has no root to show or hide
+    const std::string &moduleId = m_session->state().moduleId;
+    groupOf(m_stepsHost)->setVisible(moduleId != lickModuleId); // a lick has no settings: its group is the list
+    if (moduleId != rudimentModuleId && moduleId != lickModuleId) { // a pattern or a phrase has no root to hide
         buildRootSegment(host);
     }
     if (mode == nullptr) {
@@ -578,7 +590,12 @@ void InspectorPanel::syncScaleRows()
     const bool scale = m_session->state().moduleId == scaleModuleId;
     // a run (the scale, a rudiment) is played note by note in its degree colours: Arp / Chord, the whole-progression
     // view and the colour choice change nothing there, so they are not shown (rudiment: user 2026-12-10)
-    const bool run = scale || m_session->state().moduleId == rudimentModuleId;
+    const std::string &moduleId = m_session->state().moduleId;
+    const bool run = scale || moduleId == rudimentModuleId || moduleId == lickModuleId;
+    if (m_lickPanel != nullptr) {
+        m_lickPanel->setVisible(moduleId == lickModuleId);
+        m_lickRule->setVisible(moduleId == lickModuleId);
+    }
     m_playHost->setVisible(!run);
     setRowVisible(m_fretboardRow, !run);
     setRowVisible(m_colorRow, !run);

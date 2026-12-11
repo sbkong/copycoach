@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 sbkong
+#pragma once
+
+#include <QWidget>
+
+class QAction;
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+
+// The lick module's group in the inspector (docs/features/lick.md section 3): the genre to list, the licks, the
+// [등록…] and [삭제] buttons, and the current lick's name, genre and key. An empty library shows one sentence and
+// the register button. Everything it does goes through LickLibrary; the two actions are the shell's
+// (routine.lick.import opens the file dialog, routine.lick.remove asks first).
+namespace cc::ui
+{
+
+class LickLibrary;
+class Theme;
+
+class LickPanel final : public QWidget
+{
+    Q_OBJECT
+public:
+    struct Actions {
+        QAction *import = nullptr;
+        QAction *remove = nullptr;
+    };
+
+    LickPanel(const Theme &theme, LickLibrary &library, Actions actions, QWidget *parent = nullptr);
+
+    [[nodiscard]] QListWidget *list() const;
+    [[nodiscard]] QComboBox *genreFilter() const;
+    [[nodiscard]] QLineEdit *nameEdit() const;
+    [[nodiscard]] QLineEdit *genreEdit() const;
+    [[nodiscard]] QComboBox *keyBox() const;
+    [[nodiscard]] QLabel *emptyNote() const;
+    [[nodiscard]] QLabel *inferredNote() const;
+
+private:
+    void buildList(const Actions &actions);
+    void buildDetails();
+    void sync();
+    void syncFilter();
+    void syncList();
+    void syncDetails();
+
+    const Theme *m_theme;
+    LickLibrary *m_library;
+    QAction *m_remove;
+    QLabel *m_empty = nullptr;
+    QComboBox *m_filter = nullptr;
+    QListWidget *m_list = nullptr;
+    QWidget *m_details = nullptr; // the three fields: only with a current lick
+    QLineEdit *m_name = nullptr;
+    QLineEdit *m_genre = nullptr;
+    QComboBox *m_key = nullptr;
+    QLabel *m_inferred = nullptr; // "추정": the key came from the notes, not from the file or the user
+};
+
+} // namespace cc::ui

@@ -100,7 +100,7 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     fifteen->trigger();
     // stored by module id since 2026-12-10 (rudiment.md section 9-2)
     REQUIRE(f.settings.value(setting::Key::PracticeTimerMinutes)
-            == nlohmann::json({{"01", 10}, {"02", 10}, {"03", 15}, {"05", 5}}));
+            == nlohmann::json({{"01", 10}, {"02", 10}, {"03", 15}, {"05", 5}, {"06", 10}}));
     REQUIRE(f.timer.lengthSeconds(2) == 15 * 60);
     f.settings.setValue(setting::Key::PracticeTimerMinutes, nlohmann::json({5, 10, 15})); // an older file's array
     REQUIRE(panel.minutesButton(0)->minutes() == 5);
@@ -115,7 +115,7 @@ TEST_CASE("today panel: the rows follow the session and the timer, and write the
     REQUIRE(panel.rowBox(1)->isHidden());
     REQUIRE(panel.rowBox(3)->isHidden()); // the array has no fourth value: the default, left out
     f.settings.setValue(setting::Key::PracticeModuleEnabled,
-                        nlohmann::json({{"01", true}, {"02", false}, {"03", true}, {"05", true}}));
+                        nlohmann::json({{"01", true}, {"02", false}, {"03", true}, {"05", true}, {"06", false}}));
     REQUIRE_FALSE(panel.rowBox(3)->isHidden());
     // the fourth row is the rudiment module "05": an id is not its place (rudiment.md section 9-1)
     REQUIRE(panel.nameButton(3)->text() == QStringLiteral("루디먼트"));

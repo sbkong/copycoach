@@ -25,8 +25,9 @@ struct ModeDefinition { // NOLINT(bugprone-exception-escape) plain aggregate; st
 
 /// The modules in routine order: the index is the timer segment, the settings row and the stats row. An id is not
 /// its position: "04" stays free for the line module that left the app 2026-12-05 (old stats rows carry it), so the
-/// rudiment module is "05" (rudiment.md section 9).
-constexpr std::array<std::string_view, 4> moduleIds{"01", "02", "03", "05"};
+/// rudiment module is "05" (rudiment.md section 9). "06" is the lick module: its content is a registered score, not
+/// a rule (lick.md).
+constexpr std::array<std::string_view, 5> moduleIds{"01", "02", "03", "05", "06"};
 constexpr int moduleCount = static_cast<int>(moduleIds.size());
 
 /// 0-based place of a module id in the routine, -1 for an id the app does not know.

@@ -88,6 +88,24 @@ QVBoxLayout *group(QVBoxLayout *into, const Theme &theme, QWidget *parent)
     return layout;
 }
 
+/// The line under the current module's name: its mode (and the scale's mode with it), or under the lick module
+/// the lick being practised. Empty = no line.
+QString subLine(const RoutineSession &session)
+{
+    if (session.onLick()) {
+        return session.lick() != nullptr ? QString::fromStdString(session.lick()->name) : QString();
+    }
+    const routine::ModeDefinition *mode = session.mode();
+    if (mode == nullptr) {
+        return {};
+    }
+    QString text = QString::fromStdString(mode->name);
+    const auto scaleMode = session.state().options.find("mode");
+    if (scaleMode != session.state().options.end()) {
+        text += QStringLiteral(" · ") + optionLabel("mode", scaleMode->second); // 이오니안, not 선법 1
+    }
+    return text;
+}
 } // namespace
 
 MinutesButton::MinutesButton(const Theme &theme, QWidget *parent)
@@ -407,16 +425,9 @@ void TodayPanel::syncRow(int module)
             QPalette::ButtonText,
             included ? theme::Token::ContentColorDefault : theme::Token::ContentColorSecondary,
             *m_theme);
-    const routine::ModeDefinition *mode = current ? m_session->mode() : nullptr;
-    row.mode->setVisible(mode != nullptr);
-    if (mode != nullptr) {
-        QString text = QString::fromStdString(mode->name);
-        const auto scaleMode = m_session->state().options.find("mode");
-        if (scaleMode != m_session->state().options.end()) {
-            text += QStringLiteral(" · ") + optionLabel("mode", scaleMode->second); // 이오니안, not 선법 1
-        }
-        row.mode->setText(text);
-    }
+    const QString sub = current ? subLine(*m_session) : QString();
+    row.mode->setVisible(!sub.isEmpty());
+    row.mode->setText(sub);
     syncRowTime(row, module, current);
 }
 

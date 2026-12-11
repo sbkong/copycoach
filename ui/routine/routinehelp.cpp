@@ -262,6 +262,8 @@ const std::map<std::string, TopicHead> &rudimentTopicHeads()
     const Options rolling{{"set", "234"}, {"roll", "forward"}, {"start", "down"}};
     const Options pedal{{"pair", "54"}, {"hold", "low"}, {"moves", "3"}, {"start", "down"}};
     static const std::map<std::string, TopicHead> heads{
+        {"06", {"릭", "릭: 등록한 프레이즈를 12키로", std::nullopt, {"lick", "keys"}}},
+        {"lick", {"릭 › 등록", "등록: 파일에서 릭으로", std::nullopt, {"06"}}},
         {"05",
          {"루디먼트",
           "루디먼트: 줄 넘기 피킹",
@@ -366,6 +368,9 @@ const std::map<std::string, QString> &moduleTexts()
         {"05",
          QStringLiteral("얼터네이트 피킹에서 가장 어려운 것은 줄을 넘는 순간입니다. 루디먼트는 두 줄을 번갈아 치면서 "
                         "줄 넘는 동작만 반복합니다. 다운과 업은 줄이 바뀌어도 건너뛰지 않고 번갈아 칩니다.")},
+        {"06",
+         QStringLiteral("릭을 한 키로만 외우면 다른 키의 곡에서 쓰지 못합니다. 등록한 릭을 연습할 키로 옮겨서 칩니다. "
+                        "운지 모양은 그대로 두고 프렛만 옮깁니다.")},
     }; // 04 라인 text lives in routine-tips.md section 7 until the module returns (TODO.md)
     return texts;
 }
@@ -398,6 +403,9 @@ const std::map<std::string, QString> &modeTexts()
         {"two-string",
          QStringLiteral("두 줄에서 낮은 줄을 먼저 치고 높은 줄로 넘어갑니다. 음은 연습할 키의 메이저 스케일이고 한 "
                         "포지션 안에 있습니다. 한 음은 8분음표입니다.")},
+        {"lick",
+         QStringLiteral("Guitar Pro(.gp)나 MusicXML 파일을 등록하면 앱이 복사해 두고 다시 읽습니다. 쉼표 마디로 나뉜 "
+                        "프레이즈는 릭 하나씩으로 들어옵니다. 키는 조표나 음에서 정하고, 다르면 고칩니다.")},
         {"three-string",
          QStringLiteral("세 줄에 한 음씩 잡고 얼터네이트 피킹으로 돌립니다. 블루그래스의 크로스피킹입니다. 음은 "
                         "연습할 키의 1도 트라이어드입니다. 세 음이라 한 바퀴마다 다운과 업이 바뀝니다.")},

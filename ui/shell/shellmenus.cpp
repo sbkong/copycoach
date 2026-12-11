@@ -14,6 +14,7 @@
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/instrumentpanel.h"
+#include "ui/routine/routinepanes.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/routine/routinetimer.h"
@@ -524,6 +525,7 @@ void Shell::wireActions()
     connect(m_routineScore, &RoutineScoreStrip::seekRequested, m_audio, &AudioService::seekToTick);
     wireRoutineActions();
     wireRoutineViewToggles();
+    wireLicks();
     wireRoutineNavigation();
     wireViewActions();
     wireSettingActions();
@@ -902,7 +904,7 @@ void Shell::wireViewActions()
     });
     connect(m_actions->action(Id::ViewStatsFull), &QAction::triggered, this, &Shell::showStatsFull);
     connect(m_actions->action(Id::ViewDockInstrument), &QAction::triggered, this, [this] {
-        m_instrument->setVisible(!m_instrument->isVisible());
+        m_panes->setInstrumentShown(!m_panes->instrumentShown());
     });
     connect(m_actions->action(Id::ViewResetLayout), &QAction::triggered, this, &Shell::resetLayout);
     connect(m_actions->action(Id::AppCommandPalette), &QAction::triggered, this, [this] {

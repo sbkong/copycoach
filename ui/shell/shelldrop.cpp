@@ -76,13 +76,18 @@ void Shell::dragEnterEvent(QDragEnterEvent *event)
 void Shell::dropEvent(QDropEvent *event)
 {
     bool any = false;
+    std::vector<std::filesystem::path> licks; // with the lick module up, a score file is a lick to register
     for (const QUrl &url : event->mimeData()->urls()) {
         const std::filesystem::path path(url.toLocalFile().toStdWString());
-        if (url.isLocalFile() && isImportable(path)) {
+        if (url.isLocalFile() && takesLickDrop(path)) {
+            licks.push_back(path);
+            any = true;
+        } else if (url.isLocalFile() && isImportable(path)) {
             importPath(path);
             any = true;
         }
     }
+    registerLicks(licks);
     if (any) {
         event->acceptProposedAction();
     } else {

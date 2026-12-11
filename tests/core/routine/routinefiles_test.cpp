@@ -66,6 +66,10 @@ TEST_CASE("definition: data/routines/default.json loads and equals the built-in 
     REQUIRE(builtIn.modules[3].modes.size() == 3); // two strings, the three-string roll, the pedal (section 15)
     REQUIRE(builtIn.modules[3].modes.front().options.at("pair").size() == 9); // five neighbours + four skips
     REQUIRE(builtIn.modules[3].modes.front().options.at("notes_high").front() == "same");
+    // Module 06, the lick: one mode and no options (which lick is played is not a value list; lick.md section 4)
+    REQUIRE(builtIn.modules[4].id == "06");
+    REQUIRE(builtIn.modules[4].modes.size() == 1);
+    REQUIRE(builtIn.modules[4].modes.front().options.empty());
 }
 
 TEST_CASE("definition: broken files are reported as values, not crashes")
@@ -103,7 +107,8 @@ TEST_CASE("definition: broken files are reported as values, not crashes")
                                        "modules": [{"id": "01", "modes": [{"id": "x"}]},
                                                    {"id": "02", "modes": [{"id": "x"}]},
                                                    {"id": "03", "modes": [{"id": "x"}]},
-                                                   {"id": "05", "modes": [{"id": "x"}]}],
+                                                   {"id": "05", "modes": [{"id": "x"}]},
+                                                   {"id": "06", "modes": [{"id": "x"}]}],
                                        "weekday_plan": {"tue": {"mode": 5, "keys": ["Eb", "Ab"]}}})");
     const auto custom = loadRoutineDefinition(dir / "custom.json");
     REQUIRE(custom.has_value());

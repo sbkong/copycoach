@@ -44,6 +44,7 @@ set(CC_UI_SOURCES
     shell/shellcopydock.cpp
     shell/shellcopyinspector.cpp
     shell/shelldrop.cpp
+    shell/shelllicks.cpp
     shell/shellpredict.cpp
     shell/shellkeypredict.cpp
     shell/shellnotepredict.cpp
@@ -109,6 +110,12 @@ set(CC_UI_SOURCES
     routine/routinetimer.cpp
     routine/modulesettings.h
     routine/modulesettings.cpp
+    routine/routinepanes.h
+    routine/routinepanes.cpp
+    routine/licklibrary.h
+    routine/licklibrary.cpp
+    routine/lickpanel.h
+    routine/lickpanel.cpp
     routine/routinerecorder.h
     routine/routinerecorder.cpp
     routine/instrumentpanel.h

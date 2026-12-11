@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 sbkong
+// The lick module (docs/features/lick.md): the library over the lick folder, the session playing the current lick
+// in the key being practised, and the inspector's lick group. The file is the hand-written Guitar Pro fixture:
+// "Lick 1" (two bars, G major, G7) and "CopyCoach fixture 2" (one bar).
+#include "core/routine/definition.h"
+#include "core/routine/state.h"
+#include "ui/routine/licklibrary.h"
+#include "ui/routine/lickpanel.h"
+#include "ui/routine/routinesession.h"
+#include "ui/theme/theme.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <QAction>
+#include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QSignalSpy>
+
+#include <filesystem>
+#include <string>
+
+using namespace cc;
+using namespace cc::ui;
+
+namespace
+{
+
+constexpr theory::PitchClass pitchG = 7;
+constexpr theory::PitchClass pitchA = 9;
+
+std::filesystem::path gpFixture()
+{
+    return std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
+}
+
+std::filesystem::path emptyFolder(const char *name)
+{
+    const auto folder = std::filesystem::temp_directory_path() / "copycoach-tests" / name;
+    std::filesystem::remove_all(folder);
+    return folder;
+}
+
+routine::RoutineState lickState(const std::string &lickId = {})
+{
+    routine::RoutineState state;
+    state.moduleId = "06";
+    state.modeId = "lick";
+    state.currentKey = pitchG;
+    state.lickId = lickId;
+    return state;
+}
+
+struct Fixture {
+    std::filesystem::path folder;
+    Theme theme;
+    RoutineSession session{routine::builtInRoutineDefinition(), lickState()};
+    LickLibrary library;
+    QAction import{nullptr};
+    QAction remove{nullptr};
+
+    explicit Fixture(const char *name)
+        : folder(emptyFolder(name))
+        , library(folder, session)
+    {
+        REQUIRE(theme.load(std::filesystem::path(CC_DATA_DIR) / "ui" / "theme-dark.json"));
+    }
+};
+
+} // namespace
+
+TEST_CASE("lick library: no lick gives an empty board; a registered file is played from its copy")
+{
+    Fixture f("lick-library");
+    REQUIRE(f.library.licks().empty());
+    REQUIRE(f.library.current() == nullptr);
+    REQUIRE(f.session.slotList().empty());
+    REQUIRE(f.session.buildScore().measures.empty());
+
+    QSignalSpy changed(&f.library, &LickLibrary::changed);
+    REQUIRE(f.library.registerFiles({gpFixture()}) == 2);
+    REQUIRE(changed.count() == 1);
+    REQUIRE(f.library.licks().size() == 2);
+    REQUIRE(f.library.current() != nullptr);
+    REQUIRE(f.library.current()->name == "Lick 1"); // the first lick of the file that came in
+    REQUIRE(f.session.state().lickId == f.library.current()->id);
+
+    // the session shows the lick as one slot and plays its bars at the tempo on screen
+    REQUIRE(f.session.slotList().size() == 1);
+    REQUIRE(f.session.slotList().front().name == QStringLiteral("Lick 1"));
+    REQUIRE_FALSE(f.session.slotList().front().notes.empty());
+    const model::Score score = f.session.buildScore();
+    REQUIRE(score.measures.size() == 2);
+    REQUIRE(score.initialTempoBpm == f.session.state().tempoBpm);
+    REQUIRE(score.measures[0].chords.front().text == "G7");
+    REQUIRE(f.session.measureOfSlot(0) == 0);
+    REQUIRE(f.session.slotOfMeasure(1) == 0);
+
+    // another start of the app: the folder alone gives the licks back, and the one last practised
+    const std::string second =
+        f.library.licks()[0].id == f.library.current()->id ? f.library.licks()[1].id : f.library.licks()[0].id;
+    RoutineSession later{routine::builtInRoutineDefinition(), lickState(second)};
+    const LickLibrary again(f.folder, later);
+    REQUIRE(again.licks().size() == 2);
+    REQUIRE(again.current() != nullptr);
+    REQUIRE(again.current()->id == second);
+    REQUIRE(later.buildScore().measures.size() == 1);
+}
+
+TEST_CASE("lick library: the lick follows the key being practised and lights the notes that sound")
+{
+    Fixture f("lick-key");
+    REQUIRE(f.library.registerFiles({gpFixture()}) == 2);
+    f.session.setCurrentKey(pitchA);
+    const model::Score inA = f.session.buildScore();
+    REQUIRE(inA.measures[0].chords.front().text == "A7");
+    REQUIRE(inA.initialKeySig == model::KeySignature{3, false});
+
+    // stopped: nothing is singled out; playing: what rings at the tick, and nothing past the end
+    REQUIRE_FALSE(f.session.playingPositions().has_value());
+    f.session.setPlayingTick(0);
+    REQUIRE(f.session.playingPositions().has_value());
+    REQUIRE(f.session.playingPositions()->empty()); // the phrase opens on a rest: every dot is dashed
+    const routine::NoteEvent first = routine::noteEvents(inA).front();
+    f.session.setPlayingTick(first.onTick);
+    REQUIRE(f.session.playingPositions()->size() == 1);
+    REQUIRE(f.session.playingPositions()->front() == theory::StringFret{first.string, first.fret});
+    REQUIRE(f.session.playingScalePosition() == theory::StringFret{first.string, first.fret});
+    f.session.setPlayingTick(model::Tick{1} << 40);
+    REQUIRE(f.session.playingPositions()->empty());
+    f.session.setPlayingTick(std::nullopt);
+    REQUIRE_FALSE(f.session.playingPositions().has_value());
+
+    // another module has no lick on its board, and the lick is there again on the way back
+    f.session.setModule("02");
+    REQUIRE(f.session.slotList().size() == 8);
+    f.session.setModule("06");
+    REQUIRE(f.session.slotList().size() == 1);
+}
+
+TEST_CASE("lick library: a file that is not a lick is reported and adds nothing")
+{
+    Fixture f("lick-refused");
+    QSignalSpy failed(&f.library, &LickLibrary::failed);
+    REQUIRE(f.library.registerFiles({"notes.txt"}) == 0);
+    REQUIRE(failed.count() == 1);
+    REQUIRE(f.library.licks().empty());
+}
+
+TEST_CASE("lick panel: the empty sentence, then the list with the current lick and its details")
+{
+    Fixture f("lick-panel");
+    const LickPanel panel(f.theme, f.library, LickPanel::Actions{&f.import, &f.remove});
+    REQUIRE_FALSE(panel.emptyNote()->isHidden());
+    REQUIRE(panel.list()->isHidden());
+    REQUIRE_FALSE(f.remove.isEnabled());
+
+    REQUIRE(f.library.registerFiles({gpFixture()}) == 2);
+    REQUIRE(panel.emptyNote()->isHidden());
+    REQUIRE(panel.list()->count() == 2);
+    REQUIRE(f.remove.isEnabled());
+    REQUIRE(panel.list()->currentItem() != nullptr);
+    REQUIRE(panel.list()->currentItem()->text().startsWith(QStringLiteral("Lick 1 · G")));
+    REQUIRE(panel.nameEdit()->text() == QStringLiteral("Lick 1"));
+    REQUIRE(panel.inferredNote()->isHidden()); // the file wrote its key signature
+
+    // the other lick: its key came from the notes
+    const int other = panel.list()->currentRow() == 0 ? 1 : 0;
+    panel.list()->setCurrentRow(other);
+    REQUIRE(f.library.current()->name == "CopyCoach fixture 2");
+    REQUIRE(panel.nameEdit()->text() == QStringLiteral("CopyCoach fixture 2"));
+    REQUIRE_FALSE(panel.inferredNote()->isHidden());
+    REQUIRE(f.session.buildScore().measures.size() == 1);
+}
+
+TEST_CASE("lick panel: name, genre and key are saved; the genre filter lists by genre; remove takes the next")
+{
+    Fixture f("lick-panel-edit");
+    const LickPanel panel(f.theme, f.library, LickPanel::Actions{&f.import, &f.remove});
+    REQUIRE(f.library.registerFiles({gpFixture()}) == 2);
+    const std::string id = f.library.current()->id;
+
+    panel.nameEdit()->setText(QStringLiteral("Blues turnaround"));
+    emit panel.nameEdit()->editingFinished();
+    panel.genreEdit()->setText(QStringLiteral("Blues"));
+    emit panel.genreEdit()->editingFinished();
+    const int aMinor = panel.keyBox()->findData(static_cast<int>(pitchA) + 12);
+    REQUIRE(aMinor >= 0);
+    panel.keyBox()->setCurrentIndex(aMinor);
+    emit panel.keyBox()->activated(aMinor);
+
+    RoutineSession later{routine::builtInRoutineDefinition(), lickState(id)};
+    const LickLibrary again(f.folder, later); // from the folder: the edits were written
+    REQUIRE(again.current()->name == "Blues turnaround");
+    REQUIRE(again.current()->genre == "Blues");
+    REQUIRE(again.current()->key.tonic == pitchA);
+    REQUIRE(again.current()->key.minor);
+    REQUIRE_FALSE(again.current()->key.inferred);
+    REQUIRE(f.session.slotList().front().name == QStringLiteral("Blues turnaround"));
+
+    // 전체 + the one genre in use; choosing it lists that genre (and the current lick, whatever its genre)
+    REQUIRE(panel.genreFilter()->count() == 2);
+    panel.genreFilter()->setCurrentIndex(1);
+    emit panel.genreFilter()->activated(1);
+    REQUIRE(panel.list()->count() == 1);
+    panel.genreFilter()->setCurrentIndex(0);
+    emit panel.genreFilter()->activated(0);
+    REQUIRE(panel.list()->count() == 2);
+
+    f.library.removeCurrent();
+    REQUIRE(f.library.licks().size() == 1);
+    REQUIRE(f.library.current() != nullptr);
+    REQUIRE(f.library.current()->id != id);
+    REQUIRE(panel.list()->count() == 1);
+    f.library.removeCurrent();
+    REQUIRE(f.library.current() == nullptr);
+    REQUIRE(f.session.slotList().empty());
+    REQUIRE_FALSE(panel.emptyNote()->isHidden());
+    REQUIRE(std::filesystem::is_empty(f.folder / "files"));
+}

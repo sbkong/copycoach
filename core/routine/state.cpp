@@ -60,6 +60,9 @@ std::map<std::string, std::string> parseOptions(const json &options)
 void parseAdjustment(const json &doc, RoutineState &state)
 {
     state.day = doc.value("day", std::string());
+    if (const auto lick = doc.find("lick_id"); lick != doc.end() && lick->is_string()) {
+        state.lickId = lick->get<std::string>();
+    }
     state.moduleModes = parseOptions(doc.value("module_modes", json::object()));
     for (const auto &[keyName, modeValue] : doc.value("scale_mode_by_key", json::object()).items()) {
         const auto pitch = theory::parsePitchClass(keyName);
@@ -135,6 +138,7 @@ Result<void> saveRoutineState(const std::filesystem::path &path, const RoutineSt
         {"day", state.day},
         {"module_modes", state.moduleModes},
         {"scale_mode_by_key", scaleModes},
+        {"lick_id", state.lickId},
         {"tempo_bpm", state.tempoBpm},
         {"time_signature", {{"count", state.timeSig.count}, {"unit", state.timeSig.unit}}},
         {"sounds", {{"metronome", state.metronomeSound}, {"guitar", state.guitarSound}, {"piano", state.pianoSound}}},

@@ -158,15 +158,19 @@ void InstrumentPanel::addPreviewDots(FretboardScene &scene, const Slot &next, st
 /// dashed, like the triad's next-fingering dots (user 2026-12-07); stopped (no playing position) every note is solid.
 std::vector<FretDot> InstrumentPanel::slotDots(const Slot &slot) const
 {
-    const std::optional<theory::StringFret> playing =
-        slot.isScaleRun ? m_session->playingScalePosition() : std::nullopt;
+    // a run lights what sounds now and dashes the rest; a lick can sound two notes at once, or none in a rest
+    const std::optional<routine::Voicing> noRun;
+    const std::optional<routine::Voicing> &playing = slot.isScaleRun ? m_session->playingPositions() : noRun;
+    const auto sounds = [&playing](theory::StringFret position) {
+        return playing && std::ranges::find(*playing, position) != playing->end();
+    };
     const bool avoidOn = m_settings->boolValue(setting::Key::ViewAvoidNotes);
     std::vector<FretDot> dots;
     for (const SlotNote &note : slot.notes) {
         if (!showsNote(note)) {
             continue;
         }
-        const bool dimmed = playing && note.position != *playing;
+        const bool dimmed = playing && !sounds(note.position);
         const bool diamond = note.kind == DotKind::Upper || (avoidOn && note.isCharacteristic); // mode's colour note
         DotShape shape = diamond ? DotShape::Diamond : DotShape::Circle;
         if (dimmed) {
@@ -175,7 +179,7 @@ std::vector<FretDot> InstrumentPanel::slotDots(const Slot &slot) const
         const bool avoid = avoidOn && note.isAvoid;
         QColor fill = boardFill(note, slot);
         if (avoid) { // black, but the one sounding now turns over to a light dot so the place still shows
-            const bool sounding = playing && note.position == *playing;
+            const bool sounding = sounds(note.position);
             fill = sounding ? m_theme->color(theme::Token::LabelInkLightColor) : QColor(Qt::black);
         }
         dots.push_back(FretDot{note.position,
@@ -274,15 +278,18 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
     const Slot &slot = slotList[static_cast<std::size_t>(shownSlot)];
     // The keyboard mirrors the fretboard (user 2026-12-08): the scale lights the note playing now and dashes the
     // rest, and a chord shows the next voicing as dashed preview keys.
-    const std::optional<theory::StringFret> playing =
-        slot.isScaleRun ? m_session->playingScalePosition() : std::nullopt;
+    const std::optional<routine::Voicing> noRun;
+    const std::optional<routine::Voicing> &playing = slot.isScaleRun ? m_session->playingPositions() : noRun;
+    const auto sounds = [&playing](theory::StringFret position) {
+        return playing && std::ranges::find(*playing, position) != playing->end();
+    };
     const bool avoidOn = m_settings->boolValue(setting::Key::ViewAvoidNotes);
     std::vector<theory::Midi> shown;
     for (const SlotNote &note : slot.notes) {
         if (!showsNote(note)) {
             continue;
         }
-        const bool dimmed = playing && note.position != *playing;
+        const bool dimmed = playing && !sounds(note.position);
         const bool diamond = note.kind == DotKind::Upper || (avoidOn && note.isCharacteristic);
         DotShape shape = diamond ? DotShape::Diamond : DotShape::Circle;
         if (dimmed) {
@@ -290,7 +297,7 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
         }
         const theory::Midi pitch = m_session->tuning().pitchAt(note.position);
         KeyMark mark{pitch, tokenFor(note, slot), shape, avoidOn && note.isAvoid};
-        mark.lit = mark.avoid && playing && note.position == *playing;
+        mark.lit = mark.avoid && sounds(note.position);
         if (const std::optional<QColor> override = degreeColorOverride(note.scaleDegree)) {
             mark.override = *override;
         }

@@ -13,6 +13,10 @@ namespace cc::ui
 
 class Theme;
 
+/// A main window with this property set true gets separators wide enough to take with the pointer, drawn as
+/// the same one-pixel rule in their middle (the routine centre's panes, 2026-12-11).
+inline constexpr const char *wideSeparatorsProperty = "wideSeparators";
+
 class CopyCoachStyle final : public QProxyStyle
 {
     Q_OBJECT

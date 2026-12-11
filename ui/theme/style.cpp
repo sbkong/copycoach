@@ -22,6 +22,7 @@ using theme::Token;
 
 constexpr qreal halfPixel = 0.5;
 constexpr int chromeLineWidth = 1;
+constexpr int wideSeparatorPx = 7; // a rule with three pixels of hold on either side
 
 QRectF innerRect(const QRect &rect)
 {
@@ -152,6 +153,14 @@ void CopyCoachStyle::drawPrimitive(PrimitiveElement element,
         drawEdge(option, painter, Qt::TopEdge);
         return;
     case PE_IndicatorDockWidgetResizeHandle: // the rule between the central area and a dock
+        if (widget != nullptr && widget->property(wideSeparatorsProperty).toBool()) {
+            const QRect r = option->rect; // the rule in the middle, the hold around it left as it is
+            const bool flat = r.width() > r.height();
+            const QRect rule = flat ? QRect(r.left(), r.center().y(), r.width(), chromeLineWidth)
+                                    : QRect(r.center().x(), r.top(), chromeLineWidth, r.height());
+            painter->fillRect(rule, m_theme->color(Token::BorderColorEmphasis));
+            return;
+        }
         painter->fillRect(option->rect, m_theme->color(Token::BorderColorEmphasis));
         return;
     case PE_FrameDockWidget:
@@ -199,7 +208,8 @@ int CopyCoachStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, 
 {
     switch (metric) {
     case PM_DockWidgetSeparatorExtent:
-        return chromeLineWidth;
+        return widget != nullptr && widget->property(wideSeparatorsProperty).toBool() ? wideSeparatorPx
+                                                                                      : chromeLineWidth;
     case PM_ToolBarItemMargin:
     case PM_ToolBarFrameWidth:
         return 0;

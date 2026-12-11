@@ -182,25 +182,33 @@ ModuleDefinition rudimentModule()
                         {{"pair", pairs}, {"hold", {"low", "high"}}, {"moves", {"2", "3", "4"}}, {"start", strokes}}}}};
 }
 
+/// 06: the user's registered licks (user 2026-12-11; docs/features/lick.md). One mode, no options: which lick is
+/// played is not a value list, it is whatever the lick folder holds.
+ModuleDefinition lickModule()
+{
+    return ModuleDefinition{"06", "릭", 10, {ModeDefinition{"lick", "릭", {}}}};
+}
+
+/// Module 01: three fingering patterns over the same options (user 2026-12-07; routine-spec.md section 3.1).
+ModuleDefinition scaleModule()
+{
+    const std::map<std::string, std::vector<std::string>> options{{"root_on", {"5A", "6E"}},
+                                                                  {"mode", {"1", "2", "3", "4", "5", "6", "7"}}};
+    return ModuleDefinition{"01",
+                            "스케일",
+                            10,
+                            {ModeDefinition{"diagonal", "대각선", options},
+                             ModeDefinition{"vertical", "수직", options},
+                             ModeDefinition{"horizontal", "수평", options}}};
+}
+
 } // namespace
 
 RoutineDefinition builtInRoutineDefinition()
 {
     RoutineDefinition definition;
     definition.modules = {
-        ModuleDefinition{"01",
-                         "스케일",
-                         10,
-                         {ModeDefinition{"diagonal",
-                                         "대각선",
-                                         {{"root_on", {"5A", "6E"}}, {"mode", {"1", "2", "3", "4", "5", "6", "7"}}}},
-                          ModeDefinition{"vertical",
-                                         "수직",
-                                         {{"root_on", {"5A", "6E"}}, {"mode", {"1", "2", "3", "4", "5", "6", "7"}}}},
-                          ModeDefinition{"horizontal",
-                                         "수평",
-                                         {{"root_on", {"5A", "6E"}}, {"mode", {"1", "2", "3", "4", "5", "6", "7"}}}}}},
-        // 01: three fingering patterns over the same options (user 2026-12-07; routine-spec.md section 3.1)
+        scaleModule(),
         ModuleDefinition{
             "02",
             "쉘 + 드롭 2",
@@ -220,6 +228,7 @@ RoutineDefinition builtInRoutineDefinition()
                                           {"direction", {"up", "down"}}}},
                           ModeDefinition{"open", "오픈", {{"cycle", {"2-7", "3-6"}}, {"direction", {"up", "down"}}}}}},
         rudimentModule(),
+        lickModule(),
     }; // 04 라인 (Wes lines) left the app 2026-12-05: user, until the fingerings are confirmed (TODO.md)
     for (std::size_t day = 0; day < definition.weekdayPlan.size(); ++day) {
         definition.weekdayPlan[day] = theory::defaultWeekdayPlan(static_cast<theory::Weekday>(day));

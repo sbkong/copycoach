@@ -430,6 +430,56 @@ std::vector<Slot> triadSlots(const routine::RoutineState &state, const theory::T
 
 } // namespace
 
+namespace
+{
+
+/// A lick's dot: the degree above the tonic as a player says it ("♭3"), coloured by the scale degree it sits on.
+SlotNote lickNote(theory::StringFret position, theory::PitchClass pitch, theory::PitchClass tonic)
+{
+    constexpr std::array<const char *, 12> names{"1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"};
+    constexpr std::array<int, 12> degrees{1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7};
+    const auto above = static_cast<std::size_t>(theory::wrapPitchClass(pitch - tonic));
+    SlotNote note{position,
+                  QString::fromUtf8(names[above]),
+                  keyLabel(pitch),
+                  DotKind::Scale,
+                  false,
+                  scaleDegreeColor(degrees[above])};
+    note.scaleDegree = degrees[above];
+    return note;
+}
+
+/// The beat's positions the slot does not show yet: a position the phrase comes back to is one dot.
+void addLickBeat(Slot &slot, const model::Beat &beat, const theory::Tuning &tuning, theory::PitchClass tonic)
+{
+    for (const model::Note &note : beat.notes) {
+        const theory::StringFret position{note.string, note.fret};
+        if (std::ranges::find(slot.notes, position, &SlotNote::position) == slot.notes.end()) {
+            slot.notes.push_back(lickNote(position, tuning.pitchClassAt(position), tonic));
+        }
+    }
+}
+
+} // namespace
+
+Slot lickSlot(const model::Score &score, const QString &name, theory::PitchClass tonic)
+{
+    Slot slot;
+    slot.name = name;
+    slot.chordColor = Token::ChordCColor;
+    slot.isScaleRun = true;
+    if (score.tracks.empty()) {
+        return slot;
+    }
+    const theory::Tuning &tuning = score.tracks.front().tuning;
+    for (const model::Measure &measure : score.measures) {
+        for (const model::Beat &beat : measure.beats) {
+            addLickBeat(slot, beat, tuning, tonic);
+        }
+    }
+    return slot;
+}
+
 theme::Token chordColorForDegree(int degree)
 {
     constexpr std::array<Token, theory::degreesPerScale> tokens{Token::ChordCColor,

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
+#include "core/model/score.h"
 #include "core/routine/state.h"
 #include "core/theory/pickstroke.h"
 #include "core/theory/rudiment.h"
@@ -56,6 +57,11 @@ struct Slot {
 
 /// Slots for the state's module / mode / options in the state's current key. Unknown modules give no slotList.
 std::vector<Slot> buildSlots(const routine::RoutineState &state, const theory::Tuning &tuning);
+
+/// Module 06: the one slot of a lick (lick.md section 5). `score` is the lick already in the key being practised;
+/// the dots are its positions once each, labelled by their degree above `tonic` ("1", "♭3", "♯4" ...). The score
+/// itself is played and shown as it is, so the slot carries no run of its own.
+Slot lickSlot(const model::Score &score, const QString &name, theory::PitchClass tonic);
 
 /// Chord-mode colour token for a scale degree 1..7 (components.md section 2.3: colour by degree, seven tokens).
 theme::Token chordColorForDegree(int degree);

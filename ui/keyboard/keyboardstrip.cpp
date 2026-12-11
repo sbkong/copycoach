@@ -59,7 +59,9 @@ KeyboardStrip::KeyboardStrip(const Theme &theme, QWidget *parent)
     : QWidget(parent)
     , m_theme(&theme)
 {
-    setFixedHeight(stripHeight);
+    // the strip's own height in a column; a pane dragged taller gives longer keys, up to twice (2026-12-11)
+    setMinimumHeight(stripHeight);
+    setMaximumHeight(2 * stripHeight);
     setAccessibleName(tr("건반 보조 스트립"));
 }
 

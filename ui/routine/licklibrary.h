@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2026 sbkong
+#pragma once
+
+#include "core/routine/lick.h"
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+
+#include <filesystem>
+#include <string>
+#include <vector>
+
+// The user's licks (docs/features/lick.md): the lick folder in the app data folder as a list, the one being
+// practised, and what the list's panel does to it — register files, rename, give a genre, correct the key, remove.
+// The session plays whichever lick is current; this object keeps the two in step and the folder up to date.
+namespace cc::ui
+{
+
+class RoutineSession;
+
+class LickLibrary final : public QObject
+{
+    Q_OBJECT
+public:
+    LickLibrary(std::filesystem::path folder, RoutineSession &session, QObject *parent = nullptr);
+
+    [[nodiscard]] const std::vector<routine::Lick> &licks() const;
+    [[nodiscard]] const routine::Lick *current() const;
+    [[nodiscard]] QStringList genres() const; // the genres in use, sorted, without the empty one
+    [[nodiscard]] const std::filesystem::path &folder() const;
+
+    void select(const std::string &id);
+    /// Registers each file (copied into the folder, split into its licks) and makes the first lick that came in
+    /// the current one. A file that is refused is reported through failed(); the others still come in. Returns the
+    /// number of licks added.
+    int registerFiles(const std::vector<std::filesystem::path> &files);
+    void removeCurrent();
+    void setName(const QString &name);
+    void setGenre(const QString &genre);
+    void setKey(theory::PitchClass tonic, bool minor); // the user's word: no longer "estimated"
+
+signals:
+    void changed(); // the list, the current lick or its details
+    void failed(const QString &message);
+
+private:
+    void reload(const std::string &selectId);
+    void store(routine::Lick lick); // saves the edited current lick and hands it to the session
+
+    std::filesystem::path m_folder;
+    RoutineSession *m_session;
+    std::vector<routine::Lick> m_licks;
+};
+
+} // namespace cc::ui
