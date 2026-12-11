@@ -29,6 +29,7 @@ set(CC_TEST_SOURCES
     core/thirdparty/verovio_smoke_test.cpp
     core/score/musicxmlimport_test.cpp
     core/score/musicxmlexport_test.cpp
+    core/score/gpimport_test.cpp
     core/score/meiwriter_test.cpp
     core/thirdparty/ffmpeg_smoke_test.cpp
     core/media/media_test.cpp

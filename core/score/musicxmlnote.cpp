@@ -111,19 +111,6 @@ NoteRead read(const pugi::xml_node &note)
     return r;
 }
 
-/// The lowest fret on any string that sounds the pitch; ties go to the higher-pitched string.
-std::optional<theory::StringFret> positionFor(theory::Midi midi, const theory::Tuning &tuning)
-{
-    std::optional<theory::StringFret> best;
-    for (int string = 1; string <= tuning.stringCount(); ++string) {
-        const int fret = midi - tuning.pitchAt({string, 0});
-        if (fret >= 0 && fret <= maxFallbackFret && (!best || fret < best->fret)) {
-            best = theory::StringFret{string, fret};
-        }
-    }
-    return best;
-}
-
 bool playable(const theory::StringFret &position, const theory::Tuning &tuning)
 {
     return position.string >= 1 && position.string <= tuning.stringCount() && position.fret >= 0
@@ -205,6 +192,18 @@ model::Beat *beatFor(Importer &in, model::Measure &measure, const NoteRead &r, c
 }
 
 } // namespace
+
+std::optional<theory::StringFret> positionFor(theory::Midi midi, const theory::Tuning &tuning)
+{
+    std::optional<theory::StringFret> best;
+    for (int string = 1; string <= tuning.stringCount(); ++string) {
+        const int fret = midi - tuning.pitchAt({string, 0});
+        if (fret >= 0 && fret <= maxFallbackFret && (!best || fret < best->fret)) {
+            best = theory::StringFret{string, fret};
+        }
+    }
+    return best;
+}
 
 void readNote(Importer &in, PartState &part, std::size_t measureIndex, const pugi::xml_node &note)
 {

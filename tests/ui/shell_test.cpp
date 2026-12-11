@@ -1613,3 +1613,30 @@ TEST_CASE("shell: the rudiment module names its pair and crossing, and the fourt
     f.session.setOption("start", "down");
     shoot(QStringLiteral("rudiment-shell.png"));
 }
+
+TEST_CASE("shell: a Guitar Pro file dropped on the window is imported into the copy workspace")
+{
+    // docs/features/lick.md section 14 (user 2026-12-11): .gp (Guitar Pro 7 / 8) is read directly.
+    Fixture f;
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    const std::filesystem::path file = std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
+    QMimeData mime;
+    mime.setUrls({QUrl::fromLocalFile(QString::fromStdWString(file.wstring()))});
+    QDragEnterEvent enter(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&shell, &enter);
+    REQUIRE(enter.isAccepted());
+    QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&shell, &drop);
+    REQUIRE(drop.isAccepted());
+    REQUIRE(shell.activeWorkspace() == workspace::Id::Copy);
+    QTest::qWait(400); // the score engraves off the event loop
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    REQUIRE(shell.grab().save(shots.filePath(QStringLiteral("gp-import.png")))); // for eyes: staff + TAB of the fixture
+    // the status line counts what came in: four bars, one track, two warnings (a grace note, a muted note)
+    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("마디 4")));
+    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("경고 2")));
+}

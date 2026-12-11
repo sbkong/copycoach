@@ -4,6 +4,7 @@
 #include "ui/shell/shell.h"
 
 #include "core/project/project.h"
+#include "core/score/gpimport.h"
 #include "core/score/musicxmlimport.h"
 #include "core/theory/pitch.h"
 #include "ui/audio/audioservice.h"
@@ -43,6 +44,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <span>
 
 namespace cc::ui
@@ -582,8 +584,8 @@ void Shell::importFile()
         this,
         tr("불러오기"),
         QString(),
-        tr("음원·악보 (*.wav *.flac *.mp3 *.ogg *.musicxml *.xml);;음원 (*.wav *.flac *.mp3 *.ogg);;MusicXML "
-           "(*.musicxml *.xml);;모든 파일 (*)"));
+        tr("음원·악보 (*.wav *.flac *.mp3 *.ogg *.musicxml *.xml *.gp);;음원 (*.wav *.flac *.mp3 *.ogg);;악보 "
+           "(*.musicxml *.xml *.gp);;모든 파일 (*)"));
     if (file.isEmpty()) {
         return;
     }
@@ -610,7 +612,13 @@ void Shell::importAudio(const std::filesystem::path &file)
 void Shell::importScore(const std::filesystem::path &file)
 {
     model::IdGenerator ids;
-    Result<score::ScoreImport> imported = score::importMusicXml(file, ids);
+    // a Guitar Pro 7 / 8 file by its extension (lick.md section 14, user 2026-12-11), everything else as MusicXML
+    std::string extension = file.extension().string();
+    std::ranges::transform(extension, extension.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    const bool guitarPro = extension == ".gp";
+    Result<score::ScoreImport> imported = guitarPro ? score::importGp(file, ids) : score::importMusicXml(file, ids);
     if (!imported) {
         showStatus(errorText(imported.error()));
         return;
@@ -623,7 +631,7 @@ void Shell::importScore(const std::filesystem::path &file)
         switchTo(workspace::Id::Copy);
     }
     if (m_copyRecorder != nullptr) {
-        m_copyRecorder->recordScoreImport("musicxml");
+        m_copyRecorder->recordScoreImport(guitarPro ? "gp" : "musicxml");
     }
     showStatus(tr("악보 불러옴 · 마디 %1 · 트랙 %2 · 경고 %3")
                    .arg(imported->score.measures.size())

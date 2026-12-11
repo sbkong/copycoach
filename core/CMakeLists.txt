@@ -129,6 +129,11 @@ set(CC_CORE_SOURCES
     score/musicxmlexport.cpp
     score/musicxmlnote.cpp
     score/musicxmlharmony.cpp
+    score/gpimport.h
+    score/gpimport.cpp
+    score/gpifcontext.h
+    score/gpifreader.cpp
+    score/gpifbeat.cpp
     score/meiwriter.h
     score/meicontext.h
     score/meiwriter.cpp

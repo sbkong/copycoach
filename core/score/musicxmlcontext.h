@@ -50,6 +50,9 @@ std::optional<theory::Midi> midiOf(const pugi::xml_node &pitch);
 
 // musicxmlnote.cpp
 void readNote(Importer &in, PartState &part, std::size_t measureIndex, const pugi::xml_node &note);
+/// The lowest fret on any string that sounds the pitch; ties go to the higher-pitched string. For a note whose
+/// written position the tuning cannot hold (the Guitar Pro reader uses it too).
+std::optional<theory::StringFret> positionFor(theory::Midi midi, const theory::Tuning &tuning);
 /// Beats ordered by (track, voice, tick) as the model asks (score.h), after a measure is complete.
 void sortBeats(model::Measure &measure);
 

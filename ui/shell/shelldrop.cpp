@@ -21,7 +21,7 @@ namespace cc::ui
 namespace
 {
 
-constexpr std::array<std::string_view, 2> scoreExtensions{".musicxml", ".xml"};
+constexpr std::array<std::string_view, 3> scoreExtensions{".musicxml", ".xml", ".gp"}; // .gp = Guitar Pro 7 / 8
 constexpr std::array<std::string_view, 4> audioExtensions{".wav", ".flac", ".mp3", ".ogg"};
 constexpr std::array<std::string_view, 4> videoExtensions{".mp4", ".mkv", ".mov", ".webm"}; // video.md section 2
 
