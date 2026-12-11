@@ -1739,6 +1739,10 @@ TEST_CASE("shell: a lick file dropped on the lick module is registered, and its 
     f.session.setModule("06");
     QTest::qWait(300);
     REQUIRE(f.session.slotList().empty()); // nothing registered yet
+    f.actions.action(action::Id::TransportPlayPause)->trigger(); // an empty lick list: play is harmless
+    QTest::qWait(200);
+    f.actions.action(action::Id::TransportStop)->trigger();
+    QTest::qWait(50);
 
     const std::filesystem::path file = std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
     QMimeData mime;
