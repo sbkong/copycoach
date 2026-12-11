@@ -282,7 +282,8 @@ void FretboardView::paintEvent(QPaintEvent * /*event*/)
 /// every per-slot repaint during playback (user 2026-12-07: that stalled the playhead each measure).
 const QPixmap &FretboardView::boardTile(const Geometry &g) const
 {
-    if (m_boardCacheWood != m_wood || m_boardCacheSize != size()) {
+    const std::array<qreal, 3> rows{g.top, g.stringGap, g.radius};
+    if (m_boardCacheWood != m_wood || m_boardCacheSize != size() || m_boardCacheRows != rows) {
         const qreal dpr = devicePixelRatioF();
         m_boardCache = QPixmap(size() * dpr);
         m_boardCache.setDevicePixelRatio(dpr);
@@ -292,6 +293,7 @@ const QPixmap &FretboardView::boardTile(const Geometry &g) const
         paintBoard(into, g);
         m_boardCacheWood = m_wood;
         m_boardCacheSize = size();
+        m_boardCacheRows = rows;
     }
     return m_boardCache;
 }

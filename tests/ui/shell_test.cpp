@@ -1832,3 +1832,34 @@ TEST_CASE("shell: each module keeps its own pane arrangement, through a restart,
     f.settings.clearPaneStates(); // the fixture's folder is shared by the tests of this file
     REQUIRE(f.settings.save());
 }
+
+TEST_CASE("shell: the whole-progression view redraws the board where its dots stand")
+{
+    // User 2026-12-11 "전체 진행 버튼 클릭 시 지판 UI 깨짐": the chord names under the board take a row, the board
+    // moves up and gets tighter, but the cached picture of the wood and strings was kept by size alone, so the dots
+    // stood between the strings. The picture after the switch must be the one a fresh board gives.
+    Fixture f;
+    f.settings.clearPaneStates();
+    f.settings.setValue(setting::Key::ViewFretboardWhole, nlohmann::json(false));
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    QTest::qWait(300);
+    FretboardView *board = shell.findChild<InstrumentPanel *>()->fretboard();
+    const QImage current = board->grab().toImage();
+    for (const bool whole : {true, false}) {
+        f.settings.setValue(setting::Key::ViewFretboardWhole, nlohmann::json(whole));
+        QTest::qWait(100);
+        REQUIRE(board->scene().names.empty() != whole);
+        const QImage switched = board->grab().toImage();
+        const Wood wood = board->wood();
+        board->setWood(wood == Wood::Maple ? Wood::Ebony : Wood::Maple); // drops the cached board
+        board->setWood(wood);
+        REQUIRE(switched == board->grab().toImage());
+        if (whole) {
+            saveShot(shell, QStringLiteral("panes-whole.png"));
+        }
+    }
+    REQUIRE(board->grab().toImage() == current); // and back as it was
+}

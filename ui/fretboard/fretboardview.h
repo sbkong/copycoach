@@ -154,6 +154,9 @@ private:
     mutable QPixmap m_boardCache;
     mutable std::optional<Wood> m_boardCacheWood;
     mutable QSize m_boardCacheSize;
+    // where the cached board's rows stand (top, string gap, dot radius): the row of chord names under the board
+    // (전체 진행) moves them without the widget changing size
+    mutable std::array<qreal, 3> m_boardCacheRows{};
 };
 
 } // namespace cc::ui
