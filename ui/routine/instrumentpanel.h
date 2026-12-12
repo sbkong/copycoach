@@ -42,6 +42,8 @@ private:
     [[nodiscard]] std::vector<FretDot> slotDots(const Slot &slot) const;
     void addPreviewDots(FretboardScene &scene, const Slot &next, std::vector<FretDot> &current) const;
     void addWholeProgression(FretboardScene &scene, int shownSlot) const;
+    void addNextBar(FretboardScene &scene, const Slot &next, const std::vector<FretDot> &current) const;
+    [[nodiscard]] std::optional<Slot> wholeLick() const; // every bar's positions as one slot (view.lick-board all)
     void addFaintDots(FretboardScene &scene, const Slot &slot, const QColor &color) const;
     void addVoiceLeading(FretboardScene &scene, const Slot &from, const Slot &to, const QColor &color) const;
     [[nodiscard]] std::vector<KeyMark> marksFor(int shownSlot) const;

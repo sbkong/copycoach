@@ -1756,7 +1756,7 @@ TEST_CASE("shell: a lick file dropped on the lick module is registered, and its 
     REQUIRE(shell.activeWorkspace() == workspace::Id::Routine); // a lick, not a song to copy
     REQUIRE(shell.statusBar()->currentMessage() == QStringLiteral("릭 등록 · 2개"));
     REQUIRE(f.session.lick() != nullptr);
-    REQUIRE(f.session.slotList().size() == 1);
+    REQUIRE(f.session.slotList().size() == 2); // the lick's two bars
     REQUIRE(std::filesystem::exists(f.userDir / "licks" / "files" / f.session.lick()->file));
     QTest::qWait(400);
 

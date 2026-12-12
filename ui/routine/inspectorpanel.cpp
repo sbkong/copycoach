@@ -493,6 +493,10 @@ void InspectorPanel::buildViewGroup()
                                 {setting::Key::ViewFretboardWhole,
                                  tr("지판"),
                                  {{nlohmann::json(false), tr("현재 코드")}, {nlohmann::json(true), tr("전체 진행")}}});
+    m_lickBoardRow = settingRow(tr("지판"),
+                                {setting::Key::ViewLickBoard,
+                                 tr("지판"),
+                                 {{nlohmann::json("bar"), tr("지금 마디")}, {nlohmann::json("all"), tr("전체")}}});
     addLabelRows(layout);
     m_colorRow = settingRow(tr("색"),
                             {setting::Key::ViewFretboardColor,
@@ -598,6 +602,7 @@ void InspectorPanel::syncScaleRows()
     }
     m_playHost->setVisible(!run);
     setRowVisible(m_fretboardRow, !run);
+    setRowVisible(m_lickBoardRow, moduleId == lickModuleId);
     setRowVisible(m_colorRow, !run);
     setRowVisible(m_avoidRow, scale); // avoid/characteristic notes are a scale-practice overlay
     setRowVisible(m_droneRow, scale); // the drone accompaniment is scale-only too

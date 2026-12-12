@@ -3,11 +3,15 @@
 // The lick module (docs/features/lick.md): the library over the lick folder, the session playing the current lick
 // in the key being practised, and the inspector's lick group. The file is the hand-written Guitar Pro fixture:
 // "Lick 1" (two bars, G major, G7) and "CopyCoach fixture 2" (one bar).
+#include "core/model/scorebuilder.h"
 #include "core/routine/definition.h"
 #include "core/routine/state.h"
+#include "generated/settingkeys.h"
+#include "ui/routine/instrumentpanel.h"
 #include "ui/routine/licklibrary.h"
 #include "ui/routine/lickpanel.h"
 #include "ui/routine/routinesession.h"
+#include "ui/shell/settings.h"
 #include "ui/theme/theme.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -19,7 +23,9 @@
 #include <QListWidget>
 #include <QSignalSpy>
 
+#include <algorithm>
 #include <filesystem>
+#include <iterator>
 #include <string>
 
 using namespace cc;
@@ -87,16 +93,16 @@ TEST_CASE("lick library: no lick gives an empty board; a registered file is play
     REQUIRE(f.library.current()->name == "Lick 1"); // the first lick of the file that came in
     REQUIRE(f.session.state().lickId == f.library.current()->id);
 
-    // the session shows the lick as one slot and plays its bars at the tempo on screen
-    REQUIRE(f.session.slotList().size() == 1);
+    // the session shows the lick bar by bar (one slot a bar) and plays it at the tempo on screen
+    REQUIRE(f.session.slotList().size() == 2);
     REQUIRE(f.session.slotList().front().name == QStringLiteral("Lick 1"));
     REQUIRE_FALSE(f.session.slotList().front().notes.empty());
     const model::Score score = f.session.buildScore();
     REQUIRE(score.measures.size() == 2);
     REQUIRE(score.initialTempoBpm == f.session.state().tempoBpm);
     REQUIRE(score.measures[0].chords.front().text == "G7");
-    REQUIRE(f.session.measureOfSlot(0) == 0);
-    REQUIRE(f.session.slotOfMeasure(1) == 0);
+    REQUIRE(f.session.measureOfSlot(1) == 1);
+    REQUIRE(f.session.slotOfMeasure(1) == 1);
 
     // another start of the app: the folder alone gives the licks back, and the one last practised
     const std::string second =
@@ -137,7 +143,7 @@ TEST_CASE("lick library: the lick follows the key being practised and lights the
     f.session.setModule("02");
     REQUIRE(f.session.slotList().size() == 8);
     f.session.setModule("06");
-    REQUIRE(f.session.slotList().size() == 1);
+    REQUIRE(f.session.slotList().size() == 2);
 }
 
 TEST_CASE("lick library: a file that is not a lick is reported and adds nothing")
@@ -219,4 +225,72 @@ TEST_CASE("lick panel: name, genre and key are saved; the genre filter lists by 
     REQUIRE(f.session.slotList().empty());
     REQUIRE_FALSE(panel.emptyNote()->isHidden());
     REQUIRE(std::filesystem::is_empty(f.folder / "files"));
+}
+
+TEST_CASE("lick board: the bar being played stands out, the next bar is faint, and the whole lick is a choice")
+{
+    // User 2026-12-12 (sample A of docs/ui/mockups/routine-lick-board.html): every position of the phrase at once
+    // was nothing to practise from.
+    Fixture f("lick-board");
+    Settings settings(f.folder / "settings");
+    // two bars in the session's key: the second keeps one position of the first and goes to two new ones
+    model::ScoreSpec spec;
+    spec.measures = {
+        model::MeasureSpec{{{model::Dur::Quarter, {{3, 7}}},
+                            {model::Dur::Quarter, {{3, 5}}},
+                            {model::Dur::Quarter, {{4, 7}}},
+                            {model::Dur::Quarter, {{3, 5}}}}},
+        model::MeasureSpec{
+            {{model::Dur::Quarter, {{3, 5}}}, {model::Dur::Quarter, {{2, 5}}}, {model::Dur::Half, {{2, 8}}}}}};
+    model::IdGenerator ids = model::IdGenerator::seeded(1);
+    routine::Lick lick;
+    lick.id = "test";
+    lick.name = "Two bars";
+    lick.key = routine::LickKey{pitchG, false, false};
+    lick.score = model::buildScore(spec, ids);
+    f.session.setLick(lick);
+    const InstrumentPanel panel(f.theme, settings, f.session);
+    const std::vector<Slot> &bars = f.session.slotList();
+    REQUIRE(bars.size() == 2);
+    const auto inBar = [&bars](std::size_t bar, theory::StringFret position) {
+        return std::ranges::find(bars[bar].notes, position, &SlotNote::position) != bars[bar].notes.end();
+    };
+    const auto strong = [&panel] {
+        return std::ranges::count(panel.fretboard()->scene().dots, false, &FretDot::faint);
+    };
+    const auto faint = [&panel] {
+        return std::ranges::count(panel.fretboard()->scene().dots, true, &FretDot::faint);
+    };
+    const auto onlyInSecond = std::ranges::count_if(bars[1].notes, [&inBar](const SlotNote &note) {
+        return !inBar(0, note.position);
+    });
+    REQUIRE(bars[0].notes.size() == 3); // a position the bar comes back to is one dot
+    REQUIRE(onlyInSecond == 2);
+
+    // bar 1 selected: its positions as dots, the second bar's new positions small and hollow
+    REQUIRE(f.session.selectedSlot() == 0);
+    REQUIRE(strong() == std::ssize(bars[0].notes));
+    REQUIRE(faint() == onlyInSecond);
+    for (const FretDot &dot : panel.fretboard()->scene().dots) {
+        REQUIRE(inBar(dot.faint ? 1 : 0, dot.position));
+    }
+
+    // bar 2 (a click on it in the score selects the slot): its own positions; the preview wraps to bar 1
+    f.session.setSelectedSlot(1);
+    REQUIRE(strong() == std::ssize(bars[1].notes));
+    for (const FretDot &dot : panel.fretboard()->scene().dots) {
+        REQUIRE(inBar(dot.faint ? 0 : 1, dot.position));
+    }
+
+    // while it plays the board follows the bar that sounds
+    f.session.setPlayingMeasure(0);
+    REQUIRE(strong() == std::ssize(bars[0].notes));
+    f.session.setPlayingMeasure(-1);
+
+    // 전체: every position of the lick once, nothing faint
+    settings.setValue(setting::Key::ViewLickBoard, QStringLiteral("all"));
+    REQUIRE(faint() == 0);
+    REQUIRE(strong() == std::ssize(bars[0].notes) + onlyInSecond);
+    settings.setValue(setting::Key::ViewLickBoard, QStringLiteral("bar"));
+    REQUIRE(faint() > 0);
 }

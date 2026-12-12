@@ -462,22 +462,25 @@ void addLickBeat(Slot &slot, const model::Beat &beat, const theory::Tuning &tuni
 
 } // namespace
 
-Slot lickSlot(const model::Score &score, const QString &name, theory::PitchClass tonic)
+std::vector<Slot> lickSlots(const model::Score &score, const QString &name, theory::PitchClass tonic)
 {
-    Slot slot;
-    slot.name = name;
-    slot.chordColor = Token::ChordCColor;
-    slot.isScaleRun = true;
+    std::vector<Slot> bars;
     if (score.tracks.empty()) {
-        return slot;
+        return bars;
     }
     const theory::Tuning &tuning = score.tracks.front().tuning;
+    bars.reserve(score.measures.size());
     for (const model::Measure &measure : score.measures) {
+        Slot slot;
+        slot.name = name;
+        slot.chordColor = Token::ChordCColor;
+        slot.isScaleRun = true; // played note by note: the note sounding is lit, the rest dashed
         for (const model::Beat &beat : measure.beats) {
             addLickBeat(slot, beat, tuning, tonic);
         }
+        bars.push_back(std::move(slot));
     }
-    return slot;
+    return bars;
 }
 
 theme::Token chordColorForDegree(int degree)

@@ -72,6 +72,25 @@ Wood woodOf(const QString &value)
     return woodNamed(value); // shared with the help window's board
 }
 
+/// A circle or a diamond, dashed when another note of the run is the one sounding.
+DotShape shapeOf(bool diamond, bool dimmed)
+{
+    if (dimmed) {
+        return diamond ? DotShape::DashedDiamond : DotShape::Dashed;
+    }
+    return diamond ? DotShape::Diamond : DotShape::Circle;
+}
+
+/// The notes of `from` at positions `into` does not have yet.
+void addNewPositions(Slot &into, const Slot &from)
+{
+    for (const SlotNote &note : from.notes) {
+        if (std::ranges::find(into.notes, note.position, &SlotNote::position) == into.notes.end()) {
+            into.notes.push_back(note);
+        }
+    }
+}
+
 } // namespace
 
 void InstrumentPanel::applySettings()
@@ -172,10 +191,7 @@ std::vector<FretDot> InstrumentPanel::slotDots(const Slot &slot) const
         }
         const bool dimmed = playing && !sounds(note.position);
         const bool diamond = note.kind == DotKind::Upper || (avoidOn && note.isCharacteristic); // mode's colour note
-        DotShape shape = diamond ? DotShape::Diamond : DotShape::Circle;
-        if (dimmed) {
-            shape = diamond ? DotShape::DashedDiamond : DotShape::Dashed;
-        }
+        const DotShape shape = shapeOf(diamond, dimmed);
         const bool avoid = avoidOn && note.isAvoid;
         QColor fill = boardFill(note, slot);
         if (avoid) { // black, but the one sounding now turns over to a light dot so the place still shows
@@ -204,10 +220,15 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
     if (shownSlot < 0 || std::cmp_greater_equal(shownSlot, slotList.size())) {
         return scene;
     }
-    const Slot &slot = slotList[static_cast<std::size_t>(shownSlot)];
+    const std::optional<Slot> whole = wholeLick();
+    const Slot &slot = whole ? *whole : slotList[static_cast<std::size_t>(shownSlot)];
     std::vector<FretDot> current = slotDots(slot);
-    if (slotList.size() > 1 && !slot.isScaleRun) { // the chord names are on the score strip (and its balloon)
-        const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
+    const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
+    if (m_session->onLick()) {
+        if (!whole && slotList.size() > 1) {
+            addNextBar(scene, next, current);
+        }
+    } else if (slotList.size() > 1 && !slot.isScaleRun) { // the chord names are on the score strip (and balloon)
         addPreviewDots(scene, next, current);
     }
     if (!slot.isScaleRun && m_settings->boolValue(setting::Key::ViewFretboardWhole)) {
@@ -215,6 +236,42 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
     }
     scene.dots.insert(scene.dots.end(), current.begin(), current.end());
     return scene;
+}
+
+/// A lick's next bar (user 2026-12-12, sample A of routine-lick-board.html): the positions the bar on the board
+/// does not use, small and hollow in their degree colour, so the hand sees where the phrase goes.
+void InstrumentPanel::addNextBar(FretboardScene &scene, const Slot &next, const std::vector<FretDot> &current) const
+{
+    for (const SlotNote &note : next.notes) {
+        const bool here = std::ranges::find(current, note.position, &FretDot::position) != current.end();
+        if (!here && showsNote(note)) {
+            scene.dots.push_back(FretDot{note.position,
+                                         labelFor(note),
+                                         boardFill(note, next),
+                                         DotShape::Circle,
+                                         false,
+                                         false,
+                                         false,
+                                         {},
+                                         true,
+                                         {}});
+        }
+    }
+}
+
+/// The whole lick as one slot, when the view asks for it: every bar's positions once each.
+std::optional<Slot> InstrumentPanel::wholeLick() const
+{
+    const std::vector<Slot> &bars = m_session->slotList();
+    const bool all = m_settings->stringValue(setting::Key::ViewLickBoard) == QStringLiteral("all");
+    if (!m_session->onLick() || !all || bars.empty()) {
+        return std::nullopt;
+    }
+    Slot whole = bars.front();
+    for (std::size_t i = 1; i < bars.size(); ++i) {
+        addNewPositions(whole, bars[i]);
+    }
+    return whole;
 }
 
 /// 전체 진행 (user 2026-11-29, mockup C, after the original app's screens): every other slot's voicing as faint
@@ -275,7 +332,8 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
     if (shownSlot < 0 || std::cmp_greater_equal(shownSlot, slotList.size())) {
         return marks;
     }
-    const Slot &slot = slotList[static_cast<std::size_t>(shownSlot)];
+    const std::optional<Slot> whole = wholeLick();
+    const Slot &slot = whole ? *whole : slotList[static_cast<std::size_t>(shownSlot)];
     // The keyboard mirrors the fretboard (user 2026-12-08): the scale lights the note playing now and dashes the
     // rest, and a chord shows the next voicing as dashed preview keys.
     const std::optional<routine::Voicing> noRun;
@@ -291,10 +349,7 @@ std::vector<KeyMark> InstrumentPanel::marksFor(int shownSlot) const
         }
         const bool dimmed = playing && !sounds(note.position);
         const bool diamond = note.kind == DotKind::Upper || (avoidOn && note.isCharacteristic);
-        DotShape shape = diamond ? DotShape::Diamond : DotShape::Circle;
-        if (dimmed) {
-            shape = diamond ? DotShape::DashedDiamond : DotShape::Dashed;
-        }
+        const DotShape shape = shapeOf(diamond, dimmed);
         const theory::Midi pitch = m_session->tuning().pitchAt(note.position);
         KeyMark mark{pitch, tokenFor(note, slot), shape, avoidOn && note.isAvoid};
         mark.lit = mark.avoid && sounds(note.position);

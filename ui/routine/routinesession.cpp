@@ -145,7 +145,7 @@ std::vector<Slot> RoutineSession::lickSlots()
         track.name.clear(); // no part name in front of the routine strip
     }
     m_lickEvents = routine::noteEvents(m_lickScore);
-    return {lickSlot(m_lickScore, QString::fromStdString(m_lick->name), m_state.currentKey)};
+    return cc::ui::lickSlots(m_lickScore, QString::fromStdString(m_lick->name), m_state.currentKey);
 }
 
 int RoutineSession::selectedSlot() const
@@ -165,7 +165,7 @@ std::vector<std::size_t> RoutineSession::measureCounts() const
     counts.reserve(m_slots.size());
     for (const Slot &slot : m_slots) {
         if (onLick()) {
-            counts.push_back(m_lickScore.measures.size());
+            counts.push_back(1); // a lick's slots are its bars
             continue;
         }
         counts.push_back(slot.isScaleRun ? runMeasures(slot).size() : 1);

@@ -2412,6 +2412,15 @@
         "default": false
       },
       {
+        "id": "view.lick-board",
+        "type": "enum",
+        "values": [
+          "bar",
+          "all"
+        ],
+        "default": "bar"
+      },
+      {
         "id": "view.routine-staff",
         "type": "enum",
         "values": [
