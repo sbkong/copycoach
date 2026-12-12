@@ -273,3 +273,85 @@ TEST_CASE("mei: spike (f) items that need no new model fields, answered by loadi
         REQUIRE(toolkit.GetPageWithElement("m-" + score.measures[99].id) >= 1);
     }
 }
+
+namespace
+{
+
+std::size_t countOf(const std::string &text, const std::string &what)
+{
+    std::size_t n = 0;
+    for (std::size_t at = text.find(what); at != std::string::npos; at = text.find(what, at + 1)) {
+        ++n;
+    }
+    return n;
+}
+
+/// Bar 1: three eighth triplets, then a quarter and an eighth under one. Bar 2: string 1 fret 15 tied into the
+/// next beat, then a chord whose string 1 is tied on while string 2 moves a fret.
+model::Score tupletsAndTies()
+{
+    model::ScoreSpec spec;
+    spec.timeSig = {6, 4}; // room for the eleven written values; the ratio brings them back to four beats
+    model::MeasureSpec triplets;
+    for (int i = 0; i < 11; ++i) {
+        triplets.beats.push_back({i == 9 ? model::Dur::Quarter : model::Dur::Eighth, {{2, 5 + (i % 3)}}});
+    }
+    const model::MeasureSpec ties{{{model::Dur::Quarter, {{1, 15}}, true},
+                                   {model::Dur::Quarter, {{1, 15}}},
+                                   {model::Dur::Quarter, {{1, 15}, {2, 13}}, true},
+                                   {model::Dur::Quarter, {{1, 15}, {2, 12}}}}};
+    spec.measures = {triplets, ties};
+    model::IdGenerator ids = model::IdGenerator::seeded(1);
+    model::Score score = model::buildScore(spec, ids);
+    score.initialTimeSig = {4, 4};
+    model::Tick tick = 0;
+    for (model::Beat &beat : score.measures[0].beats) {
+        beat.tuplet = model::Tuplet{3, 2};
+        beat.tick = tick;
+        tick += beat.ticks();
+    }
+    REQUIRE(tick == 4 * theory::ticksPerQuarter);
+    return score;
+}
+
+} // namespace
+
+TEST_CASE("mei: tuplets in a row are one group each, on the staff and in the TAB")
+{
+    // User 2026-12-12: three triplets drew one long bracket. A group is num of its shortest value.
+    const model::Score score = tupletsAndTies();
+    const std::string notation = writeMei(score, MeiOptions{.notationOnly = true});
+    REQUIRE(countOf(notation, "<tuplet ") == 4); // 3 + 3 + 3 eighths, then quarter + eighth
+    REQUIRE(countOf(writeMei(score, MeiOptions{.tabOnly = true}), "<tuplet ") == 4);
+    vrv::Toolkit toolkit(false);
+    const std::string svg = loaded(toolkit, notation).RenderToSVG(1);
+    REQUIRE(countOf(svg, "class=\"tupletNum\"") == 4); // four "3"s drawn
+    // a run the bar cuts short stays one group
+    model::Score cut = score;
+    cut.measures[0].beats.resize(2);
+    REQUIRE(countOf(writeMei(cut, MeiOptions{.notationOnly = true}), "<tuplet ") == 1);
+}
+
+TEST_CASE("mei: a note tied from the beat before is drawn once in the TAB and keeps its tie on the staff")
+{
+    // User 2026-12-12: a tied 15 read "15 15" in the TAB, as if picked twice.
+    const model::Score score = tupletsAndTies();
+    const std::string notation = writeMei(score, MeiOptions{.notationOnly = true});
+    REQUIRE(countOf(notation, "<tie ") == 3); // string 1 twice, and the chord's string 2 as the model says
+    REQUIRE(countOf(notation, "pname=\"g\" oct=\"5\"") == 4); // the staff still shows all four
+    for (const bool rhythm : {false, true}) {
+        MeiOptions tab;
+        tab.tabOnly = true;
+        tab.tabRhythm = rhythm;
+        const std::string mei = writeMei(score, tab);
+        REQUIRE(countOf(mei, "tab.fret=\"15\"") == 2); // where it is picked: beats 1 and 3
+        REQUIRE(countOf(mei, "tab.fret=\"13\"") == 1);
+        REQUIRE(countOf(mei, "tab.fret=\"12\"") == 1); // another fret is another note, tie flag or not
+        REQUIRE(countOf(mei, "<tabGrp ") == 15); // every beat keeps its place in time
+        vrv::Toolkit toolkit(false);
+        REQUIRE_FALSE(loaded(toolkit, mei).RenderToSVG(1).empty()); // a tabGrp without notes lays out
+    }
+    // both staves together, as the copy view and 오선보+TAB show them
+    vrv::Toolkit toolkit(false);
+    REQUIRE_FALSE(loaded(toolkit, writeMei(score, MeiOptions{})).RenderToSVG(1).empty());
+}

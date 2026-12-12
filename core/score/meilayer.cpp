@@ -133,9 +133,46 @@ void writeStaffBeat(pugi::xml_node parent, const MeasureContext &ctx, const mode
     }
 }
 
+/// The beat of the same track and voice that sounds just before `beat`: earlier in the measure, else the last one
+/// of the measure before. nullptr at the start of the score.
+const model::Beat *previousBeatOfVoice(const MeasureContext &ctx, const model::Beat &beat)
+{
+    const auto &measures = ctx.score->measures;
+    const auto sameVoice = [&beat](const model::Beat &other) {
+        return other.track == beat.track && other.voice == beat.voice;
+    };
+    const model::Beat *previous = nullptr;
+    for (const model::Beat &other : measures[ctx.measureIndex].beats) {
+        if (sameVoice(other) && other.tick < beat.tick && (previous == nullptr || other.tick > previous->tick)) {
+            previous = &other;
+        }
+    }
+    if (previous != nullptr || ctx.measureIndex == 0) {
+        return previous;
+    }
+    for (const model::Beat &other : measures[ctx.measureIndex - 1].beats) {
+        if (sameVoice(other) && (previous == nullptr || other.tick > previous->tick)) {
+            previous = &other;
+        }
+    }
+    return previous;
+}
+
+/// True when the note only holds what the beat before started: that beat's note on the same string is tied to it.
+bool tiedFromPrevious(const model::Beat *previous, const model::Note &note)
+{
+    if (previous == nullptr) {
+        return false;
+    }
+    const auto from = std::ranges::find(previous->notes, note.string, &model::Note::string);
+    return from != previous->notes.end() && from->tieToNext && from->fret == note.fret;
+}
+
 /// tabGrp with its duration symbol; a rest is the symbol alone (score-data-path.md section 4). Without rhythm
 /// (MeiOptions::tabRhythm false) the notes carry no symbol; a rest keeps its own so it is not invisible.
-void writeTabBeat(pugi::xml_node parent, const model::Beat &beat, bool rhythm)
+/// A note tied from the beat before is not written again (user 2026-12-12: a tied 15 read "15 15", as if picked
+/// twice): the group keeps its time and, with rhythm, its stem; the number stands once, where the note starts.
+void writeTabBeat(pugi::xml_node parent, const MeasureContext &ctx, const model::Beat &beat, bool rhythm)
 {
     pugi::xml_node group = parent.append_child("tabGrp");
     group.append_attribute("xml:id") = ("b-" + beat.id).c_str();
@@ -143,7 +180,11 @@ void writeTabBeat(pugi::xml_node parent, const model::Beat &beat, bool rhythm)
     if (rhythm || beat.rest) {
         group.append_child("tabDurSym");
     }
+    const model::Beat *previous = previousBeatOfVoice(ctx, beat);
     for (const model::Note &note : beat.notes) {
+        if (tiedFromPrevious(previous, note)) {
+            continue;
+        }
         pugi::xml_node n = group.append_child("note");
         n.append_attribute("xml:id") = ("n-" + note.id).c_str();
         n.append_attribute("tab.course") = note.string;
@@ -185,7 +226,7 @@ void writeBeamed(pugi::xml_node parent,
         const std::size_t end = rhythm ? beamRunEnd(beats, i, beatTicks) : i;
         const pugi::xml_node target = end > i ? parent.append_child("beam") : parent;
         for (std::size_t k = i; k <= end; ++k) {
-            tab ? writeTabBeat(target, *beats[k], rhythm) : writeStaffBeat(target, ctx, *beats[k], track);
+            tab ? writeTabBeat(target, ctx, *beats[k], rhythm) : writeStaffBeat(target, ctx, *beats[k], track);
         }
         i = end + 1;
     }
@@ -202,8 +243,27 @@ bool sameRun(const model::Beat &first, const model::Beat &next)
     return first.tuplet ? sameTuplet(first, next) : !next.tuplet;
 }
 
-/// Runs of beats sharing a tuplet ratio go under <tuplet>, beamed inside it; a run of plain beats is beamed as it
-/// stands (until 2026-12-10 each plain beat was passed alone, so eighths outside a tuplet never got a beam).
+/// Where the tuplet group that starts at beats[i] ends, inside a run of the same ratio that reaches `runEnd`. The
+/// model keeps the ratio per beat, not the groups, so a group is taken as complete once it holds `num` of its
+/// shortest note value: three eighths of a triplet, a quarter and an eighth of one, six sixteenths of a sextuplet.
+/// Three triplets in a row are then three brackets, not one long one (user 2026-12-12). A run that never completes
+/// (cut off by the bar) stays one group.
+std::size_t tupletGroupEnd(std::span<const model::Beat *const> beats, std::size_t i, std::size_t runEnd, int num)
+{
+    model::Tick written = 0; // as notated, before the ratio shortens it
+    model::Tick unit = model::baseTicks(beats[i]->dur);
+    for (std::size_t k = i; k <= runEnd; ++k) {
+        written += model::durationTicks(beats[k]->dur, beats[k]->dots);
+        unit = std::min(unit, model::baseTicks(beats[k]->dur));
+        if (written == num * unit) {
+            return k;
+        }
+    }
+    return runEnd;
+}
+
+/// Beats sharing a tuplet ratio go under <tuplet> group by group, beamed inside it; a run of plain beats is beamed
+/// as it stands (until 2026-12-10 each plain beat was passed alone, so eighths outside a tuplet never got a beam).
 void writeLayerContent(pugi::xml_node layer, const MeasureContext &ctx, const Beats &beats, std::size_t track, bool tab)
 {
     std::size_t i = 0;
@@ -211,6 +271,9 @@ void writeLayerContent(pugi::xml_node layer, const MeasureContext &ctx, const Be
         std::size_t end = i;
         while (end + 1 < beats.size() && sameRun(*beats[i], *beats[end + 1])) {
             ++end;
+        }
+        if (const std::optional<model::Tuplet> ratio = beats[i]->tuplet) {
+            end = tupletGroupEnd(beats, i, end, ratio->num);
         }
         pugi::xml_node target = layer;
         if (const std::optional<model::Tuplet> tuplet = beats[i]->tuplet) {
