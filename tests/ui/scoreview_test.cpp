@@ -12,11 +12,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
 #include <QImage>
 #include <QPainter>
+#include <QScrollBar>
 #include <QTest>
+#include <QWheelEvent>
 
 #include <filesystem>
 #include <string>
@@ -131,6 +134,23 @@ TEST_CASE("scoreview: the widget shows the empty state, then pages that follow t
     QTest::qWait(20);
     const QRectF zoomed = rectOf(view, "b-" + first.id);
     REQUIRE(zoomed.width() > rect.width());
+
+    // one notch of the wheel moves the page by about a staff, not by three pixels (user 2026-12-12)
+    view.resize(900, 200);
+    QTest::qWait(20);
+    REQUIRE(view.verticalScrollBar()->maximum() > 120);
+    QWheelEvent wheel(QPointF(100, 100),
+                      view.viewport()->mapToGlobal(QPointF(100, 100)),
+                      QPoint(),
+                      QPoint(0, -120),
+                      Qt::NoButton,
+                      Qt::NoModifier,
+                      Qt::NoScrollPhase,
+                      false);
+    QApplication::sendEvent(view.viewport(), &wheel);
+    REQUIRE(view.verticalScrollBar()->value() == 120);
+    view.verticalScrollBar()->setValue(0);
+    view.resize(900, 600);
 
     view.setZoom(1.0);
     QTest::qWait(20);

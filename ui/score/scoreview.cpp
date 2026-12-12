@@ -21,6 +21,7 @@ namespace
 {
 
 constexpr double paperRadiusPx = 4.0; // when the theme has no control radius
+constexpr int scrollStepPx = 40; // one arrow click; a wheel notch is three of them
 
 } // namespace
 
@@ -35,6 +36,10 @@ ScoreView::ScoreView(const Theme &theme, const std::filesystem::path &verovioRes
     setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     setAccessibleName(tr("악보"));
     setFocusPolicy(Qt::StrongFocus);
+    // A scroll bar steps one pixel unless told otherwise, and a wheel notch is three steps: the page crawled
+    // (user 2026-12-12 "스크롤이 너무 뻑뻑해"). 40 px a step = 120 px a notch, about a staff.
+    verticalScrollBar()->setSingleStep(scrollStepPx);
+    horizontalScrollBar()->setSingleStep(scrollStepPx);
     applyTheme();
     connect(m_theme, &Theme::changed, this, &ScoreView::applyTheme);
     connect(verticalScrollBar(), &QScrollBar::valueChanged, viewport(), qOverload<>(&QWidget::update));
