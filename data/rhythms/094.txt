@@ -1,0 +1,13 @@
+chapter: 이중, 삼중, 사중 싱코페이션
+title: 첫 번째, 두 번째 박 싱코페이션
+meter: 4/4
+771: >e >e~ h >e >e~ | e >q' e >q' >e >e~ | e >e~ h >e >e~ | e >q' e >q' rq
+772: e q' e q' e >e~ | 3(q q q) q q~ | e q' e q' e >e~ | w
+773: re q' e e e e >e~ | h. re >e~ | e >q' >e >e >e >e >e~ | h. rq
+774: re q' e 3(e e e) e >e~ | e q' e e e q' | re q' e 3(e e e) e >e~ | w
+775: rq re e e e e >e~ | h q. >e~ | e >q e e e e >e~ | w
+776: re >e~ h~ e >e~ | w~ | e >e~ h e >e~ | e >q re >h
+777: rh q. e~ | e q e 3(q q q~) | e q e q e e~ | e q e q rq
+778: e >q.~ e e e >e~ | e >q.~ e e e >e~ | e e e e e e e >e~ | e >q.~ h
+779: re >q' re >q' re >e | re >q' >e >q' rq | re >q' re >q' re >e | re >q' >e >q' rq
+780: re >q' e >q' >e >e | rh rq re >e | re >q' e e e e >e | rq re >e rh

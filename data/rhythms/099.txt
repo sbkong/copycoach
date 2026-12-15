@@ -1,0 +1,13 @@
+chapter: 이중, 삼중, 사중 싱코페이션
+title: 첫 번째, 두 번째, 네 번째 박 싱코페이션
+meter: 4/4
+821: e q' e e q' >e~ | e >q e >q' rq | e q' e e q' >e~ | e >q e >q' rq
+822: e >q' re re >q' >e~ | e e e e e >q' re | e >q' re re >q' >e~ | e e e e >q' rq
+823: w~ | e >q.~ e >q' >e~ | w~ | e >q.~ e e >q'
+824: >q' >q' >q' re >e~ | e >q' e >q' re >e~ | e >q' e e >q' >e~ | e >q' e >q' rq
+825: re e e e e e e >e~ | e >q.~ e >q' >e~ | e e e e e e e >e~ | e >q. e >q' re
+826: re >q' e e e e >e~ | q. >e~ q. >e~ | e >q >e~ q. >e~ | e >q.~ e >q' re
+827: re e 3(e e e) e q >e~ | q~ 3(e e e) e >q' >e~ | e e 3(e e e) e >q' >e~ | q rq re >q re
+828: 3(rq q q) 3(q q >q~) | h~ e >q' >e~ | 3(q >q >q) 3(>q >e~) 3(e e' e') | >w
+829: re >q' re re >q' >e | re >q' >e >e >e re >e | re >q' re re >q' >e | re >q' e e e e re
+830: >e >e rq re >q >e | rw | >e >e rq re >q >e | re >q' e >q' rq

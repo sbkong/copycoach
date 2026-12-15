@@ -1,0 +1,13 @@
+chapter: 이중, 삼중, 사중 싱코페이션
+title: 두 번째, 세 번째, 네 번째 박 싱코페이션
+meter: 4/4
+801: q' q' q' q' | e >q >e~ e >q e | q' q' q' >q~ | e >q >e~ e >q.
+802: e >q >e~ e >q e | 3(e e e) e >e~ e >q re | e >q >e~ e >q e | 3(e e e) e >e~ q rq
+803: re >q >e~ e >q e | e e e e e >e rq | re >q >e~ e >q e | e e e >e~ q rq
+804: 3(e e >e~) 3(q >e~) 3(q >e~) 3(q e) | 3(e e >e~) 3(q >e~) 3(q >e~) 3(q e) | 3(e e >e~) 3(q >e~) 3(q >e~) 3(q e) | 3(e e e) 3(q e~) q rq
+805: e >q >e~ e >q e | 3(e e >e~) 3(e e e) e >q re | e >q >e~ e >q e | 3(e e >e~) 3(e e e) q' rq
+806: q' >h.~ | e >q >e~ e >q e | q' >h >q~ | e q' e q' rq
+807: >w~ | w~ | e >q >e~ e >q e | >q' rq >q' rq
+808: re >e re >e re >e re e | >q' re >e rq >q' | re >e re >e re >e re e | >q' re >e rh
+809: e q' e re q' e | e q' e re q' e | e q' e re q' e | e q' re re q' >e
+810: re q' e re q' e | q' re e q' rq | re q' e re q' e | 3(q q q) >q' rq
