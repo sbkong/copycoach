@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 8분음표, 8분쉼표
+meter: 4/4
+71: q e e e e q | q e e e e q | q e e e e q | q e e h
+72: rq e e e e q' | rq e e e e q' | rq e e e e q' | rq e e q' rq
+73: e e e e e e e e | e e e e e e e e | e e e e e e e e | e e e e q' rq
+74: e re e re e re e re | e re e re e re e re | e re e re e re e re | e re e re e re e re
+75: e re e re h | e re h e re | e re e re h | e re h.
+76: e re e re e e q | e re e re e e q | e re e re e e q | e re e re h
+77: e re e e e e e e | e e e re e e e e | e e e e e re e e | e e e e e re rq
+78: rq e re e re e re | rq e re e re e re | rq e re e re e re | rq e re e re rq
+79: e re q q e re | e re h e e | e re q q q | h. rq
+80: e re q e re q | e re e re e re q | rq e re e re e re | e re e re h

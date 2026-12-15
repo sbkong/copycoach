@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 4분 셋잇단음표, 8분 셋잇단음표, 16분음표
+meter: 4/4
+211: 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(q q q) 3(q q q) | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(q q q) 3(q q q)
+212: 3(e e e) 3(e e e) 3(q q q) | 3(e e e) 3(e e e) 3(q q q) | 3(e e e) 3(e e e) 3(q q q) | 3(e e e) 3(e e e) 3(q q q)
+213: 3(q q q) 3(e e e) 3(e e e) | 3(q q q) 3(e e e) 3(e e e) | 3(q q q) 3(e e e) 3(e e e) | 3(q q q) h
+214: q 3(e e e) 3(q q q) | e e 3(e e e) 3(q q q) | rq 3(e e e) 3(q q q) | w
+215: 3(e e e) e e 3(q q q) | 3(e e e) e e 3(q q q) | 3(e e e) e e 3(q q q) | 3(e e e) q rq q'
+216: s s s s s s s s s s s s s s s s | 3(q q q) 3(q q q) | s s s s s s s s s s s s s s s s | 3(q q q) 3(q q q)
+217: s s s s s s s s 3(q q q) | s s s s s s s s 3(q q q) | 3(q q q) s s s s s s s s | 3(q q q) h
+218: w | h h | q h q | q q q q
+219: 3(q q q) 3(q q q) | e e e e e e e e | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | s s s s s s s s q rq
+220: s s s s 3(e e e) e e q | s s s s 3(e e e) e e q' | 3(q q q) 3(q q q) | h q' rq

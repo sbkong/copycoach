@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 8분음표, 16분음표, 8분 셋잇단음표
+meter: 4/4
+171: e s s e s s e s s e s s | q q q q | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | q q q q
+172: s s e s s e s s e s s e | q q q q | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | q q q q
+173: e s s e s s q q | 3(e e e) 3(e e e) q q | s s e s s e q q | 3(e e e) 3(e e e) q q
+174: e s s q 3(e e e) q | s s e q 3(e e e) q | e s s q 3(e e e) q | s s e q 3(e e e) q
+175: e s s e s s 3(e e e) 3(e e e) | e s s e s s 3(e e e) 3(e e e) | e s s e s s 3(e e e) 3(e e e) | e s s 3(e e e) h
+176: s s e s s e 3(e e e) 3(e e e) | s s e s s e 3(e e e) 3(e e e) | s s e s s e 3(e e e) 3(e e e) | s s e 3(e e e) q' rq
+177: e s s q s s e q | e s s q 3(e e e) q | e s s q s s e q | e s s q 3(e e e) q
+178: e s s s s e 3(e e e) q | e s s s s e 3(e e e) q | e s s s s e 3(e e e) q | e s s s s e 3(e e e) q
+179: s s s s s s s s h | 3(e e e) 3(e e e) h | s s s s s s s s h | 3(e e e) 3(e e e) h
+180: s s s s q 3(e e e) q | s s s s q 3(e e e) q | s s s s 3(e e e) s s s s 3(e e e) | s s s s 3(e e e) h

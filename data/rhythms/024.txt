@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 두 개의 16분음표와 8분음표
+meter: 4/4
+121: s s s s s s s s s s s s s s s s | s s e s s e s s e s s e | e e e e e e e e | s s e s s e q rq
+122: q rq s s e s s e | q rq s s e e e | q rq e e s s e | e re rq s s e e re
+123: s s e q' rq s s e | q' q' rq e e | s s e q' rq s s e | s s e e' e' q' rq
+124: s s e s s e q rq | s s e s s e e e q | rq s s e s s e e e | q rq s s e e re
+125: rh s s e q' | rh s s e q' | s s e s s e s s e q' | s s e s s e rq q'
+126: rq s s e q q | rq s s e e e q | rq s s e q q | rq s s e re e q
+127: rh rq s s e | h. s s e | h rq s s e | s s e q rq q
+128: s s e h s s e | s s e h s s e | s s e q rq s s e | s s e q' q' q'
+129: rq s s e q rq | s s e q rq s s e | q rq s s e q | rq s s e e e e re
+130: s s e e e q s s e | e e q s s e e e | q s s e q q | rq s s e e re rq

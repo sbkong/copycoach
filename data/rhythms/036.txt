@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 여러 가지 음표가 마디에 걸쳐서 8분음표와 붙임줄로 연결된 형태
+meter: 4/4
+241: q q q q~ | e e e e e e e e | q q q q~ | e e e e h
+242: h h~ | e e e e e e e e | h h~ | e e e e h
+243: w~ | e e e e e e e e | w~ | e e e e h
+244: q q q q~ | e e e e q q~ | e e e e q q~ | e e e e h
+245: h q q~ | e e q h | q q h~ | e e q q' rq
+246: e e e e q' q~ | e e e e q' q~ | e e q' rq q~ | e e q' rq q'
+247: re e e e e e q~ | e e e e e e q~ | e e e e e e q~ | e e e e e e q'
+248: rq re e q' q~ | q. e q' rq | rq re e q' q~ | q. e q' rq
+249: rh re e q~ | e e e e q' q' | rh re e q~ | e e e e q' q'
+250: rh rq re e | q' h q~ | e e e e e e q~ | e e e e e re e re

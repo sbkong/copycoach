@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 점8분음표, 16분음표, 8분 셋잇단음표
+meter: 4/4
+161: e. s e. s e. s e. s | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | e. s e. s e. s e. s | 3(e e e) 3(e e e) 3(e e e) 3(e e e)
+162: e. s e. s 3(e e e) 3(e e e) | e. s e. s 3(e e e) 3(e e e) | e. s e. s 3(e e e) 3(e e e) | e. s 3(e e e) h
+163: e. s 3(e e e) h | e. s 3(e e e) q q | e. s 3(e e e) h | e. s 3(e e e) rq q'
+164: e. s e. s 3(e e e) q | rq e. s 3(e e e) q | e. s e re 3(e e e) q | 3(e e e) e. s h
+165: e. s 3(e e e) e. s 3(e e e) | e. s 3(e e e) e. s 3(e e e) | e. s 3(e e e) e. s 3(e e e) | 3(e e e) e. s h
+166: 3(e e e) e. s 3(e e e) e. s | 3(e e e) e. s 3(e e e) e. s | 3(e e e) e. s 3(e e e) e. s | 3(e e e) e. s 3(e e e) q'
+167: q e. s 3(e e e) 3(e e e) | q e. s 3(e e e) 3(e e e) | rq e. s 3(e e e) 3(e e e) | rq e. s 3(e e e) q
+168: 3(e e e) h e. s | 3(e e e) h e. s | 3(e e e) h e. s | 3(e e e) q rq q'
+169: h. e. s | h. 3(e e e) | h. e. s | 3(e e e) 3(e e e) q' rq
+170: e. s rq rq 3(e e e) | e. s rq rq 3(e e e) | e. s rq rq 3(e e e) | rq h.

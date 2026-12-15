@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 16분음표, 16분쉼표
+meter: 4/4
+151: s s s s q s s s s q | s s s rs s s s rs s s s rs s s s rs | s s s s s s s s s s s s s s s s | s rs s s s rs s s s rs s s s rs re
+152: rq s rs s s s rs s s s rs s s | q rq s rs s s q | s rs s s q rq s s s s | s rs s s s s s rs q' rq
+153: s rs s s s rs s s e re rq | s rs s s s rs s s s rs s rs e re | s rs s s s rs s s e re rq | s rs s s s rs s s s rs s rs e re
+154: s rs s s s rs s rs q s rs s s | q s s s rs s s s rs s s s rs | h s rs s rs s rs s rs | s s s s s rs s s q rq
+155: q rq s s s rs s s s rs | rq s rs s s s s s rs s s s s | q rq s s s rs s rs s s | s s s s s s s rs s rs s s q
+156: s rs rs s s rs rs s s rs rs s s rs rs s | s rs rs s s rs rs s s rs rs s s rs rs s | s rs rs s s rs rs s s rs rs s s rs rs s | s rs rs s s rs rs s q rq
+157: q s rs rs s s rs rs s q | s rs rs s s rs rs s s rs rs s e re | h s rs rs s s rs rs s | q s rs rs s e re rq
+158: h. s rs rs s | h. s s s s | h. s s s rs | h~ s rs re rq
+159: s rs rs s s rs s s s s s rs q | s s s s s s s rs s rs s s q' | s s s rs s s s rs s s s s q | s rs rs s s rs rs s s rs s rs q
+160: s rs rs s s rs rs s s rs rs s s rs rs s | w | s rs rs s s rs rs s s rs rs s s rs rs s | w

@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 8분 셋잇단음표의 변형
+meter: 4/4
+251: 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(e~ e e) 3(e~ e e) 3(e~ e e) 3(e~ e e) | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(e~ e e) 3(e~ e e) h
+252: 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(q e) 3(q e) 3(q e) 3(q e) | 3(e e e) 3(e e e) h | 3(q e) 3(q e) h
+253: 3(e e e) 3(e e e) q q | 3(e re e) 3(e re e) q q | 3(e e e) 3(e e e) q q | 3(e re e) 3(e re e) q q
+254: 3(re e e) 3(re e e) 3(re e e) 3(re e e) | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(re e e) 3(re e e) h | 3(re e e) 3(re e e) h
+255: q 3(re e e) q 3(re e e) | q 3(re e e) q 3(re e e) | q 3(re e e) q 3(re e e) | 3(e e e) q' rq q'
+256: 3(e e e) 3(e e e) 3(e e e) q | 3(e e~ e) 3(e e~ e) 3(e e~ e) q | 3(e q) 3(e q) 3(e q) q | 3(e q) 3(e q) 3(e q) q
+257: 3(q e) 3(re e e) 3(q e) 3(re e e) | 3(q e) 3(re e e) 3(q e) 3(re e e) | 3(q e) 3(re e e) 3(q e) 3(re e e) | 3(e e e) 3(e e e) q' rq
+258: q~ 3(e e e) q~ 3(e e e) | q~ 3(e e e) q~ 3(e e e) | q~ 3(e e e) q~ 3(e e e) | w
+259: w~ | 3(e e e) 3(e e e) 3(q e) 3(q e) | q' h~ 3(e e e) | 3(q e) 3(q e) h
+260: w~ | 3(q e) 3(q e) 3(q e) 3(q e) | q' 3(q e) q' q~ | 3(e e e) 3(e e e) q q'

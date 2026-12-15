@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 점4분음표와 8분음표
+meter: 4/4
+81: q q q. e | q q q. e | q q q. e | h~ e re rq
+82: e e q q. e | q e e q. e | e e q q. e | q e e q. re
+83: q. e q q | q. e q q | q. e q q | q. e h
+84: q. e h | q. e h | h q. e | q. e h
+85: q. e q e e | q. e q e e | q. e q e e | q. e q rq
+86: q. e e e q | q. e e e q | q. e e e q | q. e e e q
+87: q. e q. e | q. e h | q. e q. e | w
+88: q. e e re e re | q. e e re e re | q. e e re e re | q. e e re rq
+89: q. e e e e e | q. e e e e e | e e e e q. e | q. e q q'
+90: h q. e | h q. e | q q q. e | h~ e re rq

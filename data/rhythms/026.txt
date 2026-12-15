@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 점8분음표와 16분음표
+meter: 4/4
+141: e. s q h | e. s q h | e. s q q q | e. s q h
+142: e. s h q' | e. s h q' | q' q' e. s q' | q' q' e. s q'
+143: h e. s q' | h e. s q' | rq q e. s q' | rq e. s q' q'
+144: rh e. s q' | rh e. s q' | q e. s q e. s | q e. s q q'
+145: e. s q q e. s | e. s q' rq q | q e. s e. s q' | e. s e. s h
+146: e. s q' e. s e. s | e. s q' e. s e. s | e. s q' e. s e. s | e. s e. s q' rq
+147: e. s e. s e. s q' | e. s e. s e. s q' | q' e. s e. s e. s | q' e. s e. s q'
+148: h e. s e. s | w | e. s e. s e. s e. s | q e. s q rq
+149: e. s e. s q q | e. s e. s rq q | e. s e. s q q | e. s e. s rq q
+150: e. s q' q' e. s | e. s q' rq e. s | e. s e. s q' rq | rq e. s q' rq

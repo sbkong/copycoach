@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 겹점4분음표와 16분음표
+meter: 4/4
+181: q~ e. s q~ e. s | q~ e. s q~ e. s | q~ e. s q~ e. s | q~ e. s h
+182: q.. s q.. s | q.. s q.. s | q.. s q.. s | q.. s h
+183: q q q.. s | q rq q.. s | e e q q.. s | q.. s q rq
+184: q.. s q q | q.. s q rq | q.. s e e e e | q.. s e re rq
+185: q.. s h | q~ e. s h | e e e e q.. s | q.. s q rq
+186: q.. s q.. s | e e e e e e e e | q.. s q.. s | q e. s q rq
+187: h q.. s | q e. s q rq | h q.. s | q e. s q rq
+188: q.. s e re e re | q.. s e re e re | q.. s e re e re | q.. s e re rq
+189: e e e e q.. s | q.. s h | q.. s h | q.. s h
+190: q.. s q.. s | q.. s h | q. e q. e | q. e h

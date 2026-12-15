@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 4분 셋잇단음표
+meter: 4/4
+191: 3(>e e >e) 3(e >e e) h | 3(>e e >e) 3(e >e e) h | 3(>e e >e) 3(e >e e) h | 3(>e e >e) 3(e >e e) h
+192: 3(>e~ e >e~) 3(e >e~ e) h | 3(>e~ e >e~) 3(e >e~ e) h | 3(>e~ e >e~) 3(e >e~ e) h | 3(>e~ e >e~) 3(e >e~ e) h
+193: 3(q q q) h | 3(q q q) h | 3(q q q) h | 3(q q q) h
+194: 3(q q q) q q | 3(q q q) q rq | 3(q q q) q q | 3(q q q) q rq
+195: h 3(q q q) | q q 3(q q q) | q rq 3(q q q) | h. rq
+196: w | 3(q q q) 3(q q q) | 3(q q q) h | 3(q q q) h
+197: 3(q q q) 3(q q q) | q q q q | 3(q q q) 3(q q q) | q q h
+198: q' q' 3(q q q) | 3(q q q) q' rq | q' q' 3(q q q) | 3(q q q) q' rq
+199: rh 3(q q q) | w | rh 3(q q q) | w
+200: h h | q q q q | 3(q q q) 3(q q q) | e e e e h

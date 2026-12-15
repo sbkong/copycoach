@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 4분 셋잇단음표의 변형
+meter: 4/4
+261: h h~ | 3(q q q) 3(q q q) | q' h q~ | 3(q q q) h
+262: 3(q q q) h~ | 3(q q q) 3(q q q) | 3(q q q) q. e | w
+263: 3(q q q~) 3(q q q) | 3(q q q~) 3(q q q) | 3(q q q~) 3(q q q) | h. rq
+264: 3(rq q q) 3(q q q) | w | 3(rq q q) 3(q q q) | w
+265: 3(q rq q) 3(q rq q) | w | 3(q rq q) 3(q q q) | h~ e re rq
+266: 3(h q) 3(h q) | q q q q~ | 3(h q) 3(h q) | w
+267: w~ | 3(h q) 3(h q) | h h~ | 3(h q) h
+268: 3(q q q) 3(q. e q) | 3(q q q) 3(q. e q) | 3(q q q) 3(q. e q) | w
+269: 3(q q q) 6(>e e >e e >e e) | 3(q q q) h | 3(q q q) 6(>e e >e e >e e) | 3(q q q) h
+270: 3(h q) 3(q h) | 3(h q) 3(q h) | 3(h q~) 3(q h) | w

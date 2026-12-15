@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 2분 셋잇단음표
+meter: 4/4
+271: 3(q q q) 3(q q q) | 3(q~ q q~) 3(q q~ q) | 3(h h h) | w
+272: 3(h h h) | 3(h h h) | w~ | q rq q' rq
+273: 3(rh h h) | 3(h h h) | 3(rh h h) | w
+274: w | h h | 3(h h h) | q q q' rq
+275: h h~ | 3(h h h) | 3(h h h) | e e e e q rq
+276: 3(h h h) | 3(h~ h h) | 3(w h) | h. rq
+277: 3(h rh h) | 3(h rh h) | 3(h rh h) | w
+278: q q q q | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(q q q) 3(q q q) | 3(h h h)
+279: h h | 3(h h h) | e e e e e e e e | q. e q rq
+280: s s s s s s s s s s s s s s s s | 3(q q q) 3(q q q) | 3(h h h) | h.~ e re

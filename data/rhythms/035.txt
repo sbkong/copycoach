@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 오프비트에 위치한 8분음표, 붙임줄, 셋잇단음표
+meter: 4/4
+231: rh rq re e | q' rq rh | rh rq re e | q' rq rh
+232: q' q' re e e e | q' q' re e e e | q' q' re e e e | q' rq q' rq
+233: e e q' re e e e | e e q' re e e e | e e q' re e e e | q' rq rh
+234: e e q' re e 3(e e e) | e e q' re e 3(e e e) | e e q' re e 3(e e e) | h.~ e re
+235: h~ e e q | h~ e e e e | h~ e e 3(e e e) | w
+236: re e q~ e e q' | re e q~ e e q' | re e q~ e e q' | 3(e e e) 3(e e e) q' rq
+237: re e e e 3(e e e) q | re e e e h | re e e e 3(e e e) q | re e e e h
+238: re e 3(e e e) q q | re e 3(e e e) h | re e 3(e e e) q q | re e 3(e e e) h
+239: re e q' 3(e e e) q | re e 3(e e e) 3(e e e) q | re e q' 3(e e e) q | re e 3(e e e) 3(e e e) q
+240: re e 3(e e e) q q' | rq re e 3(e e e) q | rh re e 3(e e e) | 3(e e e) q' rq q'

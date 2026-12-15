@@ -4,6 +4,7 @@
 // a QPainter through QtDeviceContext; the page has ink, the geometry knows our ids, a hit test finds a note
 // from its centre, the glyph fonts need no arcs, and the view scrolls pages at a zoom. A screenshot lands in
 // <build>/shots/score-import-features.png for a human look.
+#include "core/routine/rhythmtext.h"
 #include "core/score/musicxmlimport.h"
 #include "ui/score/qtdevicecontext.h"
 #include "ui/score/scoreview.h"
@@ -21,8 +22,11 @@
 #include <QTest>
 #include <QWheelEvent>
 
+#include <algorithm>
 #include <filesystem>
+#include <set>
 #include <string>
+#include <vector>
 
 using namespace cc;
 using namespace cc::ui;
@@ -197,4 +201,75 @@ TEST_CASE("scoreview: replaying the recorded page equals drawing the page straig
     }
     INFO("pixels that differ: " << different);
     REQUIRE(different < direct.width() * direct.height() / 100);
+}
+
+namespace
+{
+
+/// The document's first page on white.
+QImage firstPageOf(ScoreDocument &document)
+{
+    const ScoreDocument::Page &page = document.page(0);
+    QImage image(page.sizePx.toSize(), QImage::Format_ARGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    painter.drawPicture(0, 0, page.picture);
+    return image;
+}
+
+/// The images one under the other.
+QImage stacked(const std::vector<QImage> &images)
+{
+    int width = 1;
+    int height = 1;
+    for (const QImage &image : images) {
+        width = std::max(width, image.width());
+        height += image.height();
+    }
+    QImage sheet(width, height, QImage::Format_ARGB32);
+    sheet.fill(Qt::white);
+    QPainter painter(&sheet);
+    int top = 0;
+    for (const QImage &image : images) {
+        painter.drawImage(0, top, image);
+        top += image.height();
+    }
+    return sheet;
+}
+
+} // namespace
+
+TEST_CASE("scoreview: every rhythm pattern the app ships is engraved bar by bar")
+{
+    // dotted, double-dotted, tied and mixed tuplets all come from one text format: none may lose a bar on the way.
+    // The hardest ones land in <build>/shots/rhythm-hard-patterns.png for a human look.
+    const std::set<std::string> hard{"159", "182", "192", "257", "268", "269", "276"};
+    const routine::BuiltInRhythms shipped = routine::loadBuiltInRhythms(std::filesystem::path(CC_DATA_DIR) / "rhythms");
+    REQUIRE(shipped.errors.empty());
+    ScoreDocument document(std::filesystem::path(CC_VEROVIO_DATA_DIR));
+    REQUIRE(document.ready());
+    document.setPageWidth(1200);
+    std::string lost; // "number: bar" of every bar without a place on the page
+    std::vector<QImage> looks;
+    for (const routine::Lick &pattern : shipped.patterns) {
+        if (!document.setScore(pattern.score) || document.pageCount() < 1) {
+            lost += pattern.name + ": not engraved\n";
+            continue;
+        }
+        const ScoreDocument::Page &page = document.page(0);
+        for (std::size_t bar = 0; bar < pattern.score.measures.size(); ++bar) {
+            if (rectOf(page.geometry, "m-" + pattern.score.measures[bar].id).width() <= 0) {
+                lost += pattern.name + ": bar " + std::to_string(bar + 1) + "\n";
+            }
+        }
+        if (hard.contains(pattern.name)) {
+            looks.push_back(firstPageOf(document));
+        }
+    }
+    INFO(lost);
+    REQUIRE(lost.empty());
+    REQUIRE(document.unsupportedArcCount() == 0);
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    REQUIRE(stacked(looks).save(shots.filePath(QStringLiteral("rhythm-hard-patterns.png"))));
 }

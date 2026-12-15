@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 오프비트에 위치한 8분음표
+meter: 4/4
+221: re e e e q q | re e e e h | re e e e q q | re e e e h
+222: re e e e e e q' | re e e e e e rq | re e e e e e q' | re e e e e e rq
+223: re e q' q' q' | re e q' h | re e q' q' q' | re e q' h
+224: re e q' e e q | re e q' e e q | re e q' e e q | re e q' h
+225: re e h. | re e h q' | re e h. | re e h q'
+226: rq re e q q | rq re e e e q | rq re e e e e e | h. rq
+227: rq re e q' rq | rq re e q' rq | rq re e q' q' | w
+228: q q' re e q' | q q' re e q' | q q' re e q' | q' rq rh
+229: rq q' re e q' | rq q' re e q' | re e q' q e e | h~ e re rq
+230: rh re e q | q' rq rh | rh re e q | q' rq rh

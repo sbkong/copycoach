@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 16분음표 네 개 한 묶음
+meter: 4/4
+101: q q q q | s s s s s s s s s s s s s s s s | q q q q | s s s s s s s s q rq
+102: e e e e e e e e | s s s s s s s s s s s s s s s s | e e e e e e e e | s s s s e e s s s s q
+103: h h | s s s s s s s s s s s s s s s s | h h | s s s s s s s s h
+104: w | s s s s s s s s s s s s s s s s | w | s s s s s s s s h
+105: q s s s s q s s s s | q s s s s q s s s s | q s s s s q s s s s | q s s s s q rq
+106: h s s s s s s s s | q rq s s s s s s s s | e re rq s s s s q | rq s s s s q rq
+107: e e e e s s s s s s s s | e e e e s s s s s s s s | e e e e s s s s s s s s | e e s s s s q rq
+108: s s s s e e h | s s s s e e q q | rq e e s s s s s s s s | rq e e s s s s q
+109: h s s s s e e | h s s s s e e | h s s s s e e | h~ e re rq
+110: e e s s s s q q | e e s s s s h | rh s s s s q | rq s s s s rq q'

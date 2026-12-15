@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 8분음표
+meter: 4/4
+51: e e q' e e e e | e e q' e e e e | e e q' e e e e | e e q' h
+52: e e e e q e e | e e e e q e e | e e e e q e e | e e e e q' rq
+53: e e e e e e q' | e e e e e e q' | e e e e e e q' | e e e e e e q'
+54: q e e e e e e | q e e e e e e | q e e e e e e | w
+55: h e e e e | h e e e e | h e e e e | h q' rq
+56: e e e e q q | e e e e q q | e e e e q q | q' q' h
+57: e e e e h | e e e e h | e e e e h | e e e e h
+58: e e h e e | e e h e e | e e h e e | h. rq
+59: e e q' q e e | e e q' q e e | e e q' q e e | e e q' q rq
+60: e e q e e q | e e q e e q | e e q e e q | e e q q rq

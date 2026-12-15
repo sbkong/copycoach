@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 8분 셋잇단음표와 8분음표
+meter: 4/4
+91: 3(e e e) 3(e e e) 3(e e e) 3(e e e) | q q q q | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | q q q q
+92: q q q 3(e e e) | q q rq 3(e e e) | q rq rq 3(e e e) | 3(e e e) h rq
+93: q rq 3(e e e) 3(e e e) | q q 3(e e e) 3(e e e) | h 3(e e e) 3(e e e) | q 3(e e e) q rq
+94: 3(e e e) 3(e e e) q q | 3(e e e) 3(e e e) h | 3(e e e) 3(e e e) q q | 3(e e e) 3(e e e) h
+95: 3(e e e) q q q | 3(e e e) q h | 3(e e e) q' rq 3(e e e) | 3(e e e) q' rh
+96: 3(e e e) e e h | 3(e e e) e e h | 3(e e e) e e h | 3(e e e) e e h
+97: 3(e e e) e e q q | 3(e e e) e e q q | 3(e e e) e e q q | rq 3(e e e) e e q'
+98: rq e e 3(e e e) q | rq e e 3(e e e) q | rq e e 3(e e e) e e | 3(e e e) e e h
+99: h 3(e e e) e e | q q 3(e e e) e e | rq q 3(e e e) e e | rq q 3(e e e) e re
+100: q' q' e e 3(e e e) | q' q' e e 3(e e e) | q' q' e e 3(e e e) | h.~ e re
