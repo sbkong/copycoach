@@ -86,6 +86,19 @@ TEST_CASE("rhythm text: tuplets, sixteenths and other meters add up")
     REQUIRE(waltz);
     REQUIRE(waltz->patterns[0].score.initialTimeSig == model::TimeSignature{3, 4});
     REQUIRE(parsed("meter: 6/8\n1: q. q.\n"));
+
+    // triple time: four eighths or two eighths in the time of three, four quarters in a bar of three
+    const Result<RhythmPage> compound = parsed("meter: 6/8\n1: e e e 4(e e e e) | 2(e e) q.\n");
+    REQUIRE(compound);
+    const std::optional<model::Tuplet> four = compound->patterns[0].score.measures[0].beats[3].tuplet;
+    REQUIRE(four.has_value());
+    REQUIRE(four->num == 4);
+    REQUIRE(four->numbase == 3);
+    const std::optional<model::Tuplet> two = compound->patterns[0].score.measures[1].beats[0].tuplet;
+    REQUIRE(two.has_value());
+    REQUIRE(two->num == 2);
+    REQUIRE(two->numbase == 3);
+    REQUIRE(parsed("meter: 3/4\n1: 4(q q q q)\n"));
 }
 
 TEST_CASE("rhythm text: a line that is not read stops the page and names itself")

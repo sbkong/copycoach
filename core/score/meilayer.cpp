@@ -225,6 +225,15 @@ std::size_t beamRunEnd(std::span<const model::Beat *const> beats, std::size_t i,
     return end;
 }
 
+/// The span notes beam inside: the meter's beat, and in compound time (3/8, 6/8, 9/8, 12/8) the dotted beat of
+/// three eighths (until 2026-12-16 every eighth of a 6/8 bar stood alone with its own flag).
+model::Tick beamTicks(const model::TimeSignature &meter)
+{
+    const model::Tick beat = model::baseTicks(model::beatDur(meter));
+    const bool compound = meter.unit == 8 && meter.count % 3 == 0;
+    return compound ? beat * 3 : beat;
+}
+
 /// Consecutive beamable beats inside one meter beat go under <beam>; everything else stands alone.
 void writeBeamed(pugi::xml_node parent,
                  const MeasureContext &ctx,
@@ -232,7 +241,7 @@ void writeBeamed(pugi::xml_node parent,
                  std::size_t track,
                  bool tab)
 {
-    const model::Tick beatTicks = model::baseTicks(model::beatDur(ctx.meter));
+    const model::Tick beatTicks = beamTicks(ctx.meter);
     const bool rhythm = !tab || ctx.options->tabRhythm; // a TAB without stems has nothing to beam
     std::size_t i = 0;
     while (i < beats.size()) {

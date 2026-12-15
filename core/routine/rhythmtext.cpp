@@ -88,9 +88,13 @@ std::optional<model::Beat> beatOf(std::string_view token, std::optional<model::T
     return beat;
 }
 
-/// 3 -> 3 in the time of 2, 5 -> 5 in 4, 6 -> 6 in 4: the next lower power of two.
+/// 3 -> 3 in the time of 2, 5 -> 5 in 4, 6 -> 6 in 4: the next lower power of two. 2 and 4 have no such reading;
+/// they are the duplet and the quadruplet of triple time, 2 or 4 in the time of 3.
 model::Tuplet tupletOf(int count)
 {
+    if (count == 2 || count == 4) {
+        return model::Tuplet{count, 3};
+    }
     int base = 1;
     while (base * 2 < count) {
         base *= 2;

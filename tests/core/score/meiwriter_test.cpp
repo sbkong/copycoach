@@ -332,6 +332,27 @@ TEST_CASE("mei: tuplets in a row are one group each, on the staff and in the TAB
     REQUIRE(countOf(writeMei(cut, MeiOptions{.notationOnly = true}), "<tuplet ") == 1);
 }
 
+TEST_CASE("mei: compound time beams its eighths in threes, simple time by the beat")
+{
+    // 2026-12-16: every eighth of a 6/8 bar stood alone with its own flag (the beam followed the eighth-note beat).
+    const auto eighthsIn = [](model::TimeSignature meter, int count) {
+        model::ScoreSpec spec;
+        spec.timeSig = meter;
+        model::MeasureSpec bar;
+        for (int i = 0; i < count; ++i) {
+            bar.beats.push_back({model::Dur::Eighth, {{2, 5}}});
+        }
+        spec.measures = {bar};
+        model::IdGenerator ids = model::IdGenerator::seeded(1);
+        return writeMei(model::buildScore(spec, ids), MeiOptions{.notationOnly = true});
+    };
+    REQUIRE(countOf(eighthsIn({6, 8}, 6), "<beam>") == 2);
+    REQUIRE(countOf(eighthsIn({12, 8}, 12), "<beam>") == 4);
+    REQUIRE(countOf(eighthsIn({3, 8}, 3), "<beam>") == 1);
+    REQUIRE(countOf(eighthsIn({3, 4}, 6), "<beam>") == 3);
+    REQUIRE(countOf(eighthsIn({5, 8}, 5), "<beam>") == 0); // not a meter of threes: the eighth stays the beat
+}
+
 TEST_CASE("mei: a note tied from the beat before is drawn once in the TAB and keeps its tie on the staff")
 {
     // User 2026-12-12: a tied 15 read "15 15" in the TAB, as if picked twice.
