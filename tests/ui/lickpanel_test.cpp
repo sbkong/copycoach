@@ -5,6 +5,7 @@
 // "Lick 1" (two bars, G major, G7) and "CopyCoach fixture 2" (one bar).
 #include "core/model/scorebuilder.h"
 #include "core/routine/definition.h"
+#include "core/routine/sequencer.h"
 #include "core/routine/state.h"
 #include "generated/settingkeys.h"
 #include "ui/routine/instrumentpanel.h"
@@ -26,6 +27,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <iterator>
+#include <set>
 #include <string>
 
 using namespace cc;
@@ -293,4 +295,70 @@ TEST_CASE("lick board: the bar being played stands out, the next bar is faint, a
     REQUIRE(strong() == std::ssize(bars[0].notes) + onlyInSecond);
     settings.setValue(setting::Key::ViewLickBoard, QStringLiteral("bar"));
     REQUIRE(faint() > 0);
+}
+
+TEST_CASE("rhythm library: a registered page is patterns; the mode gives the notes and the feel the swing")
+{
+    // docs/features/rhythm.md: module 07 over its own folder, in the lick's shape
+    Fixture f("rhythm-library");
+    routine::RoutineState state;
+    state.moduleId = "07";
+    state.modeId = "one-note";
+    state.currentKey = pitchG;
+    RoutineSession session{routine::builtInRoutineDefinition(), state};
+    LickLibrary rhythms(f.folder, session, routine::PhraseKind::Rhythm);
+    REQUIRE(session.slotList().empty());
+    REQUIRE(session.onRhythm());
+    REQUIRE(session.onPhrase());
+    REQUIRE_FALSE(session.onLick());
+
+    REQUIRE(rhythms.registerFiles({gpFixture()}) == 1); // the fixture's four bars are one pattern
+    REQUIRE(rhythms.current() != nullptr);
+    REQUIRE(session.state().rhythmId == rhythms.current()->id);
+    REQUIRE(session.phrase(routine::PhraseKind::Lick) == nullptr); // the lick module's content is another matter
+    REQUIRE(session.slotList().size() == 4); // one slot a bar
+    const auto pitchClasses = [&session] {
+        std::set<theory::PitchClass> classes;
+        for (const routine::NoteEvent &event : routine::noteEvents(session.buildScore())) {
+            classes.insert(theory::pitchClassOf(event.pitch));
+        }
+        return classes;
+    };
+    REQUIRE(pitchClasses() == std::set<theory::PitchClass>{pitchG}); // one note: the tonic of the key practised
+    const model::Score oneNote = session.buildScore();
+    REQUIRE(oneNote.initialSwingRatio == model::straightSwing);
+    REQUIRE(oneNote.initialTempoBpm == session.state().tempoBpm);
+
+    session.setMode("scale");
+    REQUIRE(pitchClasses().size() > 3); // the same rhythm up the scale
+    const model::Score scale = session.buildScore();
+    for (std::size_t m = 0; m < scale.measures.size(); ++m) { // the rhythm did not change
+        REQUIRE(scale.measures[m].beats.size() == oneNote.measures[m].beats.size());
+    }
+    session.setMode("chord-tone");
+    for (const theory::PitchClass pitch : pitchClasses()) {
+        const int above = theory::wrapPitchClass(pitch - pitchG);
+        REQUIRE((above == 0 || above == 4 || above == 7 || above == 11));
+    }
+    session.setOption("feel", "swing");
+    REQUIRE(session.buildScore().initialSwingRatio > model::straightSwing);
+    session.setCurrentKey(pitchA);
+    REQUIRE(pitchClasses().contains(pitchA));
+
+    // the list: the pattern by its name and topic, no key to set
+    QAction import(nullptr);
+    QAction remove(nullptr);
+    const LickPanel panel(f.theme, rhythms, LickPanel::Actions{&import, &remove});
+    REQUIRE(panel.list()->count() == 1);
+    REQUIRE(panel.list()->item(0)->text() == QStringLiteral("Lick 1 · CopyCoach fixture"));
+    REQUIRE(panel.keyBox()->isHidden());
+    REQUIRE(panel.genreFilter()->count() == 2); // 전체 + the page's topic
+
+    // another start: the folder gives the pattern back
+    routine::RoutineState again = state;
+    again.rhythmId = rhythms.current()->id;
+    RoutineSession later{routine::builtInRoutineDefinition(), again};
+    const LickLibrary reopened(f.folder, later, routine::PhraseKind::Rhythm);
+    REQUIRE(reopened.current() != nullptr);
+    REQUIRE(later.slotList().size() == 4);
 }

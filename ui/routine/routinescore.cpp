@@ -108,7 +108,7 @@ bool RoutineScoreStrip::eventFilter(QObject *watched, QEvent *event)
 void RoutineScoreStrip::hoverAt(QPoint viewportPoint)
 {
     // a lick's slots are bars of a phrase, not voicings: its chord names have nothing for the balloon to show
-    const bool chords = m_view->hasScore() && !m_session->onLick();
+    const bool chords = m_view->hasScore() && !m_session->onPhrase();
     const std::string id = chords ? m_view->elementAt(viewportPoint, QStringLiteral("harm")) : "";
     const int slot = id.empty() ? -1 : slotOfChord(id);
     const std::optional<QRectF> box = slot < 0 ? std::nullopt : m_view->rectFor(id);

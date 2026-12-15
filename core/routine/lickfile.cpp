@@ -176,14 +176,17 @@ Result<void> removeLick(const std::filesystem::path &folder, const Lick &lick)
     return {};
 }
 
-Result<std::vector<Lick>>
-registerLickFile(const std::filesystem::path &folder, const std::filesystem::path &file, const std::string &today)
+Result<std::vector<Lick>> registerLickFile(const std::filesystem::path &folder,
+                                           const std::filesystem::path &file,
+                                           const std::string &today,
+                                           PhraseKind kind)
 {
     Result<score::ScoreImport> imported = importScoreFile(file);
     if (!imported) {
         return std::unexpected(imported.error());
     }
-    std::vector<Lick> licks = splitLicks(*imported, file.stem().string());
+    const std::string stem = file.stem().string();
+    std::vector<Lick> licks = kind == PhraseKind::Rhythm ? splitPatterns(*imported, stem) : splitLicks(*imported, stem);
     if (licks.empty()) {
         return fail(ErrorCode::FileCorrupt, file.string(), "the file has no notes");
     }

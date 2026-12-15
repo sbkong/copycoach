@@ -92,8 +92,9 @@ QVBoxLayout *group(QVBoxLayout *into, const Theme &theme, QWidget *parent)
 /// the lick being practised. Empty = no line.
 QString subLine(const RoutineSession &session)
 {
-    if (session.onLick()) {
-        return session.lick() != nullptr ? QString::fromStdString(session.lick()->name) : QString();
+    if (session.onPhrase()) {
+        const routine::Lick *shown = session.shownPhrase();
+        return shown != nullptr ? QString::fromStdString(shown->name) : QString();
     }
     const routine::ModeDefinition *mode = session.mode();
     if (mode == nullptr) {

@@ -40,6 +40,7 @@ public:
     [[nodiscard]] QLabel *inferredNote() const;
 
 private:
+    [[nodiscard]] bool rhythm() const; // the library holds rhythm patterns: other words, no key
     void buildList(const Actions &actions);
     void buildDetails();
     void sync();

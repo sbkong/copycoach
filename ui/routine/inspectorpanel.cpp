@@ -166,12 +166,12 @@ InspectorPanel::InspectorPanel(const Theme &theme, Settings &settings, RoutineSe
     });
 }
 
-void InspectorPanel::setLickPanel(QWidget *panel)
+void InspectorPanel::addModulePanel(const std::string &moduleId, QWidget *panel)
 {
-    m_lickPanel = panel;
+    QWidget *rule = makeDivider(*m_theme, this); // the rule every group ends with
     m_layout->insertWidget(0, panel);
-    m_layout->insertWidget(1, makeDivider(*m_theme, this)); // the rule every group ends with
-    m_lickRule = m_layout->itemAt(1)->widget();
+    m_layout->insertWidget(1, rule);
+    m_modulePanels.push_back(ModulePanel{moduleId, panel, rule});
     syncScaleRows();
 }
 
@@ -287,7 +287,7 @@ void InspectorPanel::buildStepGroup()
     m_root = {};
     const std::string &moduleId = m_session->state().moduleId;
     groupOf(m_stepsHost)->setVisible(moduleId != lickModuleId); // a lick has no settings: its group is the list
-    if (moduleId != rudimentModuleId && moduleId != lickModuleId) { // a pattern or a phrase has no root to hide
+    if (moduleId != rudimentModuleId && !m_session->onPhrase()) { // a pattern or a phrase has no root to hide
         buildRootSegment(host);
     }
     if (mode == nullptr) {
@@ -599,14 +599,14 @@ void InspectorPanel::syncScaleRows()
     // a run (the scale, a rudiment) is played note by note in its degree colours: Arp / Chord, the whole-progression
     // view and the colour choice change nothing there, so they are not shown (rudiment: user 2026-12-10)
     const std::string &moduleId = m_session->state().moduleId;
-    const bool run = scale || moduleId == rudimentModuleId || moduleId == lickModuleId;
-    if (m_lickPanel != nullptr) {
-        m_lickPanel->setVisible(moduleId == lickModuleId);
-        m_lickRule->setVisible(moduleId == lickModuleId);
+    const bool run = scale || moduleId == rudimentModuleId || m_session->onPhrase();
+    for (const ModulePanel &own : m_modulePanels) {
+        own.panel->setVisible(moduleId == own.moduleId);
+        own.rule->setVisible(moduleId == own.moduleId);
     }
     m_playHost->setVisible(!run);
     setRowVisible(m_fretboardRow, !run);
-    setRowVisible(m_lickBoardRow, moduleId == lickModuleId);
+    setRowVisible(m_lickBoardRow, m_session->onPhrase()); // a lick's or a pattern's bars
     setRowVisible(m_colorRow, !run);
     setRowVisible(m_scoreColorRow, !run); // the chord-name lane exists only where the slots are chords
     setRowVisible(m_avoidRow, scale); // avoid/characteristic notes are a scale-practice overlay

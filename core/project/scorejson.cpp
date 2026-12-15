@@ -180,6 +180,8 @@ model::Beat beatFromJsonOrThrow(const json &node, std::size_t trackCount, int st
     }
     beat.rest = boolAt(node, "rest", false);
     beat.pick = pickFromJson(node);
+    beat.staccato = boolAt(node, "staccato", false); // absent in files from before 2026-12-15
+    beat.accent = boolAt(node, "accent", false);
     for (const json &note : arrayAt(node, "notes", io::maxNotesPerBeat)) {
         beat.notes.push_back(noteFromJson(note, strings));
     }
@@ -212,6 +214,12 @@ json beatToJson(const model::Beat &beat)
     }
     if (beat.pick != theory::PickStroke::None) {
         out["pick"] = beat.pick == theory::PickStroke::Down ? "down" : "up";
+    }
+    if (beat.staccato) {
+        out["staccato"] = true;
+    }
+    if (beat.accent) {
+        out["accent"] = true;
     }
     return out;
 }

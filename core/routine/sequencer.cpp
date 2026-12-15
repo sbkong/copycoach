@@ -97,9 +97,11 @@ public:
             return;
         }
         const model::Tick on = measureStart + beat.tick;
+        // staccato: half the written value, the rest silence (a tied note keeps its length: the tie says so)
+        const model::Tick length = beat.staccato ? beat.ticks() / 2 : beat.ticks();
         for (const model::Note &note : beat.notes) {
             add(NoteEvent{on,
-                          on + beat.ticks(),
+                          on + (note.tieToNext ? beat.ticks() : length),
                           note.string,
                           note.fret,
                           tuning.pitchAt({note.string, note.fret}),

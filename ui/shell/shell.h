@@ -147,8 +147,10 @@ private:
     void wireRoutineNavigation();
     void wireLicks(); // routine.lick.import / remove (shelllicks.cpp)
     void registerLicks(const std::vector<std::filesystem::path> &files);
-    [[nodiscard]] bool takesLickDrop(const std::filesystem::path &file) const; // the lick module is up
-    void removeCurrentLick();
+    [[nodiscard]] bool takesLickDrop(const std::filesystem::path &file) const; // the lick or rhythm module is up
+    void registerPhrases(LickLibrary &library, const std::vector<std::filesystem::path> &files);
+    void removeCurrentPhrase(LickLibrary &library);
+    void choosePhraseFiles(LickLibrary &library);
     void wireRoutineViewToggles(); // 음표/타브 and 현재/전체 진행 (user 2026-11-29)
     void followPosition(std::int64_t ticks); // the engine's position onto the score on screen
     void wireTempoAndKey();
@@ -359,6 +361,7 @@ private:
     InstrumentPanel *m_instrument = nullptr; // builds the board's and the keys' scenes; the widgets sit in m_panes
     RoutinePanes *m_panes = nullptr; // score, fretboard and keyboard, movable, one arrangement per module
     LickLibrary *m_licks = nullptr; // the lick folder and the lick being practised (module 06)
+    LickLibrary *m_rhythms = nullptr; // the rhythm folder and the pattern being practised (module 07)
     TodayPanel *m_today = nullptr; // dock.today, routine only (N 칠판 2026-12-06)
     QToolBar *m_toolbar = nullptr; // hidden in the routine workspace: the chalkboard has no toolbar
     QMenu *m_modeMenu = nullptr; // "모드: 루틴" = the workspace switch (user 2026-11-29: two clicks, title shows it)

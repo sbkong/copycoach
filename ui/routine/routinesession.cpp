@@ -4,6 +4,7 @@
 
 #include "core/model/duration.h"
 #include "core/model/scorebuilder.h"
+#include "core/routine/rhythm.h"
 
 #include <QDate>
 
@@ -108,8 +109,8 @@ const std::vector<Slot> &RoutineSession::slotList() const
 
 const theory::Tuning &RoutineSession::tuning() const
 {
-    const bool lickTuning = onLick() && !m_lickScore.tracks.empty();
-    return lickTuning ? m_lickScore.tracks.front().tuning : m_tuning;
+    const bool ownTuning = onPhrase() && !m_lickScore.tracks.empty();
+    return ownTuning ? m_lickScore.tracks.front().tuning : m_tuning;
 }
 
 bool RoutineSession::onLick() const
@@ -117,35 +118,88 @@ bool RoutineSession::onLick() const
     return m_state.moduleId == "06";
 }
 
+bool RoutineSession::onRhythm() const
+{
+    return m_state.moduleId == "07";
+}
+
+bool RoutineSession::onPhrase() const
+{
+    return onLick() || onRhythm();
+}
+
 void RoutineSession::setLick(std::optional<routine::Lick> lick)
 {
-    m_lick = std::move(lick);
-    m_state.lickId = m_lick ? m_lick->id : std::string();
-    if (onLick()) {
-        rebuild();
-    }
+    setPhrase(routine::PhraseKind::Lick, std::move(lick));
 }
 
 const routine::Lick *RoutineSession::lick() const
 {
-    return m_lick ? &*m_lick : nullptr;
+    return phrase(routine::PhraseKind::Lick);
 }
 
-/// The lick in the key being practised (lick.md section 5): its score, its notes by tick, and the one slot whose
-/// dots are its positions. No lick: no slot, so the board and the strip are empty.
+void RoutineSession::setPhrase(routine::PhraseKind kind, std::optional<routine::Lick> phrase)
+{
+    const bool rhythm = kind == routine::PhraseKind::Rhythm;
+    std::optional<routine::Lick> &held = rhythm ? m_rhythm : m_lick;
+    held = std::move(phrase);
+    (rhythm ? m_state.rhythmId : m_state.lickId) = held ? held->id : std::string();
+    if (rhythm ? onRhythm() : onLick()) {
+        rebuild();
+    }
+}
+
+const routine::Lick *RoutineSession::phrase(routine::PhraseKind kind) const
+{
+    const std::optional<routine::Lick> &held = kind == routine::PhraseKind::Rhythm ? m_rhythm : m_lick;
+    return held ? &*held : nullptr;
+}
+
+const routine::Lick *RoutineSession::shownPhrase() const
+{
+    if (!onPhrase()) {
+        return nullptr;
+    }
+    return phrase(onRhythm() ? routine::PhraseKind::Rhythm : routine::PhraseKind::Lick);
+}
+
+namespace
+{
+
+routine::RhythmVoice voiceOf(const std::string &modeId)
+{
+    if (modeId == "scale") {
+        return routine::RhythmVoice::Scale;
+    }
+    return modeId == "chord-tone" ? routine::RhythmVoice::ChordTone : routine::RhythmVoice::OneNote;
+}
+
+} // namespace
+
+/// The content on screen as it is played, one slot a bar (lick.md section 16.6): a lick moved to the key being
+/// practised, or a rhythm pattern given the mode's notes in that key and the feel option's swing. Nothing
+/// registered: no slot, so the board and the strip are empty.
 std::vector<Slot> RoutineSession::lickSlots()
 {
     m_lickScore = {};
     m_lickEvents.clear();
-    if (!m_lick) {
+    const routine::Lick *shown = shownPhrase();
+    if (shown == nullptr) {
         return {};
     }
-    m_lickScore = routine::transposedLick(*m_lick, m_state.currentKey);
+    if (onRhythm()) {
+        const auto feel = m_state.options.find("feel");
+        const bool swing = feel != m_state.options.end() && feel->second == "swing";
+        m_lickScore =
+            routine::voicedPattern(shown->score, m_state.currentKey, voiceOf(m_state.modeId), swing, m_tuning);
+    } else {
+        m_lickScore = routine::transposedLick(*shown, m_state.currentKey);
+    }
     for (model::Track &track : m_lickScore.tracks) {
         track.name.clear(); // no part name in front of the routine strip
     }
     m_lickEvents = routine::noteEvents(m_lickScore);
-    return cc::ui::lickSlots(m_lickScore, QString::fromStdString(m_lick->name), m_state.currentKey);
+    return cc::ui::lickSlots(m_lickScore, QString::fromStdString(shown->name), m_state.currentKey);
 }
 
 int RoutineSession::selectedSlot() const
@@ -164,8 +218,8 @@ std::vector<std::size_t> RoutineSession::measureCounts() const
     std::vector<std::size_t> counts;
     counts.reserve(m_slots.size());
     for (const Slot &slot : m_slots) {
-        if (onLick()) {
-            counts.push_back(1); // a lick's slots are its bars
+        if (onPhrase()) {
+            counts.push_back(1); // a lick's or a pattern's slots are its bars
             continue;
         }
         counts.push_back(slot.isScaleRun ? runMeasures(slot).size() : 1);
@@ -230,7 +284,7 @@ std::vector<model::MeasureSpec> RoutineSession::runMeasures(const Slot &slot) co
 
 model::Score RoutineSession::buildScore() const
 {
-    if (onLick()) { // a lick is played as it was written, at the tempo on screen (lick.md section 5)
+    if (onPhrase()) { // a lick or a pattern is played as it was written, at the tempo on screen (lick.md section 5)
         model::Score score = m_slots.empty() ? model::Score{} : m_lickScore;
         score.initialTempoBpm = m_state.tempoBpm;
         for (model::Measure &measure : score.measures) {
@@ -319,7 +373,7 @@ void RoutineSession::applyModeDefaults()
 
 void RoutineSession::rebuild()
 {
-    m_slots = onLick() ? lickSlots() : buildSlots(m_state, m_tuning);
+    m_slots = onPhrase() ? lickSlots() : buildSlots(m_state, m_tuning);
     m_selected = m_slots.empty() ? -1 : std::clamp(m_selected, 0, static_cast<int>(m_slots.size()) - 1);
     emit slotsChanged();
     emit selectionChanged(m_selected);
@@ -580,7 +634,7 @@ std::optional<routine::Voicing> RoutineSession::runPositionAt(model::Tick tick) 
 void RoutineSession::setPlayingTick(std::optional<model::Tick> tick)
 {
     std::optional<routine::Voicing> positions;
-    if (tick && onLick() && !m_slots.empty()) {
+    if (tick && onPhrase() && !m_slots.empty()) {
         positions = lickPositionsAt(*tick);
     } else if (tick) {
         positions = runPositionAt(*tick);

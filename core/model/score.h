@@ -38,6 +38,8 @@ struct Beat {
     bool rest = false;
     std::vector<Note> notes; // empty when rest
     theory::PickStroke pick = theory::PickStroke::None; // the down/up sign over the beat (rudiment.md)
+    bool staccato = false; // cut short: the dot over or under the note (rhythm.md section 5)
+    bool accent = false; // the > over the note
 
     [[nodiscard]] Tick ticks() const
     {

@@ -213,12 +213,14 @@ void Shell::buildWorkspaces()
     // dock on the left, 오늘 할 것 and the journal the dock on the right (design review 10, N 칠판 2026-12-06).
     Workspace routine{workspace::Id::Routine, action::Id::WorkspaceRoutine, buildRoutineCentral(), {}};
     auto *inspector = new InspectorPanel(*m_theme, *m_settings, *m_session, this);
-    m_licks = new LickLibrary(m_paths->userDir / "licks", *m_session, this);
-    inspector->setLickPanel(new LickPanel(*m_theme,
-                                          *m_licks,
-                                          LickPanel::Actions{m_actions->action(action::Id::RoutineLickImport),
-                                                             m_actions->action(action::Id::RoutineLickRemove)},
-                                          inspector));
+    m_licks = new LickLibrary(m_paths->userDir / "licks", *m_session, routine::PhraseKind::Lick, this);
+    m_rhythms = new LickLibrary(m_paths->userDir / "rhythms", *m_session, routine::PhraseKind::Rhythm, this);
+    const LickPanel::Actions lickActions{m_actions->action(action::Id::RoutineLickImport),
+                                         m_actions->action(action::Id::RoutineLickRemove)};
+    const LickPanel::Actions rhythmActions{m_actions->action(action::Id::RoutineRhythmImport),
+                                           m_actions->action(action::Id::RoutineRhythmRemove)};
+    inspector->addModulePanel("06", new LickPanel(*m_theme, *m_licks, lickActions, inspector));
+    inspector->addModulePanel("07", new LickPanel(*m_theme, *m_rhythms, rhythmActions, inspector));
     connect(inspector, &InspectorPanel::helpRequested, this, &Shell::showHelp);
     routine.panels[panel::Id::DockInspector] = scrollable(inspector, this); // the dock stacks both
     m_today = new TodayPanel(*m_theme,

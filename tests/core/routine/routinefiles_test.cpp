@@ -73,6 +73,11 @@ TEST_CASE("definition: data/routines/default.json loads and equals the built-in 
     REQUIRE(builtIn.modules[4].id == "06");
     REQUIRE(builtIn.modules[4].modes.size() == 1);
     REQUIRE(builtIn.modules[4].modes.front().options.empty());
+    // Module 07, rhythm: the three ways a pattern gets its notes, each straight or swung (rhythm.md section 5)
+    REQUIRE(builtIn.modules[5].id == "07");
+    REQUIRE(builtIn.modules[5].modes.size() == 3);
+    REQUIRE(builtIn.modules[5].modes.front().id == "one-note");
+    REQUIRE(builtIn.modules[5].modes.front().options.at("feel").front() == "straight");
 }
 
 TEST_CASE("definition: broken files are reported as values, not crashes")
@@ -111,7 +116,8 @@ TEST_CASE("definition: broken files are reported as values, not crashes")
                                                    {"id": "02", "modes": [{"id": "x"}]},
                                                    {"id": "03", "modes": [{"id": "x"}]},
                                                    {"id": "05", "modes": [{"id": "x"}]},
-                                                   {"id": "06", "modes": [{"id": "x"}]}],
+                                                   {"id": "06", "modes": [{"id": "x"}]},
+                                                   {"id": "07", "modes": [{"id": "x"}]}],
                                        "weekday_plan": {"tue": {"mode": 5, "keys": ["Eb", "Ab"]}}})");
     const auto custom = loadRoutineDefinition(dir / "custom.json");
     REQUIRE(custom.has_value());

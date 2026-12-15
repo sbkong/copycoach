@@ -124,9 +124,10 @@ TEST_CASE("adjust dialog: two keys and one scale mode for the day reach the sess
     REQUIRE(f.session.state().day == RoutineSession::localDay());
     // stored by module id since 2026-12-10 (rudiment.md section 9-2); the rudiment module stays at its defaults
     REQUIRE(f.settings.value(setting::Key::PracticeTimerMinutes)
-            == nlohmann::json({{"01", 15}, {"02", 10}, {"03", 10}, {"05", 5}, {"06", 10}}));
-    REQUIRE(f.settings.value(setting::Key::PracticeModuleEnabled)
-            == nlohmann::json({{"01", true}, {"02", true}, {"03", false}, {"05", false}, {"06", false}}));
+            == nlohmann::json({{"01", 15}, {"02", 10}, {"03", 10}, {"05", 5}, {"06", 10}, {"07", 10}}));
+    REQUIRE(
+        f.settings.value(setting::Key::PracticeModuleEnabled)
+        == nlohmann::json({{"01", true}, {"02", true}, {"03", false}, {"05", false}, {"06", false}, {"07", false}}));
     // the plan button: the weekday's keys and one scale mode back into the controls
     AdjustDialog again(f.theme, f.settings, f.session, f.timer);
     REQUIRE(again.scaleModeFrame()->checkedButtons().size() == 1);

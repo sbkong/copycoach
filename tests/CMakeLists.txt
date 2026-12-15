@@ -22,6 +22,7 @@ set(CC_TEST_SOURCES
     core/routine/routinefiles_test.cpp
     core/routine/timer_test.cpp
     core/routine/lick_test.cpp
+    core/routine/rhythm_test.cpp
     core/routine/journal_test.cpp
     core/stats/sqlitestore_test.cpp
     core/project/project_test.cpp

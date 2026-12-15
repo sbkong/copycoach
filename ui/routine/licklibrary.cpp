@@ -13,12 +13,22 @@
 namespace cc::ui
 {
 
-LickLibrary::LickLibrary(std::filesystem::path folder, RoutineSession &session, QObject *parent)
+LickLibrary::LickLibrary(std::filesystem::path folder,
+                         RoutineSession &session,
+                         routine::PhraseKind kind,
+                         QObject *parent)
     : QObject(parent)
     , m_folder(std::move(folder))
     , m_session(&session)
+    , m_kind(kind)
 {
-    reload(m_session->state().lickId); // the lick last practised, when it is still there
+    const routine::RoutineState &state = m_session->state();
+    reload(kind == routine::PhraseKind::Rhythm ? state.rhythmId : state.lickId); // the one last practised, if there
+}
+
+routine::PhraseKind LickLibrary::kind() const
+{
+    return m_kind;
 }
 
 const std::vector<routine::Lick> &LickLibrary::licks() const
@@ -33,7 +43,7 @@ const std::filesystem::path &LickLibrary::folder() const
 
 const routine::Lick *LickLibrary::current() const
 {
-    const routine::Lick *playing = m_session->lick();
+    const routine::Lick *playing = m_session->phrase(m_kind);
     if (playing == nullptr) {
         return nullptr;
     }
@@ -59,6 +69,13 @@ void LickLibrary::reload(const std::string &selectId)
 {
     routine::LickList list = routine::loadLicks(m_folder);
     m_licks = std::move(list.licks);
+    if (m_kind == routine::PhraseKind::Rhythm) { // patterns are numbered: 2 before 10, whatever day they came in
+        std::ranges::stable_sort(m_licks, [](const routine::Lick &a, const routine::Lick &b) {
+            const int left = QString::fromStdString(a.name).toInt();
+            const int right = QString::fromStdString(b.name).toInt();
+            return left != right ? left < right : a.name < b.name;
+        });
+    }
     for (const Error &error : list.errors) {
         emit failed(errorText(error));
     }
@@ -66,17 +83,17 @@ void LickLibrary::reload(const std::string &selectId)
     if (chosen == m_licks.end()) {
         chosen = m_licks.begin();
     }
-    m_session->setLick(chosen == m_licks.end() ? std::nullopt : std::optional(*chosen));
+    m_session->setPhrase(m_kind, chosen == m_licks.end() ? std::nullopt : std::optional(*chosen));
     emit changed();
 }
 
 void LickLibrary::select(const std::string &id)
 {
     const auto chosen = std::ranges::find(m_licks, id, &routine::Lick::id);
-    if (chosen == m_licks.end() || (m_session->lick() != nullptr && m_session->lick()->id == id)) {
+    if (chosen == m_licks.end() || (m_session->phrase(m_kind) != nullptr && m_session->phrase(m_kind)->id == id)) {
         return;
     }
-    m_session->setLick(*chosen);
+    m_session->setPhrase(m_kind, *chosen);
     emit changed();
 }
 
@@ -86,7 +103,7 @@ int LickLibrary::registerFiles(const std::vector<std::filesystem::path> &files)
     std::string first;
     for (const std::filesystem::path &file : files) {
         const Result<std::vector<routine::Lick>> licks =
-            routine::registerLickFile(m_folder, file, RoutineSession::localDay());
+            routine::registerLickFile(m_folder, file, RoutineSession::localDay(), m_kind);
         if (!licks) {
             emit failed(errorText(licks.error()));
             continue;
@@ -134,7 +151,7 @@ void LickLibrary::store(routine::Lick lick)
     if (it != m_licks.end()) {
         *it = lick;
     }
-    m_session->setLick(std::move(lick));
+    m_session->setPhrase(m_kind, std::move(lick));
     emit changed();
 }
 

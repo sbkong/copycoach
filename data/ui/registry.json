@@ -617,7 +617,7 @@
       "id": "routine.module.{n}",
       "range": [
         1,
-        5
+        6
       ],
       "ctx": "routine",
       "label": "모듈 {n}",
@@ -715,6 +715,22 @@
       "id": "routine.lick.remove",
       "ctx": "routine",
       "label": "릭 삭제",
+      "keys": [],
+      "source": "자체",
+      "v1": true
+    },
+    {
+      "id": "routine.rhythm.import",
+      "ctx": "routine",
+      "label": "리듬 등록…",
+      "keys": [],
+      "source": "자체",
+      "v1": true
+    },
+    {
+      "id": "routine.rhythm.remove",
+      "ctx": "routine",
+      "label": "리듬 삭제",
       "keys": [],
       "source": "자체",
       "v1": true
@@ -2088,7 +2104,8 @@
           "02": 10,
           "03": 10,
           "05": 5,
-          "06": 10
+          "06": 10,
+          "07": 10
         }
       },
       {
@@ -2099,7 +2116,8 @@
           "02": true,
           "03": true,
           "05": false,
-          "06": false
+          "06": false,
+          "07": false
         }
       },
       {

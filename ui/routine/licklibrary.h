@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/routine/lick.h"
+#include "core/routine/lickfile.h"
 
 #include <QObject>
 #include <QString>
@@ -24,7 +25,13 @@ class LickLibrary final : public QObject
 {
     Q_OBJECT
 public:
-    LickLibrary(std::filesystem::path folder, RoutineSession &session, QObject *parent = nullptr);
+    /// `kind` says what the folder holds and which of the session's two contents it drives: licks (module 06) or
+    /// rhythm patterns (module 07; a page is cut into numbered patterns instead of phrases).
+    LickLibrary(std::filesystem::path folder,
+                RoutineSession &session,
+                routine::PhraseKind kind = routine::PhraseKind::Lick,
+                QObject *parent = nullptr);
+    [[nodiscard]] routine::PhraseKind kind() const;
 
     [[nodiscard]] const std::vector<routine::Lick> &licks() const;
     [[nodiscard]] const routine::Lick *current() const;
@@ -51,6 +58,7 @@ private:
 
     std::filesystem::path m_folder;
     RoutineSession *m_session;
+    routine::PhraseKind m_kind;
     std::vector<routine::Lick> m_licks;
 };
 

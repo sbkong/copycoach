@@ -69,7 +69,7 @@ LickPanel::LickPanel(const Theme &theme, LickLibrary &library, Actions actions, 
     const int edge = theme.spacing(theme::Spacing::ContentArea);
     layout->setContentsMargins(edge, edge, edge, theme.spacing(theme::Spacing::SurfaceEdge));
     layout->setSpacing(theme.spacing(theme::Spacing::Control));
-    auto *title = new QLabel(tr("릭"), this);
+    auto *title = new QLabel(rhythm() ? tr("리듬") : tr("릭"), this);
     title->setFont(theme.font(theme::TypeStyle::BodyStrong));
     layout->addWidget(title);
     layout->addWidget(makeTitleRule(theme, this));
@@ -83,13 +83,17 @@ LickPanel::LickPanel(const Theme &theme, LickLibrary &library, Actions actions, 
 void LickPanel::buildList(const Actions &actions)
 {
     auto *layout = qobject_cast<QVBoxLayout *>(this->layout());
-    m_empty = secondary(tr("등록한 릭이 없습니다. Guitar Pro(.gp) 또는 MusicXML 파일을 등록합니다."), *m_theme, this);
+    m_empty =
+        secondary(rhythm() ? tr("등록한 리듬이 없습니다. 리듬을 적은 Guitar Pro(.gp) 또는 MusicXML 파일을 등록합니다.")
+                           : tr("등록한 릭이 없습니다. Guitar Pro(.gp) 또는 MusicXML 파일을 등록합니다."),
+                  *m_theme,
+                  this);
     layout->addWidget(m_empty);
     m_filter = new QComboBox(this);
-    m_filter->setAccessibleName(tr("릭 장르 보기"));
+    m_filter->setAccessibleName(rhythm() ? tr("리듬 주제 보기") : tr("릭 장르 보기"));
     layout->addWidget(m_filter);
     m_list = new QListWidget(this);
-    m_list->setAccessibleName(tr("릭 목록"));
+    m_list->setAccessibleName(rhythm() ? tr("리듬 목록") : tr("릭 목록"));
     m_list->setFixedHeight((m_list->fontMetrics().height() + m_theme->spacing(theme::Spacing::Control)) * listRows);
     layout->addWidget(m_list);
     auto *buttons = new QHBoxLayout();
@@ -112,9 +116,9 @@ void LickPanel::buildDetails()
     auto *form = new QFormLayout(m_details);
     form->setContentsMargins(0, 0, 0, 0);
     m_name = new QLineEdit(m_details);
-    m_name->setAccessibleName(tr("릭 이름"));
+    m_name->setAccessibleName(rhythm() ? tr("리듬 이름") : tr("릭 이름"));
     m_genre = new QLineEdit(m_details);
-    m_genre->setAccessibleName(tr("릭 장르"));
+    m_genre->setAccessibleName(rhythm() ? tr("리듬 주제") : tr("릭 장르"));
     m_key = new QComboBox(m_details);
     m_key->setAccessibleName(tr("릭 키"));
     for (const bool minor : {false, true}) {
@@ -128,8 +132,14 @@ void LickPanel::buildDetails()
     keyRow->addWidget(m_inferred);
     keyRow->addStretch();
     form->addRow(secondary(tr("이름"), *m_theme, m_details), m_name);
-    form->addRow(secondary(tr("장르"), *m_theme, m_details), m_genre);
-    form->addRow(secondary(tr("키"), *m_theme, m_details), keyRow);
+    form->addRow(secondary(rhythm() ? tr("주제") : tr("장르"), *m_theme, m_details), m_genre);
+    if (rhythm()) { // a pattern has no key of its own: the key being practised gives it one
+        m_key->hide();
+        m_inferred->hide();
+        delete keyRow;
+    } else {
+        form->addRow(secondary(tr("키"), *m_theme, m_details), keyRow);
+    }
     qobject_cast<QVBoxLayout *>(layout())->addWidget(m_details);
     connect(m_name, &QLineEdit::editingFinished, this, [this] {
         m_library->setName(m_name->text());
@@ -179,9 +189,9 @@ void LickPanel::syncList()
         if (!listed && &lick != current) {
             continue; // the current lick stays in sight whatever the genre shown
         }
-        auto *item = new QListWidgetItem(
-            tr("%1 · %2").arg(QString::fromStdString(lick.name), keyName(lick.key.tonic, lick.key.minor)),
-            m_list);
+        // a lick by its name and key; a pattern by its number and the topic it stands under
+        const QString second = rhythm() ? QString::fromStdString(lick.genre) : keyName(lick.key.tonic, lick.key.minor);
+        auto *item = new QListWidgetItem(tr("%1 · %2").arg(QString::fromStdString(lick.name), second), m_list);
         item->setData(Qt::UserRole, QString::fromStdString(lick.id));
         if (&lick == current) {
             m_list->setCurrentItem(item);
@@ -202,7 +212,12 @@ void LickPanel::syncDetails()
     m_name->setText(QString::fromStdString(lick->name));
     m_genre->setText(QString::fromStdString(lick->genre));
     m_key->setCurrentIndex(m_key->findData(static_cast<int>(lick->key.tonic) + (lick->key.minor ? keysPerMode : 0)));
-    m_inferred->setVisible(lick->key.inferred);
+    m_inferred->setVisible(!rhythm() && lick->key.inferred);
+}
+
+bool LickPanel::rhythm() const
+{
+    return m_library->kind() == routine::PhraseKind::Rhythm;
 }
 
 QListWidget *LickPanel::list() const

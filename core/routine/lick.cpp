@@ -96,12 +96,6 @@ std::string labelAt(const score::ScoreImport &imported, std::size_t measure)
     return {};
 }
 
-int fifthsOfMajor(theory::PitchClass tonic)
-{
-    constexpr std::array<int, 12> fifths{0, -5, 2, -3, 4, -1, -6, 1, -4, 3, -2, 5}; // C Db D Eb E F Gb G Ab A Bb B
-    return fifths[static_cast<std::size_t>(tonic)];
-}
-
 int offBoardIn(const model::Beat &beat, int shift)
 {
     return static_cast<int>(std::ranges::count_if(beat.notes, [shift](const model::Note &note) {
@@ -234,9 +228,67 @@ std::string movedNoteName(const std::string &text, std::size_t &at, int semitone
     return pitchClass ? std::string(theory::flatName(theory::transpose(*pitchClass, semitones))) : name;
 }
 
+/// Where the patterns of a rhythm page start: the bars with a text at their first tick, else every patternBars.
+std::vector<std::size_t> patternStarts(const score::ScoreImport &imported)
+{
+    std::vector<std::size_t> starts;
+    for (const score::ImportedText &text : imported.texts) {
+        const bool marks =
+            text.tick == 0 && text.measure < imported.score.measures.size() && !trimmed(text.text).empty();
+        if (marks && std::ranges::find(starts, text.measure) == starts.end()) {
+            starts.push_back(text.measure);
+        }
+    }
+    std::ranges::sort(starts);
+    if (starts.empty()) {
+        for (std::size_t m = 0; m < imported.score.measures.size(); m += patternBars) {
+            starts.push_back(m);
+        }
+    }
+    return starts;
+}
+
 } // namespace
 
-std::vector<Lick> splitLicks(const score::ScoreImport &imported, const std::string &fallbackTitle)
+int fifthsOfMajor(theory::PitchClass tonic)
+{
+    constexpr std::array<int, 12> fifths{0, -5, 2, -3, 4, -1, -6, 1, -4, 3, -2, 5}; // C Db D Eb E F Gb G Ab A Bb B
+    return fifths[static_cast<std::size_t>(tonic)];
+}
+
+std::vector<Lick> splitPatterns(const score::ScoreImport &imported, const std::string &fallbackTitle)
+{
+    std::vector<Lick> patterns;
+    if (imported.score.tracks.empty()) {
+        return patterns;
+    }
+    const std::vector<std::size_t> starts = patternStarts(imported);
+    const std::string title = trimmed(imported.title).empty() ? fallbackTitle : trimmed(imported.title);
+    for (std::size_t i = 0; i < starts.size() && patterns.size() < io::maxListItems; ++i) {
+        const std::size_t end = i + 1 < starts.size() ? starts[i + 1] : imported.score.measures.size();
+        const Run run{starts[i], end - 1};
+        Lick pattern;
+        pattern.score = scoreOf(imported.score, run);
+        const bool sounds = std::ranges::any_of(pattern.score.measures, hasNotes);
+        if (!sounds) {
+            continue; // bars of rest only: padding at the end of a page, not a pattern
+        }
+        pattern.name = labelAt(imported, run.first);
+        if (pattern.name.empty()) {
+            pattern.name = std::to_string(i + 1);
+        }
+        pattern.name = pattern.name.substr(0, io::maxNameBytes);
+        pattern.genre = title.substr(0, io::maxNameBytes);
+        pattern.key = LickKey{0, false, false};
+        patterns.push_back(std::move(pattern));
+    }
+    return patterns;
+}
+
+namespace
+{
+
+std::vector<Lick> splitLicksOf(const score::ScoreImport &imported, const std::string &fallbackTitle)
 {
     std::vector<Lick> licks;
     if (imported.score.tracks.empty()) {
@@ -256,6 +308,13 @@ std::vector<Lick> splitLicks(const score::ScoreImport &imported, const std::stri
         licks.push_back(std::move(lick));
     }
     return licks;
+}
+
+} // namespace
+
+std::vector<Lick> splitLicks(const score::ScoreImport &imported, const std::string &fallbackTitle)
+{
+    return splitLicksOf(imported, fallbackTitle);
 }
 
 LickKey keyOfLick(const model::Score &score)

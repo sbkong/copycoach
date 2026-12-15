@@ -75,6 +75,11 @@ std::optional<theory::StringFret> positionOf(const pugi::xml_node &properties, c
     return midi.empty() ? std::nullopt : positionFor(midi.text().as_int(0), tuning);
 }
 
+// <Accent> bits Guitar Pro writes on a note: 1 = staccato (seen in a Guitar Pro 8 file, 2026-12-15); 8 = accent is
+// from the format as third-party readers describe it, not yet seen in a file of ours.
+constexpr unsigned gpStaccatoBit = 1U;
+constexpr unsigned gpAccentBit = 8U;
+
 void readNote(GpifReader &reader, model::Beat &beat, std::size_t measureIndex, const pugi::xml_node &note)
 {
     const pugi::xml_node properties = note.child("Properties");
@@ -93,6 +98,10 @@ void readNote(GpifReader &reader, model::Beat &beat, std::size_t measureIndex, c
     }
     const bool tied = note.child("Tie").attribute("origin").as_bool(false);
     beat.notes.push_back(model::Note{reader.ids->next(), position->string, position->fret, tied});
+    // <Accent> is a set of bits; a mark on any note of the beat is the beat's (the model keeps them per beat)
+    const unsigned marks = note.child("Accent").text().as_uint(0);
+    beat.staccato = beat.staccato || (marks & gpStaccatoBit) != 0U;
+    beat.accent = beat.accent || (marks & gpAccentBit) != 0U;
 }
 
 /// The chord name a beat points at (<Chord>id</Chord> into the track's diagram collection), once per tick.

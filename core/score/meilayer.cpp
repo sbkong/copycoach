@@ -109,6 +109,17 @@ void writePick(pugi::xml_node node, theory::PickStroke pick)
     }
 }
 
+/// Staccato and accent, on the notation staff only (the TAB carries no articulation, see writeTabBeat).
+void writeMarks(pugi::xml_node node, const model::Beat &beat)
+{
+    if (beat.staccato) {
+        node.append_child("artic").append_attribute("artic") = "stacc";
+    }
+    if (beat.accent) {
+        node.append_child("artic").append_attribute("artic") = "acc";
+    }
+}
+
 void writeStaffBeat(pugi::xml_node parent, const MeasureContext &ctx, const model::Beat &beat, std::size_t track)
 {
     if (beat.rest) {
@@ -122,12 +133,14 @@ void writeStaffBeat(pugi::xml_node parent, const MeasureContext &ctx, const mode
         const pugi::xml_node note = parent.last_child();
         setDuration(note, beat);
         writePick(note, beat.pick);
+        writeMarks(note, beat);
         return;
     }
     pugi::xml_node chord = parent.append_child("chord");
     chord.append_attribute("xml:id") = ("bs-" + beat.id).c_str();
     setDuration(chord, beat);
     writePick(chord, beat.pick);
+    writeMarks(chord, beat);
     for (const model::Note &note : beat.notes) {
         writeStaffNote(chord, ctx, note, track);
     }

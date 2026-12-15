@@ -309,10 +309,15 @@ TEST_CASE("shell: the stopped scale already highlights the note the playhead poi
     REQUIRE_FALSE(audio.isPlaying());
     auto *panel = shell.findChild<InstrumentPanel *>();
     REQUIRE(panel != nullptr);
-    const bool dashed = std::ranges::any_of(panel->fretboard()->scene().dots, [](const FretDot &dot) {
-        return dot.shape == DotShape::Dashed;
-    });
-    REQUIRE(dashed); // the note at the playhead (tick 0) is solid, the rest dashed, with no playback
+    const auto dashed = [panel] {
+        return std::ranges::any_of(panel->fretboard()->scene().dots, [](const FretDot &dot) {
+            return dot.shape == DotShape::Dashed;
+        });
+    };
+    for (int tries = 0; tries < 40 && !dashed(); ++tries) { // the first poll can come late in a full test run
+        QTest::qWait(50);
+    }
+    REQUIRE(dashed()); // the note at the playhead (tick 0) is solid, the rest dashed, with no playback
 }
 
 TEST_CASE("shell: the Arp or Chord choice comes back as last set")
@@ -659,7 +664,8 @@ TEST_CASE("shell: the today rows and the mode buttons follow the session and dri
     QTest::qWait(50);
     auto *modules = shell.findChild<TodayPanel *>();
     REQUIRE(modules != nullptr);
-    REQUIRE(TodayPanel::moduleCount == 5); // 04 라인 left 2026-12-05; "05" rudiment 2026-12-10; "06" lick 2026-12-11
+    // 04 라인 left 2026-12-05; "05" rudiment 2026-12-10; "06" lick 2026-12-11; "07" rhythm 2026-12-15
+    REQUIRE(TodayPanel::moduleCount == 6);
     const auto modeButton = [&](const QString &name) -> QToolButton * {
         for (QToolButton *b : shell.findChildren<QToolButton *>()) {
             if (b->accessibleName() == name) {
@@ -1608,7 +1614,11 @@ TEST_CASE("shell: the rudiment module names its pair and crossing, and the fourt
     const auto shoot = [&](const QString &name) { // for eyes: the dots, the stroke signs, the option rows
         QTest::qWait(300); // the strip engraves off the event loop
         // the one-line score is as tall as its engraving after every change of module and mode: a shorter pane
-        // showed a scroll bar beside one line of music (2026-12-15)
+        // showed a scroll bar beside one line of music (2026-12-15). The pane follows once the layout has settled,
+        // which under a full test run can take longer than one wait.
+        for (int tries = 0; tries < 40 && scoreLine->height() != scoreLine->wantedHeight(); ++tries) {
+            QTest::qWait(50);
+        }
         REQUIRE(scoreLine->height() == scoreLine->wantedHeight());
         REQUIRE(shell.grab().save(shots.filePath(name)));
     };
@@ -1880,4 +1890,42 @@ TEST_CASE("shell: the whole-progression view redraws the board where its dots st
         }
     }
     REQUIRE(board->grab().toImage() == current); // and back as it was
+}
+
+TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm patterns")
+{
+    Fixture f;
+    std::filesystem::remove_all(f.userDir / "rhythms");
+    std::filesystem::remove_all(f.userDir / "licks");
+    AudioService audio(f.paths, f.settings);
+    Shell shell(ShellContext{&f.paths, &f.theme, &f.settings, &f.actions, &audio, &f.session, &f.keymap});
+    shell.resize(1280, 720);
+    shell.show();
+    f.session.setModule("07");
+    QTest::qWait(200);
+    auto *head = shell.findChild<ModuleHead *>();
+    REQUIRE(head->moduleText().endsWith(QStringLiteral("등록한 리듬 없음")));
+    const std::filesystem::path file = std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
+    QMimeData mime;
+    mime.setUrls({QUrl::fromLocalFile(QString::fromStdWString(file.wstring()))});
+    QDragEnterEvent enter(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&shell, &enter);
+    QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&shell, &drop);
+    REQUIRE(drop.isAccepted());
+    REQUIRE(shell.activeWorkspace() == workspace::Id::Routine);
+    REQUIRE(shell.statusBar()->currentMessage() == QStringLiteral("리듬 등록 · 1개"));
+    REQUIRE(f.session.slotList().size() == 4); // the pattern's four bars
+    REQUIRE(f.session.lick() == nullptr); // nothing went to the licks
+    REQUIRE(std::filesystem::exists(f.userDir / "rhythms" / "files"));
+    REQUIRE_FALSE(std::filesystem::exists(f.userDir / "licks" / "files"));
+    const QString key = keyLabel(f.session.state().currentKey);
+    REQUIRE(head->moduleText() == QStringLiteral("리듬 · %1 CopyCoach fixture Lick 1번 · 한 음").arg(key));
+    f.session.setMode("scale");
+    QTest::qWait(400);
+    REQUIRE(head->moduleText().endsWith(QStringLiteral("· 스케일")));
+    saveShot(shell, QStringLiteral("rhythm-scale.png"));
+    const auto *strip = shell.findChild<RoutineScoreStrip *>();
+    REQUIRE(strip->height() == strip->wantedHeight()); // one line of four bars
+    std::filesystem::remove_all(f.userDir / "rhythms");
 }

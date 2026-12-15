@@ -116,6 +116,9 @@ const std::map<std::string, QString> &displayTexts()
              "토닉, 있는 코드(2 · 4 · 5 · 7도)는 논토닉입니다. 세컨더리 도미넌트는 따로 한 색입니다. 토닉 코드에서는 "
              "키의 4도가, 논토닉 코드에서는 키의 1도가 어보이드입니다(1도가 코드톤인 2 · 4도 코드는 제외). 도수별은 "
              "루트가 늘 같은 색이라 역할이 보입니다.")},
+        {"feel",
+         QStringLiteral("8분음표 두 개를 치는 느낌입니다. 스트레이트는 두 음의 길이가 같습니다. 스윙은 앞 음이 길고 뒤 "
+                        "음이 짧습니다. 악보는 바뀌지 않습니다.")},
         {"root",
          QStringLiteral("루트 표시입니다. 숨김은 쉘(3도·7도)만 남깁니다. 밴드에서 베이스가 루트를 칠 때의 기타 "
                         "보이싱입니다. 루트만은 폼 위치 확인용입니다. 숨긴 음은 재생에서도 빠집니다.")},
@@ -274,6 +277,11 @@ const std::map<std::string, TopicHead> &rudimentTopicHeads()
     const Options pedal{{"pair", "54"}, {"hold", "low"}, {"moves", "3"}, {"start", "down"}};
     static const std::map<std::string, TopicHead> heads{
         {"06", {"릭", "릭: 등록한 프레이즈를 12키로", std::nullopt, {"lick", "keys"}}},
+        {"07", {"리듬", "리듬: 패턴을 읽고 치기", std::nullopt, {"one-note", "scale", "chord-tone", "feel"}}},
+        {"one-note", {"리듬 › 모드", "한 음: 리듬만", std::nullopt, {"07", "scale"}}},
+        {"scale", {"리듬 › 모드", "스케일: 리듬에 스케일을", std::nullopt, {"07", "chord-tone"}}},
+        {"chord-tone", {"리듬 › 모드", "코드톤: 리듬에 코드를", std::nullopt, {"07", "scale"}}},
+        {"feel", {"리듬 › 단계", "느낌: 스트레이트와 스윙", std::nullopt, {"07"}}},
         {"lick", {"릭 › 등록", "등록: 파일에서 릭으로", std::nullopt, {"06"}}},
         {"05",
          {"루디먼트",
@@ -402,6 +410,10 @@ const std::map<std::string, QString> &moduleTexts()
         {"06",
          QStringLiteral("릭을 한 키로만 외우면 다른 키의 곡에서 쓰지 못합니다. 등록한 릭을 연습할 키로 옮겨서 칩니다. "
                         "운지 모양은 그대로 두고 프렛만 옮깁니다.")},
+        {"07",
+         QStringLiteral(
+             "리듬을 악보에서 읽고 바로 치는 연습입니다. 등록한 리듬 패턴을 한 음, 스케일, 코드톤으로 칩니다. "
+             "한 패턴은 보통 네 마디입니다.")},
     }; // 04 라인 text lives in routine-tips.md section 7 until the module returns (TODO.md)
     return texts;
 }
@@ -434,6 +446,15 @@ const std::map<std::string, QString> &modeTexts()
         {"two-string",
          QStringLiteral("두 줄에서 낮은 줄을 먼저 치고 높은 줄로 넘어갑니다. 음은 연습할 키의 메이저 스케일이고 한 "
                         "포지션 안에 있습니다. 한 음은 8분음표입니다.")},
+        {"one-note",
+         QStringLiteral("리듬만 칩니다. 음은 연습할 키의 으뜸음 하나입니다. 박을 세면서 음의 길이와 쉼표에 "
+                        "집중합니다.")},
+        {"scale",
+         QStringLiteral("같은 리듬을 연습할 키의 메이저 스케일로 칩니다. 으뜸음에서 한 음씩 올라가고 포지션 끝에서 "
+                        "돌아 내려옵니다.")},
+        {"chord-tone",
+         QStringLiteral("같은 리듬을 1도 코드의 구성음(1 · 3 · 5 · 7)으로 칩니다. 낮은 음부터 올라가고 끝에서 돌아 "
+                        "내려옵니다.")},
         {"lick",
          QStringLiteral("Guitar Pro(.gp)나 MusicXML 파일을 등록하면 앱이 복사해 두고 다시 읽습니다. 쉼표 마디로 나뉜 "
                         "프레이즈는 릭 하나씩으로 들어옵니다. 키는 조표나 음에서 정하고, 다르면 고칩니다.")},

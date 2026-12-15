@@ -224,7 +224,7 @@ FretboardScene InstrumentPanel::sceneFor(int shownSlot) const
     const Slot &slot = whole ? *whole : slotList[static_cast<std::size_t>(shownSlot)];
     std::vector<FretDot> current = slotDots(slot);
     const Slot &next = slotList[static_cast<std::size_t>((shownSlot + 1) % static_cast<int>(slotList.size()))];
-    if (m_session->onLick()) {
+    if (m_session->onPhrase()) {
         if (!whole && slotList.size() > 1) {
             addNextBar(scene, next, current);
         }
@@ -264,7 +264,7 @@ std::optional<Slot> InstrumentPanel::wholeLick() const
 {
     const std::vector<Slot> &bars = m_session->slotList();
     const bool all = m_settings->stringValue(setting::Key::ViewLickBoard) == QStringLiteral("all");
-    if (!m_session->onLick() || !all || bars.empty()) {
+    if (!m_session->onPhrase() || !all || bars.empty()) {
         return std::nullopt;
     }
     Slot whole = bars.front();

@@ -5,6 +5,7 @@
 #include "core/model/score.h"
 #include "core/routine/definition.h"
 #include "core/routine/lick.h"
+#include "core/routine/lickfile.h"
 #include "core/routine/sequencer.h"
 #include "core/routine/state.h"
 #include "ui/routine/slotbuilder.h"
@@ -53,6 +54,14 @@ public:
     void setLick(std::optional<routine::Lick> lick);
     [[nodiscard]] const routine::Lick *lick() const;
     [[nodiscard]] bool onLick() const; // module 06 is on screen
+    /// The same for either kind of registered content: a lick (module 06) or a rhythm pattern (module 07, kept in
+    /// the lick's shape: rhythm.md section 14). A pattern is given notes in the current key by the mode (one note,
+    /// scale, chord tones) and played straight or swung by the feel option.
+    void setPhrase(routine::PhraseKind kind, std::optional<routine::Lick> phrase);
+    [[nodiscard]] const routine::Lick *phrase(routine::PhraseKind kind) const;
+    [[nodiscard]] bool onRhythm() const; // module 07 is on screen
+    [[nodiscard]] bool onPhrase() const; // either: the score is the registered content, a slot is one of its bars
+    [[nodiscard]] const routine::Lick *shownPhrase() const; // the one on screen now, or nullptr
 
     [[nodiscard]] int selectedSlot() const;
     [[nodiscard]] int playingSlot() const;
@@ -125,7 +134,8 @@ private:
     int m_playing = -1;
     std::optional<routine::Voicing> m_playingPositions; // the run's notes sounding now
     std::optional<routine::Lick> m_lick; // module 06's content
-    model::Score m_lickScore; // the lick in the current key
+    std::optional<routine::Lick> m_rhythm; // module 07's content
+    model::Score m_lickScore; // the content on screen as it is played: the lick in the current key, the pattern voiced
     std::vector<routine::NoteEvent> m_lickEvents; // its notes by tick, for the lit dots
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;
     RootDisplay m_rootDisplay = RootDisplay::Show;

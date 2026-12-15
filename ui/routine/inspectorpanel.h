@@ -35,8 +35,8 @@ class InspectorPanel final : public QWidget
 public:
     InspectorPanel(const Theme &theme, Settings &settings, RoutineSession &session, QWidget *parent = nullptr);
 
-    /// The lick module's group (LickPanel), put first; shown only while that module is on screen.
-    void setLickPanel(QWidget *panel);
+    /// A module's own group (the lick list, the rhythm list), put first; shown only while that module is on screen.
+    void addModulePanel(const std::string &moduleId, QWidget *panel);
 
 signals:
     /// A "?" was clicked: the shell shows the topic in the help window (2026-12-07).
@@ -101,8 +101,12 @@ private:
     QHBoxLayout *m_avoidRow = nullptr; // 어보이드/특성음: shown only for the scale (module 01)
     QHBoxLayout *m_droneRow = nullptr; // 반주(드론): shown only for the scale
     QToolButton *m_scoreNotation = nullptr; // 음표 / 타브 / 숨기기: view.routine-staff + view.score-strip
-    QWidget *m_lickPanel = nullptr;
-    QWidget *m_lickRule = nullptr; // the rule under it
+    struct ModulePanel {
+        std::string moduleId;
+        QWidget *panel = nullptr;
+        QWidget *rule = nullptr; // the rule under it
+    };
+    std::vector<ModulePanel> m_modulePanels;
     QToolButton *m_scoreBoth = nullptr; // the notation staff over the TAB staff
     QToolButton *m_scoreTab = nullptr;
     QToolButton *m_scoreHidden = nullptr;

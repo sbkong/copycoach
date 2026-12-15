@@ -41,6 +41,19 @@ constexpr int maxLickFret = 22;
 /// added are left for the caller.
 std::vector<Lick> splitLicks(const score::ScoreImport &imported, const std::string &fallbackTitle);
 
+/// Bars a rhythm pattern takes when the file does not mark where its patterns start.
+constexpr std::size_t patternBars = 4;
+
+/// The patterns a rhythm page holds (docs/features/rhythm.md section 14): a file of numbered four-bar patterns.
+/// A pattern starts at every bar that carries a text at its start (the pattern's number) and runs to the bar before
+/// the next one; a file without such texts is cut every patternBars bars. A pattern is kept in the Lick shape so the
+/// folder, the list and the panel are the lick's own: name = the number, genre = the file's title (the page's
+/// topic), key = C and not inferred (a pattern has no key of its own; the routine gives it one).
+std::vector<Lick> splitPatterns(const score::ScoreImport &imported, const std::string &fallbackTitle);
+
+/// The key signature of a major key as a count of sharps (positive) or flats (negative).
+int fifthsOfMajor(theory::PitchClass tonic);
+
 /// The key signature when the file wrote one (anything but no accidentals in major, which is also what a file
 /// that never set a key says); otherwise estimated from the notes, each weighted by its length.
 LickKey keyOfLick(const model::Score &score);

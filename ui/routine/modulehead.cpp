@@ -67,6 +67,20 @@ QString rudimentLine(const RoutineSession &session)
     return session.state().modeId == "pedal-tone" ? ModuleHead::tr("페달 · %1").arg(strings) : strings;
 }
 
+/// "8분음표 31번 · 스케일": the pattern's topic and number and the mode's name. Nothing registered: a word that
+/// says so.
+QString rhythmLine(const RoutineSession &session)
+{
+    const routine::Lick *pattern = session.phrase(routine::PhraseKind::Rhythm);
+    if (pattern == nullptr) {
+        return ModuleHead::tr("등록한 리듬 없음");
+    }
+    const QString mode = session.mode() != nullptr ? QString::fromStdString(session.mode()->name) : QString();
+    const QString topic = QString::fromStdString(pattern->genre);
+    const QString number = ModuleHead::tr("%1번").arg(QString::fromStdString(pattern->name));
+    return ModuleHead::tr("%1 · %2").arg(topic.isEmpty() ? number : topic + QLatin1Char(' ') + number, mode);
+}
+
 /// "Blues turnaround (원래 G)": the lick, with the key it was written in when it is being played in another one.
 /// Nothing registered yet: a word that says so.
 QString lickLine(const RoutineSession &session)
@@ -159,6 +173,8 @@ void ModuleHead::sync()
         what = scaleMode == m_session->state().options.end() ? QString() : optionLabel("mode", scaleMode->second);
     } else if (modules[at].id == "06") { // the lick's name, and its own key when it is played in another
         what = lickLine(*m_session);
+    } else if (modules[at].id == "07") { // the pattern's topic and number, then how it is voiced
+        what = rhythmLine(*m_session);
     } else if (modules[at].id == "05") { // its one mode says nothing: the pair and the crossing do
         what = rudimentLine(*m_session);
     } else if (mode != nullptr) {

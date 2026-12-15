@@ -139,6 +139,34 @@
           "options": {}
         }
       ]
+    },
+    {
+      "id": "07",
+      "name": "리듬",
+      "default_minutes": 10,
+      "modes": [
+        {
+          "id": "one-note",
+          "name": "한 음",
+          "options": {
+            "feel": ["straight", "swing"]
+          }
+        },
+        {
+          "id": "scale",
+          "name": "스케일",
+          "options": {
+            "feel": ["straight", "swing"]
+          }
+        },
+        {
+          "id": "chord-tone",
+          "name": "코드톤",
+          "options": {
+            "feel": ["straight", "swing"]
+          }
+        }
+      ]
     }
   ],
   "weekday_plan": {

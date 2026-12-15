@@ -196,6 +196,20 @@ ModuleDefinition lickModule()
     return ModuleDefinition{"06", "릭", 10, {ModeDefinition{"lick", "릭", {}}}};
 }
 
+/// 07: rhythm patterns the user registered, played on one note, a scale or a chord (user 2026-12-15;
+/// docs/features/rhythm.md). The modes are how the notes are chosen; which pattern is played is whatever the
+/// rhythm folder holds, like a lick.
+ModuleDefinition rhythmModule()
+{
+    const std::map<std::string, std::vector<std::string>> options{{"feel", {"straight", "swing"}}};
+    return ModuleDefinition{"07",
+                            "리듬",
+                            10,
+                            {ModeDefinition{"one-note", "한 음", options},
+                             ModeDefinition{"scale", "스케일", options},
+                             ModeDefinition{"chord-tone", "코드톤", options}}};
+}
+
 /// Module 01: three fingering patterns over the same options (user 2026-12-07; routine-spec.md section 3.1).
 ModuleDefinition scaleModule()
 {
@@ -236,6 +250,7 @@ RoutineDefinition builtInRoutineDefinition()
                           ModeDefinition{"open", "오픈", {{"cycle", {"2-7", "3-6"}}, {"direction", {"up", "down"}}}}}},
         rudimentModule(),
         lickModule(),
+        rhythmModule(),
     }; // 04 라인 (Wes lines) left the app 2026-12-05: user, until the fingerings are confirmed (TODO.md)
     for (std::size_t day = 0; day < definition.weekdayPlan.size(); ++day) {
         definition.weekdayPlan[day] = theory::defaultWeekdayPlan(static_cast<theory::Weekday>(day));
