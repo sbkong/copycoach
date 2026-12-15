@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 세 번째 박 싱코페이션과 다운비트에 위치한 쉼표를 조합한 형태
+meter: 4/4
+341: rq e e~ h | rq e e~ h | rq e e~ h | q' re e q' rq
+342: rq e e~ q q' | q' e e~ q rq | rq e e~ q q' | q' e e~ q rq
+343: rq e e~ e e q | rq e e~ e e q | rq e e~ e e q | q' rq q' rq
+344: rq re e~ h | rq re e~ h | rq re e~ h | rq re e~ q rq
+345: rq re e~ q q' | rq re e~ q q' | rq re e~ q q' | re e e e~ h
+346: rq re e~ e e q' | rq re e~ e e q' | rq re e~ e e q' | q' re e q' rq
+347: re e e e~ h | re e e e~ h | re e e e~ e e q | re e e e~ h
+348: re e e e~ q q' | rq e e~ q rq | re e e e~ q q' | rq e e~ q rq
+349: re e e e~ e e q' | re e e e~ e e q' | re e e e~ e e q' | q' re e~ q rq
+350: rq e e~ h | rq e e~ e e q | rq re e~ h | re e e e~ h

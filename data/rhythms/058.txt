@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 셋잇단음표에 속한 음이 세 번째 박 싱코페이션으로 사용된 형태
+meter: 4/4
+441: 3(q q q~) h~ | w | 3(q q q~) h~ | w
+442: 3(q q q~) q q' | e e e e~ h | 3(q q q~) q q' | q' e e~ h
+443: 3(q q q~) 3(q q q) | 3(q q q~) 3(q q q) | 3(q q q~) 3(q q q) | 3(e e e) 3(e e e) q' q'
+444: 3(q q q~) e e e e | q' re e q' re e | 3(q q q~) e e e e | q' re e q q'
+445: e e e e~ e e e e | 3(q q q~) q. e | e e e e~ e e e e | 3(q q q~) h
+446: 3(rq q q~) q q | 3(rq q q~) h | 3(rq q q~) q q | 3(rq q q~) h
+447: 3(rq q q~) 3(e e e) 3(e e e) | q. e~ h | 3(rq q q~) 3(e e e) 3(e e e) | w
+448: q' e e~ e e q' | 3(rq q q~) q q | q' e e~ e e q' | 3(rq q q~) h
+449: 3(q q q~) e. s e. s | e. s e. s e. s e re | 3(q q q~) e. s e. s | e. s e. s e re e re
+450: 3(rq q q~) 3(q q q) | q. e rh | 3(rq q q~) 3(q q q) | 3(e e e) e e rh

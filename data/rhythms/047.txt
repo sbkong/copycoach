@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 세 번째 박 싱코페이션
+meter: 4/4
+331: q. e~ h | q. e~ h | q. e~ h | q. e~ h
+332: q' re e~ q rq | q' re e~ q rq | q' re e~ q rq | q' re e~ q rq
+333: q. e~ q q' | q. e~ q q' | q. e~ q q' | q. e~ q rq
+334: q. e~ q e e | q. e~ q e e | q. e~ q 3(e e e) | q. e~ h
+335: q. e~ e e q | q. e q rq | q. e~ e e q | q. e q rq
+336: q. e~ e e 3(e e e) | q. e~ e e 3(e e e) | q. e~ e e 3(e e e) | q' re e~ q rq
+337: q. e~ e e e e | q' e e~ h | q. e~ e e e e | e e e e~ h
+338: q. e~ q. e | q. e~ q. e | q. e~ q. s s | q' e e~ q q'
+339: q' re e~ q e e | q' re e~ q 3(e e e) | q' re e~ q s s s s | w
+340: q. e~ e e e e | q. e~ e e 3(e e e) | q. e~ e e s s s s | q' re e~ q rq

@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 두 번째 박 싱코페이션, 붙임줄, 스타카토 노테이션
+meter: 4/4
+511: e e re s s h~ | e q' e q q' | e e re s s h~ | e q' e q' rq
+512: e q' e q' q~ | e q' e 3(e e e) q~ | e q' e q' q~ | e q' e >q' >q'
+513: re >e~ h.~ | e q' e 3(e e e) 3(e e e) | w~ | e q' e h
+514: re >e~ e s s h~ | e q' e h | re >e~ e s s h~ | e q' e h
+515: re >e~ h.~ | e >q e h~ | w~ | e >q e q >q'
+516: e q' e e e q~ | e q' e 3(e e e) q~ | e q' e q' q~ | e q' e 3(e e e) q'
+517: re >q re >q re e | q' re e h~ | e >q re >q re e | >q' >q' re e >q'
+518: e e rq h~ | e e re e q rq | e e rq h~ | e e re e q q'
+519: e e rq rh | rw | e e re e q' rq | re >e~ q rh
+520: e e rq rq re e | e e rq rq re e | e e e e e e e e | e e rq rh

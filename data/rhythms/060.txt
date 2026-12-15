@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 세 번째 박 싱코페이션, 다운비트의 쉼표, 점8분음표, 16분음표
+meter: 4/4
+461: rq e. s~ h | rq e. s~ h | rq e. s~ h | q re. s q' rq
+462: re. s e. s~ q q | e. s e e~ h | re. s e. s~ q q | e. s e e~ h
+463: rq re. s~ e. s e. s | e. s e e~ h | rq re. s~ e. s e. s | e. s e e~ h
+464: rh re. s e. s | e. s 3(e e e~) q. e | q rq re. s e. s | e. s 3(e e e~) h
+465: rh rq e. s | e. s e e rh | rh rq e. s | e. s e e rh
+466: rh rq re. s | q re e rh | rh rq re. s | q re e rh
+467: re. s e. s e. s e. s | q' e e~ h | re. s e. s e. s e. s | e. s 3(e e e~) h
+468: re. s e. s~ e re rq | rw | re. s e. s~ e re rq | rh rq e re
+469: re. s e. s~ e. s e. s | e. s e e~ h | rq re. s e. s e. s | e. s 3(e e e~) q rq
+470: rw | re. s e e~ h | h~ q.. s | 3(e re e) 3(e e e~) q rq

@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 세 번째 박 싱코페이션, 점8분음표, 16분음표
+meter: 4/4
+451: q' e. s~ q q | q' e. s~ h | q' e. s~ q q | 3(e e e) e. s~ h
+452: e. s e. s e. s e. s | e. s e e~ h | e. s e. s e. s e. s | q' re. s~ h
+453: e. s e e~ 3(q q q) | e. s e e~ 3(q q q) | e. s e e~ e. s 3(e e e) | q. e~ q rq
+454: q' q' e. s q' | q' e e~ e. s q' | 3(e e e) e. s~ e. s q' | q' e. s~ q rq
+455: q' e. s~ q~ e. s | q' e. s~ q~ e. s | q' e. s~ q~ e. s | s s s s q rh
+456: q' e. s~ e. s e. s | q' e. s~ e. s e. s | h~ q.. s | q' e. s~ h
+457: e. s e. s~ e. s e. s | 3(e e e) e e~ e. s q' | e. s e. s~ e. s e. s | 3(e e e) e. s~ h
+458: e. s e. s e. s e. s | e. s e. s e. s e. s | q' q q q | e. s e e~ h
+459: e. s e e~ e. s 3(e e e) | e. s e e~ e. s 3(e e e) | e. s e e~ e. s 3(e e e) | q' e e rh
+460: q' re. s~ h | q' re. s~ e e q' | q' re. s~ h | q' re. s~ e re rq

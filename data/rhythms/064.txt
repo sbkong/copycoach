@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 두 번째 박 싱코페이션으로 시작되는 형태
+meter: 4/4
+501: re q' re h | re q' re q' q' | re q' re q' q' | re q' re h
+502: re q' re h | re q' re 3(e e e) q' | re q' re h | re q' re 3(e e e) q'
+503: re q. e e q' | e e e e 3(e e e) q' | re q. e e q' | e e e e h
+504: re e rq q' rq | q' rq q' rq | re e rq q' rq | rq q' q' rq
+505: re q.~ q q' | re q' re q' rq | re q.~ q 3(e e e) | q' rq re e q'
+506: re q' re re e q' | re q' re re e q' | re q' re re e q' | 3(e e e) q q' rq
+507: re q. q. e | e q e q rq | re q. q. e | e q e q rq
+508: re q.~ h | re q.~ h | re e~ h. | re e~ h.
+509: re q.~ q~ 3(e e e) | 3(e e e) e. s h | re q.~ q~ 3(e e e) | 3(e e e) e. s h
+510: re q.~ 3(q q q) | e q' e h | re q.~ 3(q q q) | e q' e h

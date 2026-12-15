@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 네 번째, 세 번째, 두 번째 박 싱코페이션 & 쉼표로 시작되는 경우
+meter: 4/4
+631: rq re >e~ h | re >e~ h. | rh re q' e | >h~ e re rq
+632: re >e~ q 3(q q q) | q. >e~ h | rq re >e~ e e q' | rh re >q' re
+633: rh re >q e | >q' re >e~ q rq | re >q e >q' rq | rq re >e~ q rq
+634: re e e e~ e e q' | re e e e~ e e q' | re q' e q' rq | re q' e q' rq
+635: rq q' e >q. | 3(e e e) e >e~ h | re >q' e >q' >q' | rq e >e~ h
+636: re e 3(e e >e~) e e e e | e >e~ h. | re e 3(e e >e~) e e e e | q. >e~ h
+637: 3(rq >q >q) 3(>q >q >q) | >e >e~ h >q' | 3(rq >q >q) 3(>q >q >q) | e q' e >q' rq
+638: rh re e e e | >q' re >e~ q >q | rh re e e e | >q' re >e~ q >q
+639: rh rq re e | e >e~ q~ e e q' | re q' e q' rq | re e e >e~ q rq
+640: rq re >e~ e e e e | e q' e q' rq | rh e e q' | rq >q' >q' rq

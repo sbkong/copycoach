@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 네 번째 또는 두 번째 박 싱코페이션
+meter: 4/4
+591: q' q' e >q re | e >q. h | e e q' e >q. | e q' e h
+592: re e e e e q e | e q e q' rq | e e e e e q e | e q e q' rq
+593: re q' e >q rq | rh re q' e | >q rq rh | re q' e >q rq
+594: e q' e e e e e | e e e e e q re | e q' e e e e e | q' rq e e~ q
+595: 3(e e e) e e e q e | e q e e q e | 3(e e e) e e e q e | 3(q q q) q' rq
+596: rq 3(e e e) e q e | e e e e e q re | rq 3(e e e) e q e | e q e q' rq
+597: rq re e e q' e | e q' re rh | rq re e e q' e | e q' re rh
+598: rh re q' e | e q' e q' rq | re q' e e e e e | q' rq rh
+599: e q' e 3(e e e) e. s | 3(e e e) e. s e >q re | e q' e 3(e e e) e. s | 3(e e e) e. s q rq
+600: e. s 3(e e e) e q' e | e q' e h | e. s 3(e e e) e q' e | 3(>q >q >e >e) >q' rq

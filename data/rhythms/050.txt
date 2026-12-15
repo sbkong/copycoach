@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 세 번째 박 싱코페이션 & 마디에 걸친 붙임줄
+meter: 4/4
+361: q q h~ | q e e~ h~ | q q h~ | q e e~ h
+362: q' e e~ h~ | e e e e h~ | e e e e q' q~ | q e e~ h
+363: q' e e~ q q | q' e e~ q q~ | q e e~ q q~ | q e e~ h
+364: 3(e e e) e e~ h~ | q e e~ h~ | 3(e e e) e e~ h~ | q e e~ h
+365: 3(e e e) e e~ q q~ | 3(e e e) e e~ h~ | 3(e e e) e e~ q q~ | 3(e e e) e e~ h
+366: q' e e~ q 3(e e e) | q' e e~ h~ | q e e~ q 3(e e e) | 3(e e e) e e~ h
+367: 3(e e e) e e~ q 3(e e e) | 3(e e e) e e~ h~ | 3(e e e) e e~ q~ 3(e e e) | 3(e e e) e e~ h
+368: q e e~ q~ 3(e e e) | q' e e~ h~ | 3(e e e) e e~ q 3(e e e) | q. e q rq
+369: q' q' h | q' e e~ h~ | 3(e e e) e e~ q 3(e e e) | 3(q q q) h
+370: 3(q q q) q. e | q' e e~ h~ | 3(e e e) e e~ q 3(e e e) | w

@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 스타카토 노테이션으로 나타낸 네 번째, 세 번째, 두 번째 박 싱코페이션
+meter: 4/4
+651: re >q re >q rq | >q re >e rh | re >q re >q rq | rq >q re >q re
+652: >e >e rq rh | >q' re >e' rq >q' | >e >e rq rh | rq >e >e' rh
+653: rq re e e q' e | e q' e e e e e | e e rq rq re e | e q' e q' rq
+654: re e q' e e rq | e e re e q' rq | re e q' e e rq | rq e e re e q'
+655: 3(e e e) e e e e re e | e e re e q' rq | 3(e e e) e e re e e e | e e re e q' q'
+656: e e re e e e q | e e e >e rh | rh re q' e | q' re e re e q'
+657: re e e e e e q' | 3(e e e) e >e rq >q' | re e e e 3(e e e) q' | >q re >e' rh
+658: rq >q' re >q' re | >q' re >e' rh | rq >q' re >q' re | e e e >e rh
+659: >q re >e rh | rq >q re >q re | re >q re >q rq | >q re >e rh
+660: re >e' rq rh | rh re >e' rq | >q re >e rh | re >e rq >q rq

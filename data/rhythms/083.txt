@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 스타카토 노테이션으로 나타낸 첫 번째 박 싱코페이션
+meter: 4/4
+691: q' q' e e e >e | rw | rq q' e e e >e | rw
+692: e e q' q' e >e | rh >q' re e | re e q' q' e >e | rq re e q' q'
+693: e e e e e e e >e | rh >e re re >e | re e e e e e e >e | rq e. s >q' rq
+694: rq e e q' e >e | rq re e q' re >e | rq e e q' e >e | rq 3(e e e) q' rq
+695: rq re e q' re >e | rq >q' rq >q' | rq re e q' re >e | rq >q' rq >q'
+696: >q' >q' rq re >e | rq >q' e e >q' | >q' >q' rq re >e | rq >q' e e >q'
+697: rh re e q' | q' rq q' re >e | rh re e q' | q' rq q' re >e
+698: rw | rh rq >e >e | rw | rh rq >e >e
+699: rh rq >e >e | rq q' rq q' | rq q' rq >e >e | rq q' rq q'
+700: rh rq re >e | rh rq re >e | rh rq re >e | rh rq re >e

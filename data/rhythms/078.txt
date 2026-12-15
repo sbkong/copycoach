@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 네 번째, 세 번째, 두 번째 박 싱코페이션 & 마디에 걸친 붙임줄
+meter: 4/4
+641: rh re >q.~ | e >e~ h.~ | q. >e~ h~ | h~ e e >q'
+642: >q. >e~ h~ | e q' e >h~ | e e e e e >q.~ | q. >e~ q q'
+643: re e e e e >q.~ | q e >e~ q >q~ | e >q. q. e | e >e~ q >h
+644: 3(>q >q >e >e) >e >q.~ | 3(q >q >e >e) >e >e >q | 3(rq >q >e >e) >e >q.~ | q 3(e e e) >q' rq
+645: re >e~ h.~ | q e >e~ h~ | h re >q.~ | q >q' >q' rq
+646: rq re >e~ q >q~ | h~ e q' e | e >e~ h.~ | h. >e re
+647: rh re e >q~ | h~ e >q e | h re e >q~ | e >q. >q' rq
+648: rh re >q.~ | e >q. q' >q~ | e >q. >q. e | >q' e >e~ h
+649: e >e~ h.~ | e e e >e~ e e e e | q' q' e >q.~ | q e >e~ h
+650: rq q' e q e | q. >e~ h~ | e q' e e e q~ | q e >e~ q rq

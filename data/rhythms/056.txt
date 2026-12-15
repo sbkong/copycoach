@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 스타카토 노테이션으로 나타낸 세 번째 박 싱코페이션과 음이 빠진 셋잇단음표의 조합
+meter: 4/4
+421: e e e e re e q' | 3(rq q q) 3(q q q) | e e e e rq 3(re e e) | q' re e rh
+422: e e e e 3(re e e) 3(e e e) | e e e e 3(re e e) 3(e e e) | e e e e 3(re e e) 3(e e e) | q' rq q' rq
+423: e e e e 3(rq q q) | e e e e 3(rq q q) | e e e e 3(rq q q) | 3(e e e) q' rq q'
+424: q' e e rq 3(re e e) | q' e e rq 3(re e e) | q' e e rq 3(re e e) | q' e e rh
+425: q' re e 3(re e e) q' | q' re e 3(re e e) q' | q' re e 3(re e e) 3(e e e) | e e e e rh
+426: rq e e 3(rq q q) | e e e e rq q' | rq e e 3(rq q q) | e e e e rh
+427: 3(rq q q) 3(q q q) | q' re e rh | 3(rq q q) 3(q q q) | q' re e rh
+428: 3(re e e) 3(e e e) 3(q q q) | q' re e re e q' | 3(re e e) 3(e e e) 3(q q q) | q' re e re e q'
+429: rq re e 3(rq q q) | 3(e e e) e e rh | 3(e e e) e e 3(re e e) 3(e e e) | q re e rh
+430: rh 3(re e e) 3(e e e) | q' e e rh | rh 3(re e e) 3(e e e) | e e e e rh

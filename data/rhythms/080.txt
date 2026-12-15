@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 첫 번째 박 싱코페이션
+meter: 4/4
+661: q' q' q' e >e~ | w | q' q' q' e >e~ | w
+662: e e q' q' e >e~ | h~ e e e >e~ | e e q' q' e >e~ | h. rq
+663: 3(e e e) e e e e e >e~ | e e q' h | 3(re e e) e e e e e >e~ | w
+664: 3(q q q) q' e >e~ | q. e h | 3(q q q) q' e >e~ | e e q' h
+665: q e. s q' e >e~ | h~ 3(e e e) 3(e e e) | q e. s q' e >e~ | h~ e re rq
+666: h. e >e~ | h. e >e~ | h~ e e e >e~ | q rq >q' rq
+667: >q' q~ e e e >e~ | h >q. >e~ | q >h e >e~ | q >h rq
+668: e. s 3(e e e) e. s 3(e e >e~) | q. e 3(e e e) 3(e e >e~) | q. e 3(q e) 3(e e >e~) | w
+669: h.~ e >e~ | w | h.. >e~ | w
+670: 3(e e e) 3(e e e) e e e >e~ | q. e q e >e~ | 3(e e e) 3(e e e) e e e >e~ | q. s s q' rq

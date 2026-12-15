@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 세 번째 박 싱코페이션과 여러 가지 셋잇단음표가 붙임줄로 연결된 형태
+meter: 4/4
+351: q' e e~ 3(e e e) q' | q' e e~ 3(e e e) q' | q' e e~ 3(e e e) 3(e e e) | q' re e~ h
+352: q' e e~ 3(e e e) e e | q' e e~ 3(e e e) e e | 3(e e e) e e~ 3(e e e) e e | h e re rq
+353: e e e e~ 3(q q q) | e e e e~ h | e e e e~ 3(q q q) | e e e e~ h
+354: e e e e~ 3(e e e) q' | e e e e~ 3(e e e) q' | e e e e~ 3(e e e) 3(e e e) | q' rq rq q'
+355: q' q' h | e e e e~ q 3(e e e) | e e e e~ 3(e e e) e e | q. e q rq
+356: q' re e~ 3(q q q) | q' re e~ q 3(e e e) | q' re e~ 3(q q q) | 3(q q q) h
+357: q. e~ 3(e e e) q' | q. e~ 3(e e e) q' | q. e~ 3(e e e) 3(e e e) | q' e e~ e e q'
+358: q' e e~ 3(q q q) | q' e e~ 3(q q q) | q' e e~ 3(q q q) | q. e~ h
+359: q' e e~ h | 3(e e e) e e~ h | 3(e e e) e e~ 3(q q q) | s s s s q rh
+360: q' re e~ 3(q q q) | q' re e~ 3(q q q) | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | q' e e~ 3(e e e) e re

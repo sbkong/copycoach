@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 네 번째 박 싱코페이션 & 첫 박에 쉼표가 위치한 경우
+meter: 4/4
+561: q' q' e >q. | rq q' e >q. | q' q' e >q. | rq >h rq
+562: e e q' e q re | rq e e e q re | re e e e e q re | rh e >q re
+563: 3(e e e) e e e >q re | rq e e e q re | 3(e e e) e e e >q re | rq re >e >e >e rq
+564: >e re 3(e e e) e q e | re e e e e q re | >e re 3(e e e) e >q re | rq >q' >q' rq
+565: 3(e e e) 3(e e e) e q' e | q' rq e q' re | 3(e e e) 3(e e e) e q' e | >q' >q' >q' rq
+566: 3(rq q q) e q e | q' e e e >q re | 3(rq q q) e q e | 3(q rq q) q' rq
+567: q. e e >q. | rq re e e >q. | q. e e >e~ 3(e e e) | h~ e >q' re
+568: rh re >q. | >q rq rh | rh re >q. | >q rq rh
+569: rh re >q e | e e e e e >q e | >q rq re >q e | >q rq re >q re
+570: rh re >e~ 3(e e e) | q' rq >e >q re | rh re >e~ 3(e e e) | q' q' re >q re

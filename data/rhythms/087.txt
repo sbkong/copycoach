@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 스타카토 노테이션으로 나타낸 첫 번째, 두 번째, 세 번째, 네 번째 박 싱코페이션
+meter: 4/4
+731: >e >e rq rh | rq >e >e rh | rh >e >e rq | rh rq >e >e
+732: rq e e re e q' | q' re e >e >e rq | rq e e re e q' | q' rq re e e >e
+733: rq >q rq re e | >e >e rq rh | 3(e e e) e >e re e e >e | rw
+734: >e >e rq rh | >q re >e rh | e. s e. s q' e >e | rw
+735: re e e >e re e e >e | rq q' >e >e rq | re e e >e re e e >e | rq re >e rh
+736: 3(>q >q >q) >q re e | >q >e >e rq re >e | 3(rq >q >q) >q re e | q' re >e' rh
+737: re q' e q' q' | q' e >e rh | re e e e e >e re e | e e e >e rh
+738: rh re e e >e | rq re >e rh | >q re >e rq >q | rw
+739: rh rq re >e | rh re >e rq | re >e rq rq >e re | rq re >e rh
+740: rq >q re >q re | rq re >e rq >q | re >q re >q rq | >q rq rq re >e

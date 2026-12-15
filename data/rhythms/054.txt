@@ -1,0 +1,13 @@
+chapter: 단일 싱코페이션
+title: 스타카토 노테이션으로 나타낸 세 번째 박 싱코페이션
+meter: 4/4
+401: q' re e rh | q' re e rh | q' re e rh | q' re e rh
+402: q' re e rq q | q' re e rq e e | q' re e rq 3(e e e) | q' re e rh
+403: q' re e re e q' | q' re e q' rq | q' re e re e 3(e e e) | q' re e rh
+404: q' re e re e e e | q e e rh | q' re e re e s s e | e e e e rh
+405: q' re e rq re e | q' re e rq re s s | q' re e rq s s s s | q' rq q' rq
+406: q' re e re e e e | q' re e re e 3(e e e) | q' re e re e s s s s | q' re e rh
+407: rq e e rh | rq e e rh | rq e e rh | rq e e rh
+408: rq e e rq q' | rq e e re e q' | rq e e rq q' | rq q' rq q'
+409: rq re e rh | rq re e rh | rq re e rh | rq re e rh
+410: rq re e rq q' | rq re e re e q' | rq re e re e e e | 3(e e e) e e rh
