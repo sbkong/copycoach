@@ -337,10 +337,36 @@ theory::TwoStringOptions twoStringOptions(const routine::RoutineState &state, co
     return options;
 }
 
-/// The mode's pattern (rudiment.md sections 5 and 15): two strings, a three-string roll or a pedal.
+/// "63" = strings 6 down to 3, four strings; anything that is not three or more strings of this tuning falls back
+/// to 6..4.
+theory::MultiStringOptions multiStringOptions(const routine::RoutineState &state, const theory::Tuning &tuning)
+{
+    const QString span = option(state, "span", "64");
+    theory::MultiStringOptions options{span.left(1).toInt(), span.mid(1, 1).toInt()};
+    const bool usable = options.highString >= 1 && options.lowString <= tuning.stringCount()
+        && options.lowString - options.highString + 1 >= theory::multiMinStrings;
+    if (!usable) {
+        options.lowString = 6;
+        options.highString = 4;
+    }
+    options.count = std::clamp(option(state, "per", "1").toInt(), theory::rudimentMinNotes, theory::rudimentMaxNotes);
+    options.skip = option(state, "skip", "off") == QStringLiteral("on");
+    const QString way = option(state, "way", "up");
+    if (way != QStringLiteral("up")) {
+        options.way = way == QStringLiteral("down") ? theory::PickingWay::Down : theory::PickingWay::Both;
+    }
+    options.start = startStroke(state);
+    return options;
+}
+
+/// The mode's pattern (rudiment.md sections 5, 15 and 17): two strings, three to six strings, a three-string roll
+/// or a pedal.
 theory::RudimentPattern rudimentPattern(const routine::RoutineState &state, const theory::Tuning &tuning)
 {
     const theory::PickStroke start = startStroke(state);
+    if (state.modeId == "multi-string") {
+        return theory::multiStringPattern(state.currentKey, multiStringOptions(state, tuning), tuning);
+    }
     if (state.modeId == "three-string") {
         const bool backward = option(state, "roll", "forward") == QStringLiteral("backward");
         return theory::rollPattern(state.currentKey, {rollStrings(state), backward, start}, tuning);

@@ -58,6 +58,11 @@ QString rudimentLine(const RoutineSession &session)
         return ModuleHead::tr("세 줄 롤 · %1").arg(optionLabel("roll", value("roll", "forward")));
     }
     const QString crossing = session.slotList().empty() ? QString() : crossingWord(session.slotList().front().crossing);
+    if (session.state().modeId == "multi-string") { // "6~1번 줄 · 건너뛰기 · 인사이드"
+        const QString span = ModuleHead::tr("%1번 줄").arg(optionLabel("span", value("span", "64")));
+        const QString order = value("skip", "off") == "on" ? ModuleHead::tr(" · 건너뛰기") : QString();
+        return ModuleHead::tr("%1%2 · %3").arg(span, order, crossing);
+    }
     const QString strings = ModuleHead::tr("%1번 줄 · %2").arg(optionLabel("pair", value("pair", "54")), crossing);
     return session.state().modeId == "pedal-tone" ? ModuleHead::tr("페달 · %1").arg(strings) : strings;
 }

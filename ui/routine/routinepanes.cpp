@@ -96,7 +96,6 @@ RoutinePanes::RoutinePanes(const Theme &theme,
     , m_settings(&settings)
     , m_session(&session)
     , m_content(content)
-    , m_scoreWanted(content.score->wantedHeight())
 {
     setWindowFlags(Qt::Widget); // a part of the shell's centre, not a window
     setProperty(wideSeparatorsProperty, true);
@@ -111,7 +110,7 @@ RoutinePanes::RoutinePanes(const Theme &theme,
     addPane(panel::Id::PaneFretboard, m_content.fretboard, 0);
     addPane(panel::Id::PaneKeyboard, m_content.keyboard, 0);
     addPane(panel::Id::PaneScore, m_content.score, edge);
-    connect(m_content.score, &RoutineScoreStrip::heightWanted, this, &RoutinePanes::followScore);
+    connect(m_content.score, &RoutineScoreStrip::heightWanted, this, &RoutinePanes::fitScorePaneSoon);
     connect(m_settings, &Settings::valueChanged, this, [this](setting::Key key) {
         if (key == setting::Key::ViewScoreStrip || key == setting::Key::ViewKeyboardStrip) {
             applyVisibility();
@@ -161,6 +160,7 @@ void RoutinePanes::showModule(const std::string &moduleId)
         saveLayout();
     }
     m_module = moduleId;
+    m_fitWanted = -1; // another arrangement: what the layout refused before may fit now
     const QByteArray saved = m_settings->paneState(moduleId);
     if (saved.isEmpty() || !restoreState(saved, layoutVersion)) {
         placeDefault();
@@ -198,6 +198,7 @@ bool RoutinePanes::eventFilter(QObject *watched, QEvent *event)
     if (event->type() == QEvent::Resize && size() == m_lastSize && !m_sizePending) {
         if (auto *dock = qobject_cast<QDockWidget *>(watched)) {
             m_keptHeights[dock] = dock->height();
+            fitScorePaneSoon();
         }
     }
     return QMainWindow::eventFilter(watched, event);
@@ -302,26 +303,53 @@ void RoutinePanes::sizeDefault()
     setHeights(docks, sizes);
 }
 
-/// The score line follows its engraving (음표 to 오선보+TAB is a taller line) as long as it is still the height
-/// the engraving last asked for; a pane the user dragged to another height keeps it. A lick's pane is the user's.
-void RoutinePanes::followScore(int wanted)
+/// The one-line score is exactly as tall as its engraving (음표 to 오선보+TAB is a taller line, pick signs add a
+/// row): a shorter pane would scroll one line of music, a taller one is empty paper. What the score gains the
+/// board gives, and the other way round. Only in a column, where the height is the pane's own; a lick's score is the
+/// user's to size. Decided after the layout has settled and no mouse button is down, so a drag is not fought while
+/// it lasts (until 2026-12-15 this compared heights at the moment the engraving changed, which raced the layout
+/// and left a scroll bar on a one-line score after a change of module).
+void RoutinePanes::fitScorePane()
 {
-    const bool following = m_content.score->height() == m_scoreWanted;
-    m_scoreWanted = wanted;
+    m_fitQueued = false;
     QDockWidget *score = pane(panel::Id::PaneScore);
-    if (!following || m_session->onLick() || score->isHidden() || m_sizePending) {
+    const bool free = m_session->onLick() || score->isHidden() || !inColumn();
+    if (m_sizePending || free || QApplication::mouseButtons() != Qt::NoButton) {
         return;
     }
-    // what the score line gains the board gives, and the other way round: asked of the score alone, the
-    // difference would come out of all three
-    const int height = wanted + (2 * m_theme->spacing(theme::Spacing::ContentArea));
+    const int wanted = m_content.score->wantedHeight();
+    const int had = m_content.score->height();
+    if (had == wanted || (wanted == m_fitWanted && had == m_fitHad)) {
+        return; // it fits, or the last try for this height changed nothing
+    }
+    m_fitWanted = wanted;
+    m_fitHad = had;
     QDockWidget *board = pane(panel::Id::PaneFretboard);
-    const int boardHeight = board->height() - (height - score->height());
-    if (board->isHidden() || boardHeight <= 0) {
-        setHeights({score}, {height});
+    const int boardHeight = board->height() - (wanted - had);
+    if (board->isHidden() || boardHeight < board->minimumSizeHint().height()) {
+        setHeights({score}, {score->height() + wanted - had});
         return;
     }
-    setHeights({score, board}, {height, boardHeight});
+    setHeights({score, board}, {score->height() + wanted - had, boardHeight});
+}
+
+/// Once, after the events that are already waiting (the layout's among them).
+void RoutinePanes::fitScorePaneSoon()
+{
+    if (!m_fitQueued) {
+        m_fitQueued = true;
+        QTimer::singleShot(0, this, &RoutinePanes::fitScorePane);
+    }
+}
+
+/// The end of a drag on a rule between panes arrives here (the rules are the main window's own area).
+bool RoutinePanes::event(QEvent *event)
+{
+    const bool handled = QMainWindow::event(event);
+    if (event->type() == QEvent::MouseButtonRelease) {
+        fitScorePaneSoon();
+    }
+    return handled;
 }
 
 void RoutinePanes::applyVisibility()
@@ -362,6 +390,7 @@ void RoutinePanes::resizeEvent(QResizeEvent *event)
     if (m_sizePending) {
         QTimer::singleShot(0, this, &RoutinePanes::sizeDefault); // after the layout has taken the new size
     } else if (m_lastSize.isValid() && m_lastSize.height() != height()) {
+        m_fitWanted = -1;
         keepSidePanes();
     }
     m_lastSize = size();

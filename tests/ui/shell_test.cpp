@@ -1604,8 +1604,12 @@ TEST_CASE("shell: the rudiment module names its pair and crossing, and the fourt
     REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 3·2번 줄 · 번갈아").arg(key));
     const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
     REQUIRE(shots.mkpath(QStringLiteral(".")));
+    const auto *scoreLine = shell.findChild<RoutineScoreStrip *>();
     const auto shoot = [&](const QString &name) { // for eyes: the dots, the stroke signs, the option rows
         QTest::qWait(300); // the strip engraves off the event loop
+        // the one-line score is as tall as its engraving after every change of module and mode: a shorter pane
+        // showed a scroll bar beside one line of music (2026-12-15)
+        REQUIRE(scoreLine->height() == scoreLine->wantedHeight());
         REQUIRE(shell.grab().save(shots.filePath(name)));
     };
     f.session.setMode("three-string");
@@ -1619,6 +1623,20 @@ TEST_CASE("shell: the rudiment module names its pair and crossing, and the fourt
     f.session.setOption("pair", "54");
     f.session.setOption("start", "down");
     shoot(QStringLiteral("rudiment-shell.png"));
+    // three to six strings, in a row or skipping (user 2026-12-15)
+    f.session.setMode("multi-string");
+    REQUIRE(f.session.state().options.at("span") == "64"); // the first value is the default
+    REQUIRE(head->moduleText().startsWith(QStringLiteral("루디먼트 · %1 6~4번 줄 · ").arg(key)));
+    f.session.setOption("span", "61");
+    f.session.setOption("per", "2");
+    // each change inside the run is inside picking; the jump back from string 1 to string 6 is the other kind
+    REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 6~1번 줄 · 번갈아").arg(key));
+    REQUIRE(f.session.slotList().front().pattern.size() == 12); // six strings, two notes each
+    shoot(QStringLiteral("rudiment-multi.png"));
+    f.session.setOption("skip", "on");
+    REQUIRE(head->moduleText() == QStringLiteral("루디먼트 · %1 6~1번 줄 · 건너뛰기 · 번갈아").arg(key));
+    REQUIRE(f.session.slotList().front().pattern.size() == 16); // 6 4 5 3 4 2 3 1
+    shoot(QStringLiteral("rudiment-multi-skip.png"));
 }
 
 TEST_CASE("shell: a Guitar Pro file dropped on the window is imported into the copy workspace")

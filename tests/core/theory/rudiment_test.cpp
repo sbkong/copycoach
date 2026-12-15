@@ -188,3 +188,109 @@ TEST_CASE("rudiment: a pedal repeats one string's lowest note before each note o
     CHECK(crossingOf(pedalPattern(c, {5, 4, false, 3}, standardTuning())) == StringCrossing::Inside);
     CHECK(crossingOf(pedalPattern(c, {5, 4, true, 3, PickStroke::Up}, standardTuning())) == StringCrossing::Inside);
 }
+
+namespace
+{
+
+/// The strings a pattern visits, one entry per stay (a run of notes on one string).
+std::vector<int> stringVisits(const RudimentPattern &pattern)
+{
+    std::vector<int> visits;
+    for (const RudimentNote &note : pattern) {
+        if (visits.empty() || visits.back() != note.position.string) {
+            visits.push_back(note.position.string);
+        }
+    }
+    return visits;
+}
+
+/// How many kinds of string change the run has between its notes, the jump back to the start left out.
+int crossingKindsInside(const RudimentPattern &pattern)
+{
+    bool outside = false;
+    bool inside = false;
+    for (std::size_t i = 0; i + 1 < pattern.size(); ++i) {
+        const RudimentNote &from = pattern[i];
+        const RudimentNote &to = pattern[i + 1];
+        if (from.position.string == to.position.string) {
+            continue;
+        }
+        const RudimentNote &lower = from.position.string > to.position.string ? from : to; // the lower-pitched string
+        (lower.stroke == PickStroke::Down ? outside : inside) = true;
+    }
+    return static_cast<int>(outside) + static_cast<int>(inside);
+}
+
+} // namespace
+
+TEST_CASE("rudiment: three to six strings in a row visit every string from the lowest to the highest")
+{
+    // user 2026-12-15 "루디먼트가 2줄만 있음 3 4 5 6": 6~4 is three strings, 6~1 all six
+    const RudimentPattern three = multiStringPattern(c, {6, 4, 1}, standardTuning());
+    REQUIRE(stringVisits(three) == std::vector<int>{6, 5, 4, 6, 5, 4}); // three notes: the pass is written twice
+    const RudimentPattern six = multiStringPattern(c, {6, 1, 2}, standardTuning());
+    REQUIRE(stringVisits(six) == std::vector<int>{6, 5, 4, 3, 2, 1});
+    REQUIRE(six.size() == 12);
+    // the notes are the ones the two-string pattern takes on those strings
+    const RudimentPattern pair = twoStringPattern(c, {5, 4, 2, 2}, standardTuning());
+    const std::vector<StringFret> all = positionsOf(six);
+    REQUIRE(std::vector(all.begin() + 2, all.begin() + 6) == positionsOf(pair)); // strings 5 and 4
+    // down is the same run backwards; both turns round without repeating the two ends
+    MultiStringOptions down{6, 3, 2};
+    down.way = PickingWay::Down;
+    std::vector<StringFret> reversed = positionsOf(multiStringPattern(c, {6, 3, 2}, standardTuning()));
+    std::ranges::reverse(reversed);
+    REQUIRE(positionsOf(multiStringPattern(c, down, standardTuning())) == reversed);
+    MultiStringOptions both{6, 3, 2};
+    both.way = PickingWay::Both;
+    REQUIRE(multiStringPattern(c, both, standardTuning()).size() == 14); // 8 up + 6 back
+}
+
+TEST_CASE("rudiment: string skipping goes up two strings and back one until every string has sounded")
+{
+    // Guitar Player "Making the Jump": ascending is "up two strings, down one", repeated (rudiment.md section 17).
+    const auto visits = [](int low, int high) {
+        MultiStringOptions options{low, high, 2};
+        options.skip = true;
+        return stringVisits(multiStringPattern(c, options, standardTuning()));
+    };
+    REQUIRE(visits(6, 1) == std::vector<int>{6, 4, 5, 3, 4, 2, 3, 1});
+    REQUIRE(visits(6, 2) == std::vector<int>{6, 4, 5, 3, 4, 2});
+    REQUIRE(visits(6, 3) == std::vector<int>{6, 4, 5, 3});
+    REQUIRE(visits(6, 4) == std::vector<int>{6, 4, 5}); // three strings: the middle one last, so none is left out
+    REQUIRE(visits(3, 1) == std::vector<int>{3, 1, 2});
+}
+
+TEST_CASE("rudiment: every span, count, order, way and start stays in the scale and alternates, in every key")
+{
+    const std::array<std::array<int, 2>, 10> spans{
+        {{6, 4}, {5, 3}, {4, 2}, {3, 1}, {6, 3}, {5, 2}, {4, 1}, {6, 2}, {5, 1}, {6, 1}}};
+    for (PitchClass major = 0; major < 12; ++major) {
+        for (const auto &span : spans) {
+            for (int count = rudimentMinNotes; count <= rudimentMaxNotes; ++count) {
+                for (const bool skip : {false, true}) {
+                    for (const PickingWay way : {PickingWay::Up, PickingWay::Down, PickingWay::Both}) {
+                        const MultiStringOptions options{span[0], span[1], count, skip, way, starts[count % 2]};
+                        const RudimentPattern pattern = multiStringPattern(major, options, standardTuning());
+                        requireSound(pattern, major, options.start);
+                        for (const RudimentNote &note : pattern) {
+                            REQUIRE(note.position.string <= span[0]);
+                            REQUIRE(note.position.string >= span[1]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("rudiment: in a row an even count crosses one way, an odd count both ways in turn")
+{
+    // what the "줄당 음" help says
+    for (const int count : {2, 4}) {
+        REQUIRE(crossingKindsInside(multiStringPattern(c, {6, 1, count}, standardTuning())) == 1);
+    }
+    for (const int count : {1, 3}) {
+        REQUIRE(crossingKindsInside(multiStringPattern(c, {6, 1, count}, standardTuning())) == 2);
+    }
+}

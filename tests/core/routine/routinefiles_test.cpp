@@ -63,7 +63,10 @@ TEST_CASE("definition: data/routines/default.json loads and equals the built-in 
     REQUIRE(moduleIndexOf("05") == 3);
     REQUIRE(moduleIndexOf("04") == -1);
     REQUIRE(builtIn.modules[3].modes.front().options.at("pair").front() == "54");
-    REQUIRE(builtIn.modules[3].modes.size() == 3); // two strings, the three-string roll, the pedal (section 15)
+    // two strings, three to six strings (2026-12-15), the three-string roll, the pedal (sections 15 and 17)
+    REQUIRE(builtIn.modules[3].modes.size() == 4);
+    REQUIRE(builtIn.modules[3].modes[1].id == "multi-string");
+    REQUIRE(builtIn.modules[3].modes[1].options.at("span").size() == 10); // 4 + 3 + 2 + 1 runs of 3..6 strings
     REQUIRE(builtIn.modules[3].modes.front().options.at("pair").size() == 9); // five neighbours + four skips
     REQUIRE(builtIn.modules[3].modes.front().options.at("notes_high").front() == "same");
     // Module 06, the lick: one mode and no options (which lick is played is not a value list; lick.md section 4)

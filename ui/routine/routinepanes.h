@@ -16,9 +16,10 @@ class QDockWidget;
 // The routine centre between the module head and the playback tray (user 2026-12-11): three panes, the score,
 // the fretboard and the keyboard, each moved by the grip on its left edge and sized by the rules between them.
 // A main window of its own so that Qt's docking does the moving: above, below or beside one another, never
-// tabbed, never floating. Every module keeps its own arrangement (Settings::paneState, layout.json); a module
-// without one gets the default: the board over the keys over the score line, and for the lick module the score
-// on top with the rest of the height, since a phrase is read from the page.
+// tabbed, never floating. A one-line score keeps the height of its engraving while the panes stand in a column (a
+// lick's score is as tall as the user makes it). Every module keeps its own arrangement (Settings::paneState,
+// layout.json); a module without one gets the default: the board over the keys over the score line, and for the lick
+// module the score on top with the rest of the height, since a phrase is read from the page.
 namespace cc::ui
 {
 
@@ -62,6 +63,7 @@ public:
 protected:
     void resizeEvent(QResizeEvent *event) override;
     void showEvent(QShowEvent *event) override;
+    bool event(QEvent *event) override;
 
 private:
     QDockWidget *addPane(panel::Id id, QWidget *content, int verticalMargin);
@@ -74,7 +76,8 @@ private:
     [[nodiscard]] QDockWidget *mainPane() const;
     [[nodiscard]] bool inColumn() const;
     [[nodiscard]] int ruleHeight() const;
-    void followScore(int wanted);
+    void fitScorePane();
+    void fitScorePaneSoon();
 
     const Theme *m_theme;
     Settings *m_settings;
@@ -84,7 +87,11 @@ private:
     std::string m_module; // whose arrangement is on screen
     std::map<QDockWidget *, int> m_keptHeights; // each pane's height as the user or the arrangement left it
     QSize m_lastSize; // this window's size at the last resize event
-    int m_scoreWanted = 0; // the engraving's height the score pane was last asked to take
+    // the last try to give the one-line score its engraving's height: what was wanted and what the strip had, so
+    // a height the layout will not give is asked for once, not for ever
+    int m_fitWanted = -1;
+    int m_fitHad = -1;
+    bool m_fitQueued = false;
     bool m_instrumentShown = true;
     bool m_sizePending = false; // the default sizes wait for the first real size
 };

@@ -97,6 +97,17 @@
           }
         },
         {
+          "id": "multi-string",
+          "name": "여러 줄",
+          "options": {
+            "span": ["64", "53", "42", "31", "63", "52", "41", "62", "51", "61"],
+            "per": ["1", "2", "3", "4"],
+            "skip": ["off", "on"],
+            "way": ["up", "down", "both"],
+            "start": ["down", "up"]
+          }
+        },
+        {
           "id": "three-string",
           "name": "세 줄 롤",
           "options": {

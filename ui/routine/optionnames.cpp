@@ -60,6 +60,9 @@ QString ownLabel(const std::string &name, const std::string &value)
     if (name == "pair" && value.size() == 2) { // two strings, the lower one first: "54" reads 5·4
         return QStringLiteral("%1·%2").arg(QLatin1Char(value[0])).arg(QLatin1Char(value[1]));
     }
+    if (name == "span" && value.size() == 2) { // every string from the first down to the second: "63" reads 6~3
+        return QStringLiteral("%1~%2").arg(QLatin1Char(value[0])).arg(QLatin1Char(value[1]));
+    }
     return pickingWord(value);
 }
 
@@ -114,6 +117,9 @@ QString optionTitle(const std::string &name)
         {"way", QStringLiteral("방향")},
         {"start", QStringLiteral("시작")},
         {"set", QStringLiteral("줄")},
+        {"span", QStringLiteral("줄")},
+        {"per", QStringLiteral("줄당 음")},
+        {"skip", QStringLiteral("줄 건너뛰기")},
         {"roll", QStringLiteral("롤")},
         {"hold", QStringLiteral("페달 줄")},
         {"moves", QStringLiteral("움직이는 음")},

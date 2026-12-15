@@ -9,8 +9,9 @@
 #include <cstdint>
 #include <vector>
 
-// Routine module 05 "rudiment": alternate picking across strings, generated. Three shapes (the module's modes): two
-// strings with a note count each, a roll over three strings, and a pedal note against a moving string. Rules and
+// Routine module 05 "rudiment": alternate picking across strings, generated. Four shapes (the module's modes): two
+// strings with a note count each, three to six strings in a row or skipping, a roll over three strings, and a pedal
+// note against a moving string. Rules and
 // expected values: docs/features/rudiment.md sections 5 and 15.
 namespace cc::theory
 {
@@ -55,6 +56,22 @@ struct TwoStringOptions {
 /// Two strings: the lowest notes of the major scale's vertical 5A position on each string (a string short of notes
 /// there continues up the string), in the order of `way`.
 RudimentPattern twoStringPattern(PitchClass major, const TwoStringOptions &options, const Tuning &tuning);
+
+constexpr int multiMinStrings = 3;
+
+struct MultiStringOptions {
+    int lowString = 6; // the lowest-pitched string of the run
+    int highString = 4; // the highest; every string between is played, multiMinStrings or more in all
+    int count = 1; // notes on each string, rudimentMinNotes .. rudimentMaxNotes
+    bool skip = false; // the order of the strings: one after another, or up two strings and back one
+    PickingWay way = PickingWay::Up;
+    PickStroke start = PickStroke::Down;
+};
+
+/// Three to six strings (user 2026-12-15): the same notes as twoStringPattern takes, `count` on each string. In a
+/// row the strings go from the lowest to the highest. Skipping, the pick goes up two strings and back one until the
+/// highest has sounded and no string is left out: six strings are 6 4 5 3 4 2 3 1, three are 6 4 5.
+RudimentPattern multiStringPattern(PitchClass major, const MultiStringOptions &options, const Tuning &tuning);
 
 struct RollOptions {
     StringSet strings = StringSet::Strings234;

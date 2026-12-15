@@ -101,6 +101,59 @@ RudimentPattern twoStringPattern(PitchClass major, const TwoStringOptions &optio
     return withStrokes(up, options.start);
 }
 
+namespace
+{
+
+/// The strings of a run in playing order, as steps above the lowest string (0 = the lowest).
+std::vector<int> stringSteps(int strings, bool skip)
+{
+    std::vector<int> steps;
+    if (!skip) {
+        for (int step = 0; step < strings; ++step) {
+            steps.push_back(step);
+        }
+        return steps;
+    }
+    std::vector<bool> played(static_cast<std::size_t>(strings), false);
+    int unplayed = strings;
+    int step = 0;
+    bool jump = true; // the next move: up two, else back one
+    while (step >= 0 && step < strings) {
+        steps.push_back(step);
+        if (!played[static_cast<std::size_t>(step)]) {
+            played[static_cast<std::size_t>(step)] = true;
+            --unplayed;
+        }
+        if (unplayed == 0) {
+            break; // the highest string has sounded and none is left out
+        }
+        step += jump ? 2 : -1;
+        jump = !jump;
+    }
+    return steps;
+}
+
+} // namespace
+
+RudimentPattern multiStringPattern(PitchClass major, const MultiStringOptions &options, const Tuning &tuning)
+{
+    const int strings = options.lowString - options.highString + 1;
+    assert(options.highString >= 1 && options.lowString <= tuning.stringCount());
+    assert(strings >= multiMinStrings);
+    assert(options.count >= rudimentMinNotes && options.count <= rudimentMaxNotes);
+    std::vector<Tone> up;
+    for (const int step : stringSteps(strings, options.skip)) {
+        std::ranges::copy(stringTones(major, options.lowString - step, options.count, tuning), std::back_inserter(up));
+    }
+    if (options.way == PickingWay::Both) {
+        return withStrokes(thereAndBack(up), options.start);
+    }
+    if (options.way == PickingWay::Down) {
+        std::ranges::reverse(up);
+    }
+    return withStrokes(up, options.start);
+}
+
 RudimentPattern rollPattern(PitchClass major, const RollOptions &options, const Tuning &tuning)
 {
     const ClosedCycleOptions voicing{options.strings, Inversion::Auto, TriadCycle::Seconds, Direction::Up};

@@ -70,6 +70,15 @@ const std::map<std::string, QString> &rudimentOptionTexts()
         {"notes",
          QStringLiteral("낮은 줄에서 치는 음의 개수입니다. 두 줄의 개수가 모두 홀수이면 줄을 넘는 방식이 한 가지만 "
                         "나옵니다. 그 밖에는 두 방식이 섞입니다.")},
+        {"span",
+         QStringLiteral("연습할 줄의 범위입니다. 6~4는 6번 줄부터 4번 줄까지 세 줄, 6~1은 여섯 줄 전부입니다. 줄이 "
+                        "많을수록 한 바퀴가 길어집니다.")},
+        {"per",
+         QStringLiteral("줄 하나에서 치는 음의 개수입니다. 1음은 음마다 줄을 넘습니다. 차례로 올라갈 때 짝수이면 "
+                        "줄을 넘는 방식이 한 가지이고, 홀수이면 두 방식이 번갈아 나옵니다.")},
+        {"skip",
+         QStringLiteral("줄을 치는 순서입니다. 끔은 낮은 줄부터 차례로 칩니다. 켬은 두 줄 위로 갔다가 한 줄 아래로 "
+                        "돌아옵니다(여섯 줄이면 6, 4, 5, 3, 4, 2, 3, 1번 줄). 피크가 줄 하나를 넘어갑니다.")},
         {"notes_high",
          QStringLiteral("높은 줄에서 치는 음의 개수입니다. 같게는 낮은 줄과 같은 개수입니다. 다르게 두면 한 줄에 "
                         "오래 머물다가 넘어갑니다(낮은 줄 3음, 높은 줄 1음).")},
@@ -270,7 +279,12 @@ const std::map<std::string, TopicHead> &rudimentTopicHeads()
          {"루디먼트",
           "루디먼트: 줄 넘기 피킹",
           HelpExample{"05", "two-string", picking},
-          {"two-string", "three-string", "pedal-tone"}}},
+          {"two-string", "multi-string", "three-string", "pedal-tone"}}},
+        {"multi-string",
+         {"루디먼트 › 모드",
+          "여러 줄: 세 줄에서 여섯 줄까지",
+          HelpExample{"05", "multi-string", {{"span", "61"}, {"per", "2"}, {"skip", "off"}, {"start", "down"}}},
+          {"span", "per", "skip", "way", "start"}}},
         {"two-string",
          {"루디먼트 › 모드",
           "두 줄: 낮은 줄에서 높은 줄로",
@@ -288,6 +302,21 @@ const std::map<std::string, TopicHead> &rudimentTopicHeads()
 const std::map<std::string, TopicHead> &rudimentOptionHeads()
 {
     static const std::map<std::string, TopicHead> heads{
+        {"span",
+         {"루디먼트 › 단계",
+          "줄: 세 줄에서 여섯 줄",
+          HelpExample{"05", "multi-string", {{"span", "63"}, {"per", "1"}, {"start", "down"}}},
+          {"per", "skip"}}},
+        {"per",
+         {"루디먼트 › 단계",
+          "줄당 음: 한 줄에 몇 음",
+          HelpExample{"05", "multi-string", {{"span", "64"}, {"per", "3"}, {"start", "down"}}},
+          {"span", "start"}}},
+        {"skip",
+         {"루디먼트 › 단계",
+          "줄 건너뛰기: 두 줄 위로, 한 줄 아래로",
+          HelpExample{"05", "multi-string", {{"span", "61"}, {"per", "1"}, {"skip", "on"}, {"start", "down"}}},
+          {"span", "per"}}},
         {"pair",
          {"루디먼트 › 단계",
           "줄: 두 줄 한 쌍",
@@ -408,6 +437,9 @@ const std::map<std::string, QString> &modeTexts()
         {"lick",
          QStringLiteral("Guitar Pro(.gp)나 MusicXML 파일을 등록하면 앱이 복사해 두고 다시 읽습니다. 쉼표 마디로 나뉜 "
                         "프레이즈는 릭 하나씩으로 들어옵니다. 키는 조표나 음에서 정하고, 다르면 고칩니다.")},
+        {"multi-string",
+         QStringLiteral("세 줄에서 여섯 줄까지를 얼터네이트 피킹으로 지나갑니다. 줄마다 같은 개수의 음을 치고 다음 "
+                        "줄로 넘어갑니다. 음은 연습할 키의 메이저 스케일이고 한 포지션 안에 있습니다.")},
         {"three-string",
          QStringLiteral("세 줄에 한 음씩 잡고 얼터네이트 피킹으로 돌립니다. 블루그래스의 크로스피킹입니다. 음은 "
                         "연습할 키의 1도 트라이어드입니다. 세 음이라 한 바퀴마다 다운과 업이 바뀝니다.")},
