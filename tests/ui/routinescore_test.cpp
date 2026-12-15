@@ -436,7 +436,7 @@ TEST_CASE("routine score: each chord name stands on a band in its function's col
     REQUIRE(strip.legend()->entries()[0].name == QStringLiteral("토닉"));
     REQUIRE(strip.legend()->entries()[1].name == QStringLiteral("논토닉"));
     REQUIRE(strip.legend()->height() <= 24); // small
-    // 보기 › 악보 색 끔: no bands, no legend, the strip as tall as before them
+    // 보기 › 코드 역할 표시 끔: no bands, no legend, the strip as tall as before them
     const int withLegend = strip.wantedHeight();
     f.settings.setValue(setting::Key::ViewScoreChordColors, nlohmann::json(false));
     REQUIRE(view.chordBands().empty());

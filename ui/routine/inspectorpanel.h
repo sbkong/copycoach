@@ -94,7 +94,7 @@ private:
     QToolButton *m_chord = nullptr;
     std::vector<QToolButton *> m_keyButtons;
     QWidget *m_labelRows = nullptr; // 루트 · 3·5·7 · 어퍼, shown while the label setting is 사용자 지정
-    QHBoxLayout *m_scoreColorRow = nullptr; // 악보 색 켬/끔: where the score has chord colours (2026-12-15)
+    QHBoxLayout *m_scoreColorRow = nullptr; // 코드 역할 표시 켬/끔: where the score has chord colours (2026-12-15)
     QHBoxLayout *m_lickBoardRow = nullptr; // 지판 지금 마디/전체: the lick module only (2026-12-12)
     QHBoxLayout *m_fretboardRow = nullptr; // 지판 현재 코드/전체 진행 and 색: hidden for the scale (user 2026-12-07)
     QHBoxLayout *m_colorRow = nullptr;

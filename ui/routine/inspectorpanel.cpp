@@ -502,9 +502,9 @@ void InspectorPanel::buildViewGroup()
                             {setting::Key::ViewFretboardColor,
                              tr("색"),
                              {{nlohmann::json("chord"), tr("기능별")}, {nlohmann::json("degree"), tr("도수별")}}});
-    m_scoreColorRow = settingRow(tr("악보 색"),
+    m_scoreColorRow = settingRow(tr("코드 역할 표시"),
                                  {setting::Key::ViewScoreChordColors,
-                                  tr("악보 색"),
+                                  tr("코드 역할 표시"),
                                   {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}});
     settingRow(tr("건반"),
                {setting::Key::ViewKeyboardStrip,

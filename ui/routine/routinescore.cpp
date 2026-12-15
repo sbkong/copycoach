@@ -211,7 +211,8 @@ void RoutineScoreStrip::colorChords()
     std::set<theme::Token> used;
     const std::vector<Slot> &slotList = m_session->slotList();
     const model::Score &score = m_view->score();
-    const bool on = m_settings->boolValue(setting::Key::ViewScoreChordColors); // 보기 › 악보 색 (user 2026-12-15)
+    const bool on =
+        m_settings->boolValue(setting::Key::ViewScoreChordColors); // 보기 › 코드 역할 표시 (user 2026-12-15)
     for (std::size_t m = 0; on && m < score.measures.size(); ++m) {
         const int slot = m_session->slotOfMeasure(static_cast<int>(m));
         if (slot < 0 || slotList[static_cast<std::size_t>(slot)].isScaleRun) {
