@@ -2331,6 +2331,11 @@
         "default": false
       },
       {
+        "id": "view.score-chord-colors",
+        "type": "bool",
+        "default": true
+      },
+      {
         "id": "view.score-strip",
         "type": "bool",
         "default": true

@@ -5,6 +5,7 @@
 #include "core/score/meiwriter.h"
 #include "generated/settingkeys.h"
 #include "ui/routine/chordballoon.h"
+#include "ui/routine/chordlegend.h"
 #include "ui/routine/routinesession.h"
 #include "ui/score/scoredocument.h"
 #include "ui/score/scoreview.h"
@@ -16,7 +17,9 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <set>
 
 namespace cc::ui
 {
@@ -46,11 +49,15 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     , m_settings(&settings)
     , m_session(&session)
     , m_view(new ScoreView(theme, verovioResources, this))
+    , m_legend(new ChordLegend(theme, this))
 {
     setAccessibleName(tr("루틴 악보"));
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(m_view);
+    layout->setSpacing(0);
+    layout->addWidget(m_view, 1);
+    layout->addWidget(m_legend);
+    m_legend->hide();
     m_view->setStripMode(true);
     m_view->setAccessibleName(tr("루틴 악보")); // the copy workspace's view keeps "악보"
     m_view->document().setOneSystem(true);
@@ -73,6 +80,9 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     connect(m_settings, &Settings::valueChanged, this, [this](setting::Key key) {
         if (key == setting::Key::ViewRoutineStaff) {
             rebuild();
+        } else if (key == setting::Key::ViewScoreChordColors) {
+            colorChords();
+            fitHeight();
         }
     });
     connect(m_theme, &Theme::changed, this, &RoutineScoreStrip::colorChords); // the other theme's tones
@@ -170,6 +180,7 @@ void RoutineScoreStrip::rebuild()
     if (score.measures.empty()) {
         m_view->clear();
         m_view->setChordColors({});
+        m_legend->hide();
         wantHeight(emptyHeightPx);
         return;
     }
@@ -197,19 +208,45 @@ void RoutineScoreStrip::rebuild()
 void RoutineScoreStrip::colorChords()
 {
     ChordColors colors;
+    std::set<theme::Token> used;
     const std::vector<Slot> &slotList = m_session->slotList();
     const model::Score &score = m_view->score();
-    for (std::size_t m = 0; m < score.measures.size(); ++m) {
+    const bool on = m_settings->boolValue(setting::Key::ViewScoreChordColors); // 보기 › 악보 색 (user 2026-12-15)
+    for (std::size_t m = 0; on && m < score.measures.size(); ++m) {
         const int slot = m_session->slotOfMeasure(static_cast<int>(m));
         if (slot < 0 || slotList[static_cast<std::size_t>(slot)].isScaleRun) {
             continue;
         }
-        const QColor color = m_theme->color(slotList[static_cast<std::size_t>(slot)].chordColor);
+        const theme::Token token = slotList[static_cast<std::size_t>(slot)].chordColor;
         for (const model::ChordSymbol &chord : score.measures[m].chords) {
-            colors[chord.id] = color;
+            colors[chord.id] = m_theme->color(token);
+            used.insert(token);
         }
     }
     m_view->setChordColors(std::move(colors));
+    showLegend(used);
+}
+
+/// The legend names the functions the line of music shows, in a fixed order; nothing to name, no legend.
+void RoutineScoreStrip::showLegend(const std::set<theme::Token> &used)
+{
+    const std::array<ChordLegend::Entry, 3> all{
+        ChordLegend::Entry{theme::Token::ChordTonicColor, tr("토닉")},
+        ChordLegend::Entry{theme::Token::ChordNontonicColor, tr("논토닉")},
+        ChordLegend::Entry{theme::Token::ChordSecondaryColor, tr("세컨더리 도미넌트")}};
+    std::vector<ChordLegend::Entry> entries;
+    for (const ChordLegend::Entry &entry : all) {
+        if (used.contains(entry.color)) {
+            entries.push_back(entry);
+        }
+    }
+    m_legend->setVisible(!entries.empty());
+    m_legend->setEntries(std::move(entries));
+}
+
+const ChordLegend *RoutineScoreStrip::legend() const
+{
+    return m_legend;
 }
 
 /// Stopped: the line at the start of the selected slot's first bar (no fill on the bar, user 2026-11-29).
@@ -243,7 +280,8 @@ void RoutineScoreStrip::fitHeight()
     for (int page = 0; page < document.pageCount(); ++page) {
         height += (document.page(page).sizePx.height() * m_view->zoom()) + gap;
     }
-    wantHeight(static_cast<int>(std::ceil(height)));
+    const int legend = m_legend->isHidden() ? 0 : m_legend->sizeHint().height();
+    wantHeight(static_cast<int>(std::ceil(height)) + legend);
 }
 
 void RoutineScoreStrip::wantHeight(int height)

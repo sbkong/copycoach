@@ -112,6 +112,8 @@ set(CC_UI_SOURCES
     routine/routinetimer.cpp
     routine/modulesettings.h
     routine/modulesettings.cpp
+    routine/chordlegend.h
+    routine/chordlegend.cpp
     routine/routinepanes.h
     routine/routinepanes.cpp
     routine/licklibrary.h

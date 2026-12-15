@@ -9,6 +9,7 @@
 #include "core/theory/pitch.h"
 #include "generated/settingkeys.h"
 #include "ui/routine/chordballoon.h"
+#include "ui/routine/chordlegend.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
 #include "ui/score/scoredocument.h"
@@ -429,6 +430,22 @@ TEST_CASE("routine score: each chord name stands on a band in its function's col
     REQUIRE(shots.mkpath(QStringLiteral(".")));
     REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-bands.png"))));
 
+    // a small legend under the score names the functions on the line (user 2026-12-15)
+    REQUIRE_FALSE(strip.legend()->isHidden());
+    REQUIRE(strip.legend()->entries().size() == 2);
+    REQUIRE(strip.legend()->entries()[0].name == QStringLiteral("토닉"));
+    REQUIRE(strip.legend()->entries()[1].name == QStringLiteral("논토닉"));
+    REQUIRE(strip.legend()->height() <= 24); // small
+    // 보기 › 악보 색 끔: no bands, no legend, the strip as tall as before them
+    const int withLegend = strip.wantedHeight();
+    f.settings.setValue(setting::Key::ViewScoreChordColors, nlohmann::json(false));
+    REQUIRE(view.chordBands().empty());
+    REQUIRE(strip.legend()->isHidden());
+    REQUIRE(strip.wantedHeight() == withLegend - strip.legend()->sizeHint().height());
+    f.settings.setValue(setting::Key::ViewScoreChordColors, nlohmann::json(true));
+    REQUIRE(view.chordBands().size() == 8);
+    REQUIRE(strip.wantedHeight() == withLegend);
+
     // the secondary dominants take their own colour
     f.session.setMode("secondary-dominant");
     QTest::qWait(60);
@@ -436,10 +453,13 @@ TEST_CASE("routine score: each chord name stands on a band in its function's col
     REQUIRE(bands.size() == 8);
     const QColor secondary = f.theme.color(theme::Token::ChordSecondaryColor);
     REQUIRE(std::ranges::count(bands, secondary, &ChordBand::color) == 5); // C7 B7 E7 A7 D7
+    REQUIRE(strip.legend()->entries().size() == 3);
+    REQUIRE(strip.legend()->entries()[2].name == QStringLiteral("세컨더리 도미넌트"));
     REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-bands-secondary.png"))));
 
     // a scale is not a chord: no band
     f.session.setModule("01");
     QTest::qWait(60);
     REQUIRE(view.chordBands().empty());
+    REQUIRE(strip.legend()->isHidden());
 }

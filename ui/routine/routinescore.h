@@ -3,12 +3,14 @@
 #pragma once
 
 #include "core/model/score.h"
+#include "generated/tokens.h"
 
 #include <QPoint>
 #include <QWidget>
 
 #include <filesystem>
 #include <optional>
+#include <set>
 
 // The routine timeline as a line of music (user 2026-11-29, mockup A): the same Score the engine plays, one
 // chord symbol per slot, engraved by the copy workspace's ScoreView. Notation or TAB per the view.routine-staff
@@ -20,6 +22,7 @@ namespace cc::ui
 {
 
 class ChordBalloon;
+class ChordLegend;
 class RoutineSession;
 class ScoreView;
 class Settings;
@@ -48,6 +51,7 @@ public:
     void hoverAt(QPoint viewportPoint);
     void hideBalloon();
     [[nodiscard]] const ChordBalloon *balloon() const; // nullptr until the first hover
+    [[nodiscard]] const ChordLegend *legend() const; // the key to the chord colours; hidden when there are none
 
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -62,6 +66,7 @@ private:
     void showPosition();
     void fitHeight();
     void colorChords(); // the function colour behind each chord name (shell and triad modules)
+    void showLegend(const std::set<theme::Token> &used);
     void wantHeight(int height);
     [[nodiscard]] int slotOfChord(const std::string &elementId) const;
 
@@ -69,6 +74,7 @@ private:
     Settings *m_settings;
     RoutineSession *m_session;
     ScoreView *m_view;
+    ChordLegend *m_legend;
     std::optional<model::Tick> m_playhead;
     int m_wanted = 0; // the engraving's height
     bool m_free = false;

@@ -502,6 +502,10 @@ void InspectorPanel::buildViewGroup()
                             {setting::Key::ViewFretboardColor,
                              tr("색"),
                              {{nlohmann::json("chord"), tr("기능별")}, {nlohmann::json("degree"), tr("도수별")}}});
+    m_scoreColorRow = settingRow(tr("악보 색"),
+                                 {setting::Key::ViewScoreChordColors,
+                                  tr("악보 색"),
+                                  {{nlohmann::json(true), tr("켬")}, {nlohmann::json(false), tr("끔")}}});
     settingRow(tr("건반"),
                {setting::Key::ViewKeyboardStrip,
                 tr("건반"),
@@ -604,6 +608,7 @@ void InspectorPanel::syncScaleRows()
     setRowVisible(m_fretboardRow, !run);
     setRowVisible(m_lickBoardRow, moduleId == lickModuleId);
     setRowVisible(m_colorRow, !run);
+    setRowVisible(m_scoreColorRow, !run); // the chord-name lane exists only where the slots are chords
     setRowVisible(m_avoidRow, scale); // avoid/characteristic notes are a scale-practice overlay
     setRowVisible(m_droneRow, scale); // the drone accompaniment is scale-only too
 }
