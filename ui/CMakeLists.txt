@@ -94,6 +94,8 @@ set(CC_UI_SOURCES
     score/scoredocument.cpp
     score/scoreview.h
     score/scoreview.cpp
+    score/chordbands.h
+    score/chordbands.cpp
     score/overlays.h
     score/overlays.cpp
     score/scoreeditor.h

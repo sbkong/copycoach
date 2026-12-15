@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
+#include <vector>
 
 namespace cc::ui
 {
@@ -22,6 +24,8 @@ namespace
 
 constexpr double paperRadiusPx = 4.0; // when the theme has no control radius
 constexpr int scrollStepPx = 40; // one arrow click; a wheel notch is three of them
+constexpr float chordBandAlpha = 0.3F; // the function colour on the paper: the name's ink keeps 5:1 or more on it
+constexpr double chordBandRadiusPx = 3.0;
 
 } // namespace
 
@@ -441,24 +445,61 @@ void ScoreView::paintEmptyState(QPainter &painter)
                      tr("아직 곡이 없습니다\n음원이나 MusicXML 악보를 여기에 끌어놓거나 파일 › 불러오기로 여세요"));
 }
 
+/// The sheets first, then the colour behind the chord names, then the ink: a band lies on the paper and under
+/// the letters.
 void ScoreView::paintPages(QPainter &painter)
 {
     const int scrollY = verticalScrollBar()->value();
     const int scrollX = horizontalScrollBar()->value();
+    std::vector<int> visible;
     for (int page = 0; page < m_document.pageCount(); ++page) {
         const double top = pageTop(page) - scrollY;
-        const ScoreDocument::Page &p = m_document.page(page);
-        const double height = p.sizePx.height() * m_zoom;
-        if (top + height < 0 || top > viewport()->height()) {
-            continue;
+        const QSizeF size = m_document.page(page).sizePx * m_zoom;
+        if (top + size.height() >= 0 && top <= viewport()->height()) {
+            visible.push_back(page);
+            paintPaper(painter, QRectF(m_gap - scrollX, top, size.width(), size.height()));
         }
-        paintPaper(painter, QRectF(m_gap - scrollX, top, p.sizePx.width() * m_zoom, height));
+    }
+    paintChordBands(painter);
+    for (const int page : visible) {
         painter.save();
-        painter.translate(m_gap - scrollX, top);
+        painter.translate(m_gap - scrollX, pageTop(page) - scrollY);
         painter.scale(m_zoom, m_zoom);
-        painter.drawPicture(0, 0, p.picture);
+        painter.drawPicture(0, 0, m_document.page(page).picture);
         painter.restore();
     }
+}
+
+void ScoreView::setChordColors(ChordColors colors)
+{
+    m_chordColors = std::move(colors);
+    viewport()->update();
+}
+
+std::vector<ChordBand> ScoreView::chordBands()
+{
+    return layoutChordBands(m_score, m_chordColors, [this](const std::string &id) {
+        return rectFor(id);
+    });
+}
+
+/// Thin enough for the chord name to read on it in its usual ink (chordBandAlpha), with the corners of a marker
+/// stroke.
+void ScoreView::paintChordBands(QPainter &painter)
+{
+    if (m_chordColors.empty()) {
+        return;
+    }
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    for (const ChordBand &band : chordBands()) {
+        QColor tint = band.color;
+        tint.setAlphaF(chordBandAlpha);
+        painter.setBrush(tint);
+        painter.drawRoundedRect(band.rect, chordBandRadiusPx, chordBandRadiusPx);
+    }
+    painter.restore();
 }
 
 /// The page is a sheet of paper (concept A 2026-12-02): cream in the light theme, black in the dark one, with

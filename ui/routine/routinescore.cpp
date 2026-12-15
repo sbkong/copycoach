@@ -75,6 +75,7 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
             rebuild();
         }
     });
+    connect(m_theme, &Theme::changed, this, &RoutineScoreStrip::colorChords); // the other theme's tones
     m_view->viewport()->setMouseTracking(true); // the balloon follows the pointer without a button held
     m_view->viewport()->installEventFilter(this);
     rebuild();
@@ -168,6 +169,7 @@ void RoutineScoreStrip::rebuild()
     const model::Score score = m_session->buildScore();
     if (score.measures.empty()) {
         m_view->clear();
+        m_view->setChordColors({});
         wantHeight(emptyHeightPx);
         return;
     }
@@ -184,8 +186,30 @@ void RoutineScoreStrip::rebuild()
                                             .tabScalePercent = tabScalePercent,
                                             .tabRhythm = false});
     m_view->setScore(score);
+    colorChords();
     fitHeight();
     showPosition();
+}
+
+/// Behind each chord name its function's colour (user 2026-12-15), where the routine knows the function: the
+/// shell and triad modules, whose slots are chords. A scale, a picking pattern or a lick has no chord to name it,
+/// and a lick's own chord symbols may lie outside the key, where the rule says nothing.
+void RoutineScoreStrip::colorChords()
+{
+    ChordColors colors;
+    const std::vector<Slot> &slotList = m_session->slotList();
+    const model::Score &score = m_view->score();
+    for (std::size_t m = 0; m < score.measures.size(); ++m) {
+        const int slot = m_session->slotOfMeasure(static_cast<int>(m));
+        if (slot < 0 || slotList[static_cast<std::size_t>(slot)].isScaleRun) {
+            continue;
+        }
+        const QColor color = m_theme->color(slotList[static_cast<std::size_t>(slot)].chordColor);
+        for (const model::ChordSymbol &chord : score.measures[m].chords) {
+            colors[chord.id] = color;
+        }
+    }
+    m_view->setChordColors(std::move(colors));
 }
 
 /// Stopped: the line at the start of the selected slot's first bar (no fill on the bar, user 2026-11-29).

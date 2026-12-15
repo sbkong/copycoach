@@ -61,6 +61,7 @@ private:
     void rebuild();
     void showPosition();
     void fitHeight();
+    void colorChords(); // the function colour behind each chord name (shell and triad modules)
     void wantHeight(int height);
     [[nodiscard]] int slotOfChord(const std::string &elementId) const;
 

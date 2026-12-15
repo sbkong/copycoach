@@ -24,6 +24,7 @@
 #include <QSignalSpy>
 #include <QTest>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <set>
@@ -385,4 +386,60 @@ TEST_CASE("routine score strip: the playhead slides across barlines without stal
         REQUIRE(plateau <= 3); // 160-tick steps: a whole-beat freeze would plateau far more than three samples
         prev = col;
     }
+}
+
+TEST_CASE("routine score: each chord name stands on a band in its function's colour, bar by bar")
+{
+    // User 2026-12-15 (option 2): the chord-name row as a lane of colour, the notes untouched.
+    Fixture f;
+    RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());
+    strip.resize(stripWidth, 200);
+    strip.show();
+    QTest::qWait(60);
+    ScoreView &view = *strip.view();
+    const model::Score &score = view.score();
+    std::vector<ChordBand> bands = view.chordBands();
+    REQUIRE(bands.size() == 8); // C circle of fifths: one chord a bar
+    std::ranges::sort(bands, {}, [](const ChordBand &band) {
+        return band.rect.left();
+    });
+    const QColor tonic = f.theme.color(theme::Token::ChordTonicColor);
+    const QColor nonTonic = f.theme.color(theme::Token::ChordNontonicColor);
+    const std::array<QColor, 8> expected{tonic, nonTonic, nonTonic, tonic, tonic, nonTonic, nonTonic, tonic};
+    for (std::size_t i = 0; i < bands.size(); ++i) {
+        const QRectF name = view.rectFor("h-" + score.measures[i].chords.front().id).value_or(QRectF());
+        const QRectF bar = view.rectFor("m-" + score.measures[i].id).value_or(QRectF());
+        INFO("bar " << i);
+        REQUIRE(bands[i].color == expected[i]);
+        REQUIRE(bands[i].rect.contains(name)); // the name on its band
+        REQUIRE(bands[i].rect.left() == bar.left()); // from the bar line ...
+        REQUIRE(bands[i].rect.right() < bar.right()); // ... to just short of the next
+        REQUIRE(bands[i].rect.right() > bar.right() - 4.0);
+        REQUIRE(bands[i].rect.top() == bands[0].rect.top()); // one lane
+        REQUIRE(bands[i].rect.height() == bands[0].rect.height());
+        REQUIRE(bands[i].rect.bottom() < bar.center().y()); // above the notes
+    }
+    // painted under the ink: a point of the band away from the letters is neither paper nor ink
+    const QImage image = view.grab().toImage();
+    const QPoint inBand(static_cast<int>(bands[1].rect.right()) - 6, static_cast<int>(bands[1].rect.center().y()));
+    const QPoint belowBand(inBand.x(), static_cast<int>(bands[1].rect.bottom()) + 4);
+    REQUIRE(image.pixelColor(inBand) != image.pixelColor(belowBand));
+    REQUIRE(image.pixelColor(inBand).blue() > image.pixelColor(inBand).red()); // sky blue on the paper
+    const QDir shots(QCoreApplication::applicationDirPath() + QStringLiteral("/shots"));
+    REQUIRE(shots.mkpath(QStringLiteral(".")));
+    REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-bands.png"))));
+
+    // the secondary dominants take their own colour
+    f.session.setMode("secondary-dominant");
+    QTest::qWait(60);
+    bands = view.chordBands();
+    REQUIRE(bands.size() == 8);
+    const QColor secondary = f.theme.color(theme::Token::ChordSecondaryColor);
+    REQUIRE(std::ranges::count(bands, secondary, &ChordBand::color) == 5); // C7 B7 E7 A7 D7
+    REQUIRE(strip.grab().save(shots.filePath(QStringLiteral("routine-score-bands-secondary.png"))));
+
+    // a scale is not a chord: no band
+    f.session.setModule("01");
+    QTest::qWait(60);
+    REQUIRE(view.chordBands().empty());
 }

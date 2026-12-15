@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/model/score.h"
+#include "ui/score/chordbands.h"
 #include "ui/score/overlays.h"
 #include "ui/score/scoredocument.h"
 
@@ -64,6 +65,9 @@ public:
     /// The grey note layer (absolute tick + dur, midi); empty hides it.
     void setPredictedNotes(std::vector<model::PredictedItem> notes);
     [[nodiscard]] const ScoreSession &session() const;
+    /// Colour behind the chord names, by chord id (chordbands.h): a band from each chord to the next. Empty = none.
+    void setChordColors(ChordColors colors);
+    [[nodiscard]] std::vector<ChordBand> chordBands(); // where they are drawn now, in viewport pixels
 
     /// An element's rectangle in viewport pixels (all pages, current scroll and zoom), if drawn.
     [[nodiscard]] std::optional<QRectF> rectFor(const std::string &id);
@@ -108,6 +112,7 @@ private:
     void paintEmptyState(QPainter &painter);
     void paintPages(QPainter &painter);
     void paintPaper(QPainter &painter, const QRectF &page) const;
+    void paintChordBands(QPainter &painter);
     void paintOverlays(QPainter &painter);
 
     const Theme *m_theme;
@@ -117,6 +122,7 @@ private:
     ScoreSession m_session;
     std::vector<std::unique_ptr<IScoreOverlay>> m_overlays;
     score::MeiOptions m_meiOptions;
+    ChordColors m_chordColors;
     bool m_strip = false;
     double m_zoom = 1.0;
     int m_gap = 0; // between pages, from the theme
