@@ -1904,7 +1904,10 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     f.session.setModule("07");
     QTest::qWait(200);
     auto *head = shell.findChild<ModuleHead *>();
-    REQUIRE(head->moduleText().endsWith(QStringLiteral("등록한 리듬 없음")));
+    // the app's own patterns are there before anything is registered (user 2026-12-15, data/rhythms)
+    REQUIRE(f.session.phrase(routine::PhraseKind::Rhythm) != nullptr);
+    REQUIRE_FALSE(f.session.slotList().empty());
+    REQUIRE_FALSE(head->moduleText().contains(QStringLiteral("등록한 리듬 없음")));
     const std::filesystem::path file = std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(QString::fromStdWString(file.wstring()))});

@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 스타카토 기호
+meter: 4/4
+21: rq q' rq q' | rq q' q' rq | rq q' rq q' | rq q' q' rq
+22: q' rq rq q' | q' rq rq q' | q' rq q' rq | q' q' rh
+23: q' rq rh | rq q' rh | rh q' rq | rh rq q'
+24: h q' q' | h q' q' | h q' q' | h q' rq
+25: q' q' h | q' q' h | q' q' h | q' q' q' rq
+26: q' h q | q' h q | q' h q | w
+27: h. q' | h. q' | h. q' | h. rq
+28: rq q' h | q' h. | rq q' h | h. rq
+29: rq h q' | h h | rq h q' | h h
+30: h rq q' | h rq q' | q q q q | h q' rq

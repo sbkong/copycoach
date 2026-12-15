@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 온음표, 2분음표, 4분음표와 쉼표
+meter: 4/4
+1: w | rw | w | rw
+2: h h | rh h | h rh | h h
+3: h. rq | h. rq | rq h. | rq h.
+4: q q q q | q q q q | q q q q | q q q rq
+5: rq q q q | rq q q q | rq q q q | rq q h
+6: q rq q q | q rq q q | q rq q q | w
+7: q q rq q | q q rq q | q q rq q | h q rq
+8: q q q rq | q q q rq | q q q rq | h. rq
+9: q q rh | q q rh | q rq q rq | q q rh
+10: q rq q rq | rh q q | q rq rq q | q q q rq

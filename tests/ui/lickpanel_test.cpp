@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <iterator>
 #include <set>
 #include <string>
@@ -361,4 +362,50 @@ TEST_CASE("rhythm library: a registered page is patterns; the mode gives the not
     const LickLibrary reopened(f.folder, later, routine::PhraseKind::Rhythm);
     REQUIRE(reopened.current() != nullptr);
     REQUIRE(later.slotList().size() == 4);
+}
+
+TEST_CASE("rhythm library: the app's own patterns are there without registering, and are not the user's to change")
+{
+    // user 2026-12-15: the rhythms come with the program (rhythm.md section 16)
+    Fixture f("rhythm-builtin");
+    const auto shipped = f.folder / "shipped";
+    std::filesystem::create_directories(shipped);
+    std::ofstream(shipped / "001.txt") << "chapter: Basics\ntitle: Quarters\n2: q q q q | h h\n10: w | w\n";
+    std::ofstream(shipped / "002.txt") << "title: Broken\n3: q q q\n"; // does not add up: left out, reported
+    routine::RoutineState state;
+    state.moduleId = "07";
+    state.modeId = "one-note";
+    state.rhythmId = "builtin-10"; // the one last practised
+    RoutineSession session{routine::builtInRoutineDefinition(), state};
+    LickLibrary rhythms(f.folder / "user", session, routine::PhraseKind::Rhythm);
+    QSignalSpy failed(&rhythms, &LickLibrary::failed);
+    rhythms.addBuiltIn(shipped);
+    REQUIRE(failed.count() == 1);
+    REQUIRE(rhythms.licks().size() == 2);
+    REQUIRE(rhythms.current() != nullptr);
+    REQUIRE(rhythms.current()->name == "10");
+    REQUIRE(session.slotList().size() == 2); // its two bars, playable at once
+    REQUIRE(LickLibrary::isBuiltIn(*rhythms.current()));
+
+    QAction import(nullptr);
+    QAction remove(nullptr);
+    const LickPanel panel(f.theme, rhythms, LickPanel::Actions{&import, &remove});
+    REQUIRE(panel.list()->count() == 2);
+    REQUIRE(panel.list()->item(0)->text() == QStringLiteral("2 · Quarters")); // by number, 2 before 10
+    REQUIRE_FALSE(remove.isEnabled());
+    REQUIRE(panel.nameEdit()->isReadOnly());
+    rhythms.removeCurrent();
+    rhythms.setName(QStringLiteral("mine"));
+    REQUIRE(rhythms.licks().size() == 2);
+    REQUIRE(rhythms.current()->name == "10");
+    REQUIRE_FALSE(std::filesystem::exists(f.folder / "user")); // nothing of the app's is written to the user's folder
+
+    // the user's own registered patterns stand beside them and stay editable
+    REQUIRE(rhythms.registerFiles({gpFixture()}) == 1);
+    REQUIRE(rhythms.licks().size() == 3);
+    REQUIRE_FALSE(LickLibrary::isBuiltIn(*rhythms.current()));
+    REQUIRE(remove.isEnabled());
+    REQUIRE_FALSE(panel.nameEdit()->isReadOnly());
+    rhythms.removeCurrent();
+    REQUIRE(rhythms.licks().size() == 2);
 }

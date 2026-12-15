@@ -159,7 +159,11 @@ void LickPanel::sync()
     m_empty->setVisible(!any);
     m_filter->setVisible(any);
     m_list->setVisible(any);
-    m_remove->setEnabled(m_library->current() != nullptr);
+    const routine::Lick *current = m_library->current();
+    const bool own = current != nullptr && !LickLibrary::isBuiltIn(*current); // the user's own: edit and remove
+    m_remove->setEnabled(own);
+    m_name->setReadOnly(!own);
+    m_genre->setReadOnly(!own);
     syncFilter();
     syncList();
     syncDetails();

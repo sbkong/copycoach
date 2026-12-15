@@ -156,6 +156,8 @@ set(CC_CORE_SOURCES
     routine/lickfile.cpp
     routine/rhythm.h
     routine/rhythm.cpp
+    routine/rhythmtext.h
+    routine/rhythmtext.cpp
     stats/event.h
     stats/reader.h
     stats/reader.cpp

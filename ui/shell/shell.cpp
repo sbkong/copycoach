@@ -215,6 +215,7 @@ void Shell::buildWorkspaces()
     auto *inspector = new InspectorPanel(*m_theme, *m_settings, *m_session, this);
     m_licks = new LickLibrary(m_paths->userDir / "licks", *m_session, routine::PhraseKind::Lick, this);
     m_rhythms = new LickLibrary(m_paths->userDir / "rhythms", *m_session, routine::PhraseKind::Rhythm, this);
+    m_rhythms->addBuiltIn(m_paths->dataDir / "rhythms"); // the patterns the app ships (user 2026-12-15)
     const LickPanel::Actions lickActions{m_actions->action(action::Id::RoutineLickImport),
                                          m_actions->action(action::Id::RoutineLickRemove)};
     const LickPanel::Actions rhythmActions{m_actions->action(action::Id::RoutineRhythmImport),

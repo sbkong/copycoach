@@ -1,0 +1,13 @@
+chapter: 기본 리듬
+title: 마디에 걸쳐있는 붙임줄
+meter: 4/4
+11: w~ | q q q q~ | q q h~ | h q rq
+12: h h~ | q h q~ | q h q~ | w
+13: h. q~ | h. q~ | q q q q~ | h. q
+14: rq q q q~ | q h q | rq q q q~ | q q q rq
+15: q rq q q~ | q q h | q rq q q~ | q q h
+16: q h q~ | q h q~ | q h q~ | w
+17: rq q~ q rq | rq q~ q rq | rq q~ q rq | rq h rq
+18: q q rq q | rq q rq q | rq q rq q~ | q q q rq
+19: w~ | h. q~ | w~ | h q rq
+20: rh h~ | q h q | rq q~ q q | rq h.

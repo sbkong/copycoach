@@ -3,6 +3,7 @@
 #include "ui/routine/licklibrary.h"
 
 #include "core/routine/lickfile.h"
+#include "core/routine/rhythmtext.h"
 #include "ui/routine/routinesession.h"
 #include "ui/shell/errortext.h"
 
@@ -23,7 +24,26 @@ LickLibrary::LickLibrary(std::filesystem::path folder,
     , m_kind(kind)
 {
     const routine::RoutineState &state = m_session->state();
-    reload(kind == routine::PhraseKind::Rhythm ? state.rhythmId : state.lickId); // the one last practised, if there
+    m_startId = kind == routine::PhraseKind::Rhythm ? state.rhythmId : state.lickId;
+    reload(m_startId); // the one last practised, if it is among the user's own
+}
+
+void LickLibrary::addBuiltIn(const std::filesystem::path &folder)
+{
+    routine::BuiltInRhythms shipped = routine::loadBuiltInRhythms(folder);
+    m_builtIn = std::move(shipped.patterns);
+    for (const Error &error : shipped.errors) {
+        emit failed(errorText(error));
+    }
+    // the one last practised may be one of these: the first load could not find it and fell back
+    const routine::Lick *chosen = current();
+    const bool keep = chosen != nullptr && (chosen->id == m_startId || m_startId.empty());
+    reload(keep ? chosen->id : m_startId);
+}
+
+bool LickLibrary::isBuiltIn(const routine::Lick &lick)
+{
+    return routine::isBuiltInRhythm(lick);
 }
 
 routine::PhraseKind LickLibrary::kind() const
@@ -68,7 +88,8 @@ QStringList LickLibrary::genres() const
 void LickLibrary::reload(const std::string &selectId)
 {
     routine::LickList list = routine::loadLicks(m_folder);
-    m_licks = std::move(list.licks);
+    m_licks = m_builtIn; // the app's own first; the user's after them
+    std::ranges::move(list.licks, std::back_inserter(m_licks));
     if (m_kind == routine::PhraseKind::Rhythm) { // patterns are numbered: 2 before 10, whatever day they came in
         std::ranges::stable_sort(m_licks, [](const routine::Lick &a, const routine::Lick &b) {
             const int left = QString::fromStdString(a.name).toInt();
@@ -122,8 +143,8 @@ int LickLibrary::registerFiles(const std::vector<std::filesystem::path> &files)
 void LickLibrary::removeCurrent()
 {
     const routine::Lick *lick = current();
-    if (lick == nullptr) {
-        return;
+    if (lick == nullptr || isBuiltIn(*lick)) {
+        return; // nothing chosen, or one that came with the app
     }
     // the next lick in the list takes its place, or the one before when it was the last
     const auto found = std::ranges::find(m_licks, lick->id, &routine::Lick::id);
@@ -143,6 +164,9 @@ void LickLibrary::removeCurrent()
 
 void LickLibrary::store(routine::Lick lick)
 {
+    if (isBuiltIn(lick)) {
+        return; // the app's own patterns are not edited
+    }
     if (const Result<void> saved = routine::saveLick(m_folder, lick); !saved) {
         emit failed(errorText(saved.error()));
         return;
