@@ -1,0 +1,13 @@
+chapter: 3/4박자에서 기본 리듬과 싱코페이션
+title: 헤미올라
+meter: 3/4
+971: q q q~ | q q q | h q~ | q h
+972: >q e e >q | e e >q e e | h q | h rq
+973: e. s q' e. s | q' e. s q' | q' re. s q' | q' rq rq
+974: e q. e e~ | q e e~ q | e e~ q e e~ | q. e q'
+975: q' 3(e e e) q' | 3(e e e) q' 3(e e e) | q' rq 3(e e re) | q' q' rq
+976: e e e re e e | e re e e e re | e e e re e e | e re e e e re
+977: s s s s e re s s s s | e re s s s s e re | h.~ | e re re >e >q'
+978: e e q~ e e | q~ e e q~ | q re e e e | q' q' rq
+979: q. e q~ | e e q. e | q. e q~ | e e q' rq
+980: >e e e e >e e | e e >e e e e | >q' rq >q' | rq >q' rq

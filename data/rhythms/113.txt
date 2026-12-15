@@ -1,0 +1,13 @@
+chapter: 악센트를 당기는 패턴, 컷 타임에서의 싱코페이션, 2/4(4/4)박자에서의 더블 타임 싱코페이션
+title: 2/4박자 또는 4/4박자
+meter: 2/4
+941: e. >s~ e >e~ | q. s s | e. >s~ e e~ | q. re
+942: q~ e. >s~ | s s e~ s s e~ | q~ e. s~ | s s e' >e' re
+943: e' e~ s s s >s | rs >s rs s s s s >s~ | e e' s s s >s | rs >s rs >s~ s s e'
+944: s s s >s~ e s >s~ | s s e~ e e | e. >s~ e >e~ | s >e. >e' >e'
+945: e' e' >e s >s~ | e. s e s >s~ | e e rq | rq re. >s
+946: re e' rs e' rs | e' rs s s s s >s | re e' rs e' rs | e' rs >s~ s s e'
+947: s >e' >s'~ s >e' >s'~ | s >e' >s >q' | rs >e >s~ s >e >s~ | s >e >s~ q
+948: e. s e' re | e' e e' e~ | s >e >s~ s >e >s~ | e. s e' re
+949: rs s s >s~ s s s >s~ | s >e >s~ s >e >s~ | s s s >s~ s s s >s~ | q rq
+950: >e. >s~ e >e~ | s >e >s~ s >e.~ | e. >s~ e >e~ | s >e >s~ s >e.

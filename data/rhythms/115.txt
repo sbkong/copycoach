@@ -1,0 +1,13 @@
+chapter: 3/4박자에서 기본 리듬과 싱코페이션
+title: 8분쉼표, 4분쉼표, 마디에 걸친 붙임줄
+meter: 3/4
+951: e e h~ | e e h~ | e e q q | e re rq rq
+952: h~ e e | h~ e e | q rq q | h rq
+953: rq e e e e | e re e re q~ | q e e e e | e re e re q
+954: q q q | e. s h~ | q q q | e. s h
+955: e e q. e | q. e q~ | q q q~ | h.
+956: rq q. e | h q | rq q. e | h q
+957: re e h | re e h | rq rq e e | h q
+958: q rq re e | q rq re e | q rq q~ | q rq rq
+959: q. e q | rq q q | q.. s q~ | q q rq
+960: e re e re e re | rq e re e re | e re e re e re | rq e re e re

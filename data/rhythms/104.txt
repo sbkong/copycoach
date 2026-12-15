@@ -1,0 +1,13 @@
+chapter: 악센트를 당기는 패턴, 컷 타임에서의 싱코페이션, 2/4(4/4)박자에서의 더블 타임 싱코페이션
+title: 8분음표 오프비트에 악센트가 들어간 형태
+meter: 4/4
+851: >e e e >e e e >e e | >e e e >e e e >e e | >e e e >e e e >e e | >q re >e~ q rq
+852: >e >e e >e >e e >e >e | >e >e e >e >e e >e >e | >e >e e >e >e e >e >e | >e >e e >e >e re rq
+853: >e e e >e e e >e e | e >e e e >e e e >e | >e e e >e e e >e e | e >e e e >h
+854: >e e e e >e >e e >e | e e e >e >e e >e e | e e >e >e e >e e e | q' h.
+855: e >e e >e e >e e >e | e >e e >e e >e e >e | e >e e >e e >e e >e~ | w
+856: >e e e >e e e >e e | q >q' >q' rq | >e e e >e e e >e e | q >q' >q' rq
+857: >e e e >e e >e e >e | >e e e >e e >e e >e | >e e e >e e >e e >e | >q' rq rh
+858: 3(e e e) e >e e >e e >e | e >e e >e >q rq | 3(e e e) e >e e >e e >e | e >e e >e >q rq
+859: e >e e >e q' >q~ | e >e e >e 3(e e e) q' | e >e e >e q' >q~ | e >e e >e 3(e e e) q'
+860: >e e e e >q' >e e | e e >q' >e e e >e~ | e e e >e e e >e e | e >e e e >q' rq

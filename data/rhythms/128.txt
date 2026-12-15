@@ -1,0 +1,13 @@
+chapter: 그 외 박자들에서의 리듬
+title: 5/4박자를 3+2로 나누어 세는 경우
+meter: 5/4
+1071: q q q q q | h.~ h~ | q e e q~ e e e e | h q~ e e q'
+1072: re e e e e e e e q | rq e e q rq e e | e e q rq re e e e | e e e e e e q' rq
+1073: rq e e e e q q' | rq e q' e h | rq re e e e q. e | q' e e e e q' rq
+1074: rh e. s e. s e. s | q.. s e. s q e. s | e. s e. s e. s q.. s | q e. s q e. s q
+1075: rh. q. e | q rq re e q. s s | q~ s s e q rq q | e e q. e 3(e e e) e re
+1076: e q' e q' q q | e q' e q' e e e e | e q' e q~ 3(e e e) 3(e e e) | q rq 3(>e >e >e) >q' rq
+1077: e q' e q' re >q e | >h >q e q' e | e q' e q' e q' e | q' re e q' rh
+1078: e q' >e~ q q' q' | e e e >e~ q q' q | e q' >e~ q re e e e~ | e e e >e~ e e q' rq
+1079: h.~ h~ | e e e e e e e e e >e~ | h.~ h~ | e e e e e >e~ q rq
+1080: >q re >q re >q >q | >q re >q re >e >e >q | >q re >q re 3(e e e) >q | >q re >q re rh

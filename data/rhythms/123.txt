@@ -1,0 +1,13 @@
+chapter: 그 외 박자들에서의 리듬
+title: 6/8박자
+meter: 6/8
+1021: e e e s s s s s s | e e e s s s s s s | e e e s s s s s s | q.~ e re re
+1022: re e e e. s s s~ | s s s s s s~ q. | re e e~ e. s s s~ | s s s s s s q.
+1023: re re e~ s s e e | q.~ e s s e | re re e~ s s e e | s s s s s s e re re
+1024: re. s s s~ e. s e~ | e s s e~ q. | e. s s s e. s e~ | e s s s s e re re
+1025: re re rs s e re rs s | e re rs s e re rs s | e re rs s e re rs s | e re rs s e re re
+1026: rq e e e e | rq. q e | rq e e e e | rq. q e
+1027: rq. re s s s s | e re e e re e | e re re re s s s s | e re re re >e' re
+1028: rq. re rs s s s | s s e re re rs s s s | e re re re rs s s s | s s e rs s e re re
+1029: h.~ | q.~ s s s s s s | q.~ e. s s s | q re rq.
+1030: q.~ q e~ | e e e~ e s s e~ | s s s s s s s s s s s s | h.

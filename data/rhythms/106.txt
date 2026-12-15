@@ -1,0 +1,13 @@
+chapter: 악센트를 당기는 패턴, 컷 타임에서의 싱코페이션, 2/4(4/4)박자에서의 더블 타임 싱코페이션
+title: 첫 번째, 두 번째 박 싱코페이션의 변형
+meter: 2/2
+871: rq q q >q~ | h q >q~ | w~ | q >q' >q' >q'
+872: w~ | 3(q q q) 3(q q q) | q' >h e >e~ | q re >e~ q rq
+873: w~ | w~ | e >q. >q >q~ | q >q >q >e >e
+874: re >q e q' >q~ | q >q~ q >q~ | e q' e q' >q~ | q q q' rq
+875: q q q >q~ | w~ | q q q >q~ | q >h rq
+876: h. q~ | h h~ | h. q~ | q q h
+877: rq h q | 3(h h h) | >q. >e~ q >q~ | q q' q' rq
+878: >q rq rq >q | rh >q rq | rq >q rh | >q rq rh
+879: 3(rq q >q~) 3(q q >q~) | q rq >q rq | rq >q >q rq | >q >q rh
+880: 3(>h >q~) 3(q q >q~) | 3(q q >q~) q >q~ | 3(q q >q~) 3(q q >q~) | w

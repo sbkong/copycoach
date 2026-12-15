@@ -1,0 +1,13 @@
+chapter: 3/4박자에서 기본 리듬과 싱코페이션
+title: 쉼표로 시작되는 경우
+meter: 3/4
+991: re e e e e e | e q e q | re e e e e e | q. re rq
+992: rq e e e e | q' e q' re | rq e e e e | q' re e q'
+993: rq re e 3(e e e) | e q' e q | rq re e 3(e e e) | e q' e q'
+994: rq rq e. s | e >e~ e >e~ e e | e >q re e. s | e >q re rq
+995: rq rq re. s | 3(e e e) e. s e >e~ | q~ 3(e e e) e. s | q. >e >q'
+996: 3(re e e) e e e >e | re e q' re >e~ | e >q >q e | >q' rq rq
+997: rq 3(re e e) 3(e e e) | q re e q' | re e q' re e | q' >e >e rq
+998: re >q' >q' e | q >q' >q' | re >e~ e >e~ e e | q q' rq
+999: re >q' e >q' | rq e e >q' | re q e >q' | rq e e >q'
+1000: rq re >q' e | e e e e~ q | rq re >q' e | 3(e e e) e >e~ q

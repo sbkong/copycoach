@@ -1,0 +1,13 @@
+chapter: 그 외 박자들에서의 리듬
+title: 9/8박자
+meter: 9/8
+1051: e e e h.~ | e e e h.
+1052: e e e e e e e e e | h.~ q.
+1053: e. s e e. s e~ e. s s s | q e~ e q q re
+1054: q.~ e e e~ e e. s | s s~ q s s~ q s s~ q
+1055: rq. re e e~ e e e | e s s e~ s s e s s q re
+1056: s s s s s s~ s s s s s s~ s s s s s s | e. s s s q. e' re re
+1057: q.~ e e e 4(e e e e) | q.~ 2(e e) q re
+1058: e q~ q e~ s s s s s s | q~ s s~ q~ s s q re
+1059: s e' >s~ e~ s s e' >e~ s s e' re | s e' >s~ e~ s s e' >e~ q.
+1060: h.~ s s s s s s | e' s s s s~ e s s e q' re

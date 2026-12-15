@@ -1,0 +1,13 @@
+chapter: 3/4박자에서 기본 리듬과 싱코페이션
+title: 마디에 걸친 붙임줄
+meter: 3/4
+1001: e e e e e >e~ | e >q e q~ | e e e e e >e~ | e >q e >q
+1002: h.~ | e >q' >q' >e~ | h.~ | e >q' >e >q'
+1003: rq >h~ | q. >e~ e >e~ | q >h~ | q re >q' re
+1004: >q. >q.~ | h. | >q. >e~ q~ | h.
+1005: rq e. s 3(e e >e~) | h.~ | 3(e e e) 3(e e e) 3(e e >e~) | q e >e~ q
+1006: q' e >q' >e~ | q q' e >e~ | q q' e >e~ | h rq
+1007: h.~ | e. s e. s 3(e e >e~) | q.. s e. >s~ | q q >q
+1008: q. e q~ | e e q. e~ | q. e q~ | e e >q' >q'
+1009: h~ e >e~ | h.~ | e e q' >q~ | q >h
+1010: h.~ | h~ 3(e e e) | 3(q >e~) q. >e~ | h.

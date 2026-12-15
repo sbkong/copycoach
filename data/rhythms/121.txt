@@ -1,0 +1,13 @@
+chapter: 3/4박자에서 기본 리듬과 싱코페이션
+title: 스타카토 노테이션
+meter: 3/4
+1011: >e >e re >e rq | re >q' >e >q' | >e >e re >e rq | re >q' >e >q'
+1012: >q' rq rq | re >q' >q' e | >q' re >q' >e | >q' rq >q'
+1013: e. s 3(e e >e) re. s | e. s 3(e e >e) re. s | e. s 3(e e >e) 3(re e e) | 3(e e e) e. >s~ e re
+1014: >e >e re >q' e | >e e re >q' e | >e >e re >q' e | >q' re >e rq
+1015: >q' re >e rq | rq >q' re >e | rq rq >q' | re e e >e rq
+1016: >e >e re e e >e | re e e >e re e | e >e re e e >e | re e e >e rq
+1017: q' q' q' | 4(q q' q' q') | q' q' q' | e.' s'~ e e'~ s e.'
+1018: 3(q' q' q') e' e' | q' re e' e' e' | 3(q' q' q') e' e' | e' e' q' rq
+1019: 3(e e e) 3(e e >e) 3(rq e) | 3(e e >e) rq rq | 3(e e e) 3(q >e) 3(rq e) | 3(e e >e) rq rq
+1020: e. s 3(q q q) | e. s e >e re. s | e. s 3(q q q) | e. s e >e rq

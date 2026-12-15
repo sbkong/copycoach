@@ -243,7 +243,10 @@ TEST_CASE("scoreview: every rhythm pattern the app ships is engraved bar by bar"
 {
     // dotted, double-dotted, tied and mixed tuplets all come from one text format: none may lose a bar on the way.
     // The hardest ones land in <build>/shots/rhythm-hard-patterns.png for a human look.
-    const std::set<std::string> hard{"159", "182", "192", "257", "268", "269", "276"};
+    // The last six: cut time, 16ths in 2/4, four quarters in a bar of 3/4, and the duplets and quadruplets of 6/8,
+    // 9/8 and 12/8.
+    const std::set<std::string>
+        hard{"159", "182", "192", "257", "268", "269", "276", "866", "890", "1017", "1037", "1057", "1062"};
     const routine::BuiltInRhythms shipped = routine::loadBuiltInRhythms(std::filesystem::path(CC_DATA_DIR) / "rhythms");
     REQUIRE(shipped.errors.empty());
     ScoreDocument document(std::filesystem::path(CC_VEROVIO_DATA_DIR));

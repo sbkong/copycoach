@@ -1,0 +1,13 @@
+chapter: 3/4박자에서 기본 리듬과 싱코페이션
+title: 싱코페이션이 마디에 걸쳐 붙임줄로 연결된 형태
+meter: 3/4
+981: e q' e q' | q q' q' | e q' e q' | q q' rq
+982: q. e q' | re q' e q' | q. e q' | re q' e q'
+983: q. e e e | e q' e e e | q. e e e~ | e q' e q'
+984: e e e e e e | e e~ q. e | e e re e e e | e e~ h
+985: e >q' >q' e | e >q' e~ q | e >q' >q' e | e >q' >e~ q
+986: q' q' e >e~ | q. e 3(e e e) | q q' re >e~ | h.
+987: e e q' e >e~ | e e 3(e e e) e e | e e >q' re >e~ | e e 3(e e e) q
+988: 3(e e e) 3(e e e) 3(e e e~) | q. e q' | 3(re e e) 3(q e) 3(e e e~) | 3(q q q) q
+989: q' e >q' >e'~ | e >q' e >q' | rq e >q' >e'~ | e >q' e >q'
+990: e. s e. s e. s | e re re q' e | e re re >q >e~ | e. s e. s e re
