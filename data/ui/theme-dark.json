@@ -245,6 +245,15 @@
   "chord-bdim-color": {
    "$alias": "okabe-orange"
   },
+  "chord-tonic-color": {
+   "$alias": "okabe-yellow"
+  },
+  "chord-nontonic-color": {
+   "$alias": "okabe-skyblue"
+  },
+  "chord-secondary-color": {
+   "$alias": "okabe-vermilion"
+  },
   "degree-root-color": {
    "$alias": "okabe-yellow"
   },
@@ -395,6 +404,9 @@
    "chord-g-color": "#009E73",
    "chord-am-color": "#0072B2",
    "chord-bdim-color": "#E69F00",
+   "chord-tonic-color": "#F0E442",
+   "chord-nontonic-color": "#56B4E9",
+   "chord-secondary-color": "#D55E00",
    "degree-root-color": "#F0E442",
    "degree-third-color": "#56B4E9",
    "degree-fifth-color": "#0072B2",
@@ -409,6 +421,9 @@
    "chord-g-color": "#006c4d",
    "chord-am-color": "#004d7a",
    "chord-bdim-color": "#936400",
+   "chord-tonic-color": "#918900",
+   "chord-nontonic-color": "#007fb1",
+   "chord-secondary-color": "#8e3c00",
    "degree-root-color": "#918900",
    "degree-third-color": "#007fb1",
    "degree-fifth-color": "#004d7a",

@@ -10,6 +10,7 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
 
 using namespace cc;
 using namespace cc::ui;
@@ -34,10 +35,17 @@ TEST_CASE("routine session: module 02 in C gives the eight shell slotList with r
     REQUIRE(session.slotList()[0].name == QStringLiteral("Cmaj7"));
     REQUIRE(session.slotList()[0].roman == QStringLiteral("Imaj7"));
     REQUIRE(session.slotList()[0].rootString == QStringLiteral("6번줄"));
-    REQUIRE(session.slotList()[0].chordColor == theme::Token::ChordCColor);
+    REQUIRE(session.slotList()[0].chordColor == theme::Token::ChordTonicColor);
     REQUIRE(session.slotList()[1].name == QStringLiteral("Fmaj7"));
     REQUIRE(session.slotList()[6].name == QStringLiteral("G7"));
-    REQUIRE(session.slotList()[6].chordColor == theme::Token::ChordGColor);
+    REQUIRE(session.slotList()[6].chordColor == theme::Token::ChordNontonicColor);
+    // the colour is the function (user 2026-12-15): no 4th degree of the key in the chord = tonic (I iii vi),
+    // else non-tonic. Circle of fifths in C: Cmaj7 Fmaj7 Bm7b5 Em7 Am7 Dm7 G7 Cmaj7.
+    const std::array<bool, 8> tonic{true, false, false, true, true, false, false, true};
+    for (std::size_t i = 0; i < tonic.size(); ++i) {
+        const theme::Token expected = tonic[i] ? theme::Token::ChordTonicColor : theme::Token::ChordNontonicColor;
+        REQUIRE(session.slotList()[i].chordColor == expected);
+    }
     REQUIRE(session.slotList()[0].notes.size() == 3); // upper off by default
     REQUIRE(session.slotList()[0].notes[0].isRoot);
     REQUIRE(session.slotList()[0].notes[0].degreeLabel == QStringLiteral("R"));
@@ -96,7 +104,18 @@ TEST_CASE("routine session: secondary dominant mode names the turned slots V7/x 
     REQUIRE(chords[4].roman == QStringLiteral("V7/ii"));
     REQUIRE(chords[5].roman == QStringLiteral("V7/V"));
     REQUIRE(chords[6].roman == QStringLiteral("V7"));
-    REQUIRE(chords[0].chordColor == theme::Token::ChordCColor); // colour stays by scale degree
+    // a turned slot takes the secondary dominant's colour; the diatonic ones keep their function's
+    const std::array<theme::Token, 8> colours{theme::Token::ChordSecondaryColor, // C7  V7/IV
+                                              theme::Token::ChordNontonicColor, // Fmaj7
+                                              theme::Token::ChordSecondaryColor, // B7  V7/iii
+                                              theme::Token::ChordSecondaryColor, // E7  V7/vi
+                                              theme::Token::ChordSecondaryColor, // A7  V7/ii
+                                              theme::Token::ChordSecondaryColor, // D7  V7/V
+                                              theme::Token::ChordNontonicColor, // G7  V7
+                                              theme::Token::ChordTonicColor}; // Cmaj7
+    for (std::size_t i = 0; i < colours.size(); ++i) {
+        REQUIRE(chords[i].chordColor == colours[i]);
+    }
     REQUIRE(chords[0].notes.size() == 3);
 
     session.setOption("upper", "chromatic");

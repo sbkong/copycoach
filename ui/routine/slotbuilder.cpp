@@ -146,7 +146,8 @@ Slot shellSlot(const theory::ShellSlot &shell, const theory::Tuning &tuning)
     slot.name = chordLabel(theory::chordName(shell.rootPitchClass, shell.quality));
     slot.roman = shell.target == 0 ? romanOf(shell.degree, shell.quality) : secondaryRoman(shell.target);
     slot.rootString = shell.root.string == 6 ? QStringLiteral("6번줄") : QStringLiteral("5번줄"); // root's string
-    slot.chordColor = chordColorForDegree(shell.degree);
+    // a secondary dominant is its own function, chromatic and outside the key (user 2026-12-15)
+    slot.chordColor = shell.target == 0 ? chordColorForDegree(shell.degree) : Token::ChordSecondaryColor;
     for (const theory::StringFret &position : theory::shellNotes(shell, tuning)) {
         slot.notes.push_back(chordNote(position, shell.rootPitchClass, shell.quality, DotKind::Shell, tuning));
     }
@@ -266,7 +267,7 @@ std::vector<Slot> scaleSlots(const routine::RoutineState &state, const theory::T
     const theory::PitchClass parent = theory::parentMajorOf(state.currentKey, mode);
     Slot slot;
     slot.name = keyLabel(state.currentKey) + QLatin1Char(' ') + modeName(mode);
-    slot.chordColor = Token::ChordCColor;
+    slot.chordColor = Token::ChordTonicColor;
     slot.isScaleRun = true;
     const std::array<bool, theory::modeCount + 1> avoid = theory::avoidDegrees(mode);
     const int characteristic = theory::characteristicDegree(mode);
@@ -360,7 +361,7 @@ std::vector<Slot> rudimentSlots(const routine::RoutineState &state, const theory
     const theory::RudimentPattern pattern = rudimentPattern(state, tuning);
     Slot slot;
     slot.name = keyLabel(state.currentKey) + QStringLiteral(" 메이저");
-    slot.chordColor = Token::ChordCColor;
+    slot.chordColor = Token::ChordTonicColor;
     slot.isScaleRun = true;
     slot.crossing = theory::crossingOf(pattern);
     for (const theory::RudimentNote &note : pattern) {
@@ -473,7 +474,7 @@ std::vector<Slot> lickSlots(const model::Score &score, const QString &name, theo
     for (const model::Measure &measure : score.measures) {
         Slot slot;
         slot.name = name;
-        slot.chordColor = Token::ChordCColor;
+        slot.chordColor = Token::ChordTonicColor;
         slot.isScaleRun = true; // played note by note: the note sounding is lit, the rest dashed
         for (const model::Beat &beat : measure.beats) {
             addLickBeat(slot, beat, tuning, tonic);
@@ -483,16 +484,14 @@ std::vector<Slot> lickSlots(const model::Score &score, const QString &name, theo
     return bars;
 }
 
+/// Two functions (user 2026-12-15, sample A of docs/ui/mockups/routine-function-colors.html; the lecture quoted in
+/// docs/spec/routine-tips.md section 9): a diatonic chord without the key's 4th degree among its notes is tonic
+/// (I, iii, vi), one with it is non-tonic (ii, IV, V, vii). Until then each of the seven chords had a colour of its
+/// own, which told chords apart but said nothing.
 theme::Token chordColorForDegree(int degree)
 {
-    constexpr std::array<Token, theory::degreesPerScale> tokens{Token::ChordCColor,
-                                                                Token::ChordDmColor,
-                                                                Token::ChordEmColor,
-                                                                Token::ChordFColor,
-                                                                Token::ChordGColor,
-                                                                Token::ChordAmColor,
-                                                                Token::ChordBdimColor};
-    return tokens[theory::degreeIndex(degree)];
+    constexpr std::array<bool, theory::degreesPerScale> tonic{true, false, true, false, false, true, false};
+    return tonic[theory::degreeIndex(degree)] ? Token::ChordTonicColor : Token::ChordNontonicColor;
 }
 
 std::vector<Slot> buildSlots(const routine::RoutineState &state, const theory::Tuning &tuning)

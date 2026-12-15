@@ -43,7 +43,7 @@ struct Slot {
     QString name; // "Cmaj7", "C 이오니안"
     QString roman; // "Imaj7", "" for scales
     QString rootString; // "6th" / "5th" / ""
-    theme::Token chordColor = theme::Token::ChordCColor; // colour in chord mode (by scale degree)
+    theme::Token chordColor = theme::Token::ChordTonicColor; // colour in chord mode: the chord's function
     std::vector<SlotNote> notes;
     QString upperFour; // module 02 with the upper layer on: what the notes above the root spell (Cmaj9 = C + "Em7")
     bool isScaleRun = false; // played as a run (one note per beat up and down) instead of a chord
@@ -64,7 +64,8 @@ std::vector<Slot> buildSlots(const routine::RoutineState &state, const theory::T
 /// "♯4" ...). The score itself is played and shown as it is, so the slots carry no run of their own.
 std::vector<Slot> lickSlots(const model::Score &score, const QString &name, theory::PitchClass tonic);
 
-/// Chord-mode colour token for a scale degree 1..7 (components.md section 2.3: colour by degree, seven tokens).
+/// Chord-mode colour token for a scale degree 1..7: the chord's function, tonic or non-tonic (2026-12-15; a
+/// secondary dominant takes chord-secondary-color in shellSlot).
 theme::Token chordColorForDegree(int degree);
 
 /// The root display option (view.fretboard-root). What it hides on the fretboard is also left out of playback
