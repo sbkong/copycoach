@@ -1974,8 +1974,15 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     REQUIRE(audio.loopEndTick() == 6 * barTicks);
     QTest::qWait(50);
     saveShot(shell, QStringLiteral("rhythm-block.png"));
+    // the clef at the head of the line is no part of a block that starts with the line (user 2026-12-16)
+    const QRect clef = sheet->sectionHeadRect(1).value_or(QRectF()).toRect().adjusted(0, 0, -12, 0);
+    REQUIRE(clef.width() > 20);
+    const QImage clefBefore = sheet->viewport()->grab(clef).toImage();
     dragTo(notePoint(4, 0)); // back past where it started: the block turns round its first beat
     REQUIRE(f.session.playBlock() == std::optional(Stretch{4 * barTicks, 5 * barTicks}));
+    QTest::qWait(30);
+    REQUIRE(sheet->viewport()->grab(clef).toImage() == clefBefore);
+    saveShot(shell, QStringLiteral("rhythm-block-line-start.png"));
     QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::ShiftModifier, notePoint(6, 0)); // Shift: on to bar 7
     REQUIRE(f.session.playBlock() == std::optional(Stretch{(4 * barTicks) + half, (6 * barTicks) + half}));
     QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, notePoint(8, 0));

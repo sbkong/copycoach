@@ -129,6 +129,17 @@ private:
         }
     }
 
+    /// Where a bar's music begins for a block: its left edge inside a line, but for the bar a line starts with, its
+    /// first note, past the clef, the key and the time signature, which are no part of what is selected (user
+    /// 2026-12-16).
+    static double notesLeft(const OverlayContext &ctx, std::size_t measure, const QRectF &bar)
+    {
+        const auto before = measure > 0 ? measureRect(ctx, measure - 1) : std::nullopt;
+        const bool startsRow = !before || before->bottom() <= bar.top() || before->top() >= bar.bottom();
+        const auto first = startsRow ? beatLeftAt(ctx, ctx.score->measureStartTick(measure)) : std::nullopt;
+        return first ? *first - blockPadPx : bar.left();
+    }
+
     /// A block of beats, bar by bar: within a bar from the beat the block starts on (the bar's left when it started
     /// earlier) to the beat it ends before (the bar's right when it runs on), a little clear of the note it starts
     /// with.
@@ -143,7 +154,7 @@ private:
             }
             const auto first = from > start ? beatLeftAt(ctx, from) : std::nullopt;
             const auto last = to < end ? beatLeftAt(ctx, to) : std::nullopt;
-            const double left = first ? *first - blockPadPx : bar->left();
+            const double left = first ? *first - blockPadPx : notesLeft(ctx, m, *bar);
             const double right = last ? *last - blockPadPx : bar->right();
             const QRectF row = rowExtent(ctx, *bar);
             painter.drawRect(QRectF(left, row.top(), right - left, row.height()));
