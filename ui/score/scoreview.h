@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -68,6 +69,13 @@ public:
     /// Colour behind the chord names, by chord id (chordbands.h): a band from each chord to the next. Empty = none.
     void setChordColors(ChordColors colors);
     [[nodiscard]] std::vector<ChordBand> chordBands(); // where they are drawn now, in viewport pixels
+    /// Sections picked, by section id: a marker oval round each one's label and a veil over the bars of the
+    /// others, so what is picked stands out (rhythm.md section 19). Empty = nothing marked, nothing veiled.
+    void setPickedSections(std::set<std::string> ids);
+    /// Strip mode: a click on a section's label says sectionClicked instead of moving the playhead.
+    void setSectionPicking(bool on);
+    /// The section whose label is at the point, with some room round it (a label is one small number).
+    [[nodiscard]] std::optional<std::size_t> sectionLabelAt(QPoint viewportPoint);
 
     /// An element's rectangle in viewport pixels (all pages, current scroll and zoom), if drawn.
     [[nodiscard]] std::optional<QRectF> rectFor(const std::string &id);
@@ -88,6 +96,7 @@ signals:
     void selectionChanged();
     void seekRequested(std::int64_t absoluteTick);
     void measureClicked(std::size_t measure); // strip mode only, a click beside any beat
+    void sectionClicked(std::size_t section, bool extend); // with section picking on; extend = Shift held
     /// Strip mode only: a click on a beat (note, chord, rest or tabGrp) with its absolute tick.
     void beatClicked(std::size_t measure, model::Tick tick);
     void measureDoubleClicked(std::size_t measure); // strip mode only
@@ -113,6 +122,8 @@ private:
     void paintPages(QPainter &painter);
     void paintPaper(QPainter &painter, const QRectF &page) const;
     void paintChordBands(QPainter &painter);
+    void paintPickedSections(QPainter &painter);
+    [[nodiscard]] std::optional<QRectF> sectionBarsRect(std::size_t section);
     void paintOverlays(QPainter &painter);
 
     const Theme *m_theme;
@@ -123,6 +134,8 @@ private:
     std::vector<std::unique_ptr<IScoreOverlay>> m_overlays;
     score::MeiOptions m_meiOptions;
     ChordColors m_chordColors;
+    std::set<std::string> m_pickedSections;
+    bool m_sectionPicking = false;
     bool m_strip = false;
     double m_zoom = 1.0;
     int m_gap = 0; // between pages, from the theme

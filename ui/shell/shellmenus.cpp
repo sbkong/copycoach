@@ -522,7 +522,9 @@ void Shell::wireActions()
     connect(m_scoreView, &ScoreView::seekRequested, m_audio, &AudioService::seekToTick);
     connect(m_instrument, &InstrumentPanel::noteClicked, m_audio, &AudioService::clickNote);
     connect(m_instrument, &InstrumentPanel::pianoNoteClicked, m_audio, &AudioService::clickPianoNote);
-    connect(m_routineScore, &RoutineScoreStrip::seekRequested, m_audio, &AudioService::seekToTick);
+    connect(m_routineScore, &RoutineScoreStrip::seekRequested, this, [this](std::int64_t tick) {
+        m_audio->seekToTick(m_session->playTick(tick)); // the strip speaks in the page's ticks
+    });
     wireRoutineActions();
     wireRoutineViewToggles();
     wireLicks();
@@ -706,7 +708,7 @@ void Shell::pushRoutineScore()
     m_audio->setCopyMode(false);
     m_audio->setTimeSignature(score.initialTimeSig.count, score.initialTimeSig.unit);
     m_audio->setTempo(m_session->state().tempoBpm);
-    m_audio->setScore(score);
+    m_audio->setScore(m_session->playScore());
 }
 
 /// 재생 방식 Arp/Chord persists like the view toggles (user 2026-12-08). Restore the stored choice before the score
@@ -747,7 +749,7 @@ void Shell::wireRoutineActions()
         if (m_active == workspace::Id::Copy) {
             return; // the routine's score goes in again when its workspace comes back
         }
-        m_audio->setScore(m_session->buildScore());
+        m_audio->setScore(m_session->playScore());
         if (m_audio->isPlaying()) {
             // the score changed under a running transport (a module switch): stop and rest at the new score's start
             // rather than keep playing it, and so the playhead sits at the start instead of past the old end, where
@@ -757,6 +759,13 @@ void Shell::wireRoutineActions()
         }
     };
     connect(m_session, &RoutineSession::slotsChanged, this, pushScore);
+    // rhythm: the picked patterns are what is played (rhythm.md section 19). The unpick action stays available
+    // like the rest of its context (the registry re-enables a context's actions whenever the context changes);
+    // with nothing picked it does nothing, and its button in the panel is only there while something is.
+    connect(m_session, &RoutineSession::pickedPatternsChanged, this, pushScore);
+    connect(m_actions->action(action::Id::RoutineRhythmUnpick), &QAction::triggered, m_session, [this] {
+        m_session->clearPickedPatterns();
+    });
     const auto pushRootDisplay = [this] {
         m_session->setRootDisplay(rootDisplayOf(m_settings->stringValue(setting::Key::ViewFretboardRoot)));
     };
@@ -774,7 +783,11 @@ void Shell::wireRoutineActions()
     // Play starts at the selected chord (user 2026-11-27): selecting while stopped moves the playhead there.
     connect(m_session, &RoutineSession::selectionChanged, this, [this](int slot) {
         if (m_active == workspace::Id::Routine && !m_audio->isPlaying()) {
-            m_audio->seekToSlot(m_session->measureOfSlot(slot));
+            if (const std::optional<model::Tick> tick = m_session->playTickOfSlot(slot)) {
+                m_audio->seekToTick(*tick); // patterns picked: the engine's bars are not the page's
+            } else {
+                m_audio->seekToSlot(m_session->measureOfSlot(slot));
+            }
         }
     });
     wireTempoAndKey();
@@ -792,10 +805,11 @@ void Shell::followPosition(std::int64_t ticks)
     const bool routine = m_active == workspace::Id::Routine;
     // the routine line also stands where play stopped, since play resumes there (user 2026-12-06: it jumped
     // back to the slot's start on pause); the copy view keeps its cursor while stopped
-    m_routineScore->setPlayheadTick(routine && length > 0 ? std::optional<std::int64_t>(ticks) : std::nullopt);
+    const std::int64_t shown = routine ? m_session->shownTick(ticks) : ticks; // picked patterns: the page's tick
+    m_routineScore->setPlayheadTick(routine && length > 0 ? std::optional<std::int64_t>(shown) : std::nullopt);
     // the scale lights the note the playhead points at, stopped or playing (user 2026-12-08), so the dashed form
     // shows from the first launch too
-    m_session->setPlayingTick(routine && length > 0 ? std::optional<std::int64_t>(ticks) : std::nullopt);
+    m_session->setPlayingTick(routine && length > 0 ? std::optional<std::int64_t>(shown) : std::nullopt);
     const bool copy = m_active == workspace::Id::Copy && m_scoreView->hasScore() && m_audio->isPlaying();
     m_scoreView->setPlayheadTick(copy && length > 0 ? std::optional<std::int64_t>(ticks) : std::nullopt);
 }

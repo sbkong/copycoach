@@ -111,4 +111,84 @@ model::Score voicedPattern(const model::Score &pattern,
     return score;
 }
 
+namespace
+{
+
+/// The bar at `shownStart` of the page goes to the end of what is played: the span before it grows when the bar
+/// follows it in the page too, else a new span starts.
+void addPlayedBar(PickedPlay &play, std::size_t pageMeasure, model::Tick shownStart, model::Tick length)
+{
+    const model::Tick playStart = play.spans.empty() ? 0 : play.spans.back().playStart + play.spans.back().length;
+    const bool follows = !play.spans.empty() && play.spans.back().shownStart + play.spans.back().length == shownStart;
+    if (follows) {
+        play.spans.back().length += length;
+    } else {
+        play.spans.push_back(PlaySpan{playStart, shownStart, length});
+    }
+    play.measures.push_back(pageMeasure);
+}
+
+} // namespace
+
+PickedPlay pickedPlay(const model::Score &page, const std::set<std::string> &picked)
+{
+    PickedPlay play;
+    play.score = page;
+    play.score.measures.clear();
+    play.score.sections.clear();
+    std::size_t next = 0; // the section that starts at or after the bar
+    double swing = model::straightSwing;
+    for (std::size_t m = 0; m < page.measures.size(); ++m) {
+        const bool starts = next < page.sections.size() && page.sections[next].startMeasure == m;
+        next += starts ? 1 : 0;
+        if (next == 0 || !picked.contains(page.sections[next - 1].letter)) {
+            continue;
+        }
+        if (starts) {
+            model::Section section = page.sections[next - 1];
+            section.startMeasure = play.score.measures.size();
+            play.score.sections.push_back(std::move(section));
+        }
+        model::Measure measure = page.measures[m];
+        const double here = page.swingAt(m);
+        measure.swingRatio = play.score.measures.empty() || here == swing ? std::nullopt : std::optional(here);
+        play.score.initialSwingRatio = play.score.measures.empty() ? here : play.score.initialSwingRatio;
+        swing = here;
+        addPlayedBar(play, m, page.measureStartTick(m), model::measureTicks(page.timeSigAt(m)));
+        play.score.measures.push_back(std::move(measure));
+    }
+    return play;
+}
+
+model::Tick shownTickOf(const std::vector<PlaySpan> &spans, model::Tick playTick)
+{
+    if (spans.empty()) {
+        return playTick;
+    }
+    for (const PlaySpan &span : spans) {
+        if (playTick < span.playStart + span.length) {
+            return span.shownStart + std::max<model::Tick>(playTick - span.playStart, 0);
+        }
+    }
+    return spans.back().shownStart + spans.back().length;
+}
+
+model::Tick playTickOf(const std::vector<PlaySpan> &spans, model::Tick shownTick)
+{
+    if (spans.empty()) {
+        return shownTick;
+    }
+    const PlaySpan *chosen = nullptr; // the span that holds the tick, else the nearest one after it
+    for (const PlaySpan &span : spans) {
+        const bool ahead = shownTick < span.shownStart + span.length;
+        if (ahead && (chosen == nullptr || span.shownStart < chosen->shownStart)) {
+            chosen = &span;
+        }
+    }
+    if (chosen == nullptr) {
+        return spans.front().playStart; // past every picked pattern: round to the first
+    }
+    return chosen->playStart + std::max<model::Tick>(shownTick - chosen->shownStart, 0);
+}
+
 } // namespace cc::routine

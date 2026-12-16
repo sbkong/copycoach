@@ -3,6 +3,7 @@
 #include "ui/score/scoreview.h"
 
 #include "core/model/locate.h"
+#include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
 #include <QFocusEvent>
@@ -22,6 +23,12 @@ namespace cc::ui
 namespace
 {
 
+constexpr double labelReachXPx = 12.0; // room round a section label that still counts as a click on it
+constexpr double labelReachYPx = 8.0;
+constexpr double ovalReachXPx = 11.0; // the marker oval past a picked label's sides, above and below
+constexpr double ovalReachYPx = 2.0;
+constexpr double veilReachYPx = 14.0; // the veil over a section that is not picked: its stems too, not its label
+constexpr float unpickedVeilAlpha = 0.62F;
 constexpr double paperRadiusPx = 4.0; // when the theme has no control radius
 constexpr int scrollStepPx = 40; // one arrow click; a wheel notch is three of them
 constexpr float chordBandAlpha = 0.3F; // the function colour on the paper: the name's ink keeps 5:1 or more on it
@@ -369,6 +376,10 @@ void ScoreView::resizeEvent(QResizeEvent *event)
 void ScoreView::mousePressEvent(QMouseEvent *event)
 {
     const auto beat = beatAt(event->pos());
+    if (const auto label = m_strip && m_sectionPicking ? sectionLabelAt(event->pos()) : std::nullopt) {
+        emit sectionClicked(*label, (event->modifiers() & Qt::ShiftModifier) != 0);
+        return;
+    }
     if (m_strip) {
         const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos());
         std::optional<BeatLocation> target = beat;
@@ -431,6 +442,7 @@ void ScoreView::paintEvent(QPaintEvent * /*event*/)
         return;
     }
     paintPages(painter);
+    paintPickedSections(painter);
     paintOverlays(painter);
 }
 
@@ -474,6 +486,66 @@ void ScoreView::setChordColors(ChordColors colors)
 {
     m_chordColors = std::move(colors);
     viewport()->update();
+}
+
+void ScoreView::setPickedSections(std::set<std::string> ids)
+{
+    m_pickedSections = std::move(ids);
+    viewport()->update();
+}
+
+void ScoreView::setSectionPicking(bool on)
+{
+    m_sectionPicking = on;
+}
+
+std::optional<std::size_t> ScoreView::sectionLabelAt(QPoint viewportPoint)
+{
+    for (std::size_t i = 0; i < m_score.sections.size(); ++i) {
+        const std::optional<QRectF> label = rectFor("sd-" + m_score.sections[i].id);
+        const bool hit = label
+            && label->adjusted(-labelReachXPx, -labelReachYPx, labelReachXPx, labelReachYPx).contains(viewportPoint);
+        if (hit) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The box round a section's bars: from its first bar to the bar before the next section.
+std::optional<QRectF> ScoreView::sectionBarsRect(std::size_t section)
+{
+    const std::size_t first = m_score.sections[section].startMeasure;
+    const std::size_t end =
+        section + 1 < m_score.sections.size() ? m_score.sections[section + 1].startMeasure : m_score.measures.size();
+    std::optional<QRectF> box;
+    for (std::size_t m = first; m < end && m < m_score.measures.size(); ++m) {
+        if (const std::optional<QRectF> bar = rectFor("m-" + m_score.measures[m].id)) {
+            box = box ? box->united(*bar) : *bar;
+        }
+    }
+    return box;
+}
+
+/// With something picked: the picked sections keep their ink and get the marker oval round their label; the bars
+/// of the others go pale under a veil of paper, their labels staying readable to be picked next.
+void ScoreView::paintPickedSections(QPainter &painter)
+{
+    if (m_pickedSections.empty()) {
+        return;
+    }
+    QColor veil = m_theme->color(theme::Token::ScorePaperColor);
+    veil.setAlphaF(unpickedVeilAlpha);
+    for (std::size_t i = 0; i < m_score.sections.size(); ++i) {
+        const bool picked = m_pickedSections.contains(m_score.sections[i].id);
+        const std::optional<QRectF> mark = picked ? rectFor("sd-" + m_score.sections[i].id) : sectionBarsRect(i);
+        if (mark && picked) {
+            const QRectF round = mark->adjusted(-ovalReachXPx, -ovalReachYPx, ovalReachXPx, ovalReachYPx);
+            paintChalkOval(painter, round, *m_theme);
+        } else if (mark) {
+            painter.fillRect(mark->adjusted(0.0, -veilReachYPx, 0.0, veilReachYPx), veil);
+        }
+    }
 }
 
 std::vector<ChordBand> ScoreView::chordBands()

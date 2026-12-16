@@ -75,6 +75,7 @@ LickPanel::LickPanel(const Theme &theme, LickLibrary &library, Actions actions, 
     layout->addWidget(title);
     layout->addWidget(makeTitleRule(theme, this));
     buildList(actions);
+    buildPicked(actions);
     buildDetails();
     connect(m_library, &LickLibrary::changed, this, &LickPanel::sync);
     sync();
@@ -111,6 +112,41 @@ void LickPanel::buildList(const Actions &actions)
             m_library->select(item->data(Qt::UserRole).toString().toStdString());
         }
     });
+}
+
+/// Rhythm: one line for the patterns picked on the score, ending in the word that forgets them (a link in the
+/// sentence: a button at the row's end fell off a narrow inspector). Nothing picked: the sentence that says how.
+void LickPanel::buildPicked(const Actions &actions)
+{
+    if (actions.unpick == nullptr) {
+        return;
+    }
+    m_picked = secondary(QString(), *m_theme, this);
+    m_picked->setTextFormat(Qt::RichText);
+    m_picked->setAccessibleName(tr("고른 패턴"));
+    connect(m_picked, &QLabel::linkActivated, actions.unpick, &QAction::trigger);
+    qobject_cast<QVBoxLayout *>(layout())->addWidget(m_picked);
+    setPickedPatterns({});
+}
+
+void LickPanel::setPickedPatterns(const QStringList &numbers)
+{
+    if (m_picked == nullptr) {
+        return;
+    }
+    m_pickedNumbers = numbers;
+    m_picked->setText(numbers.isEmpty() ? tr("악보의 패턴 번호 선택 시 해당 패턴만 반복합니다.")
+                                        : tr("고른 패턴 %1 · <a href=\"#\">비우기</a>").arg(numbers.join(tr(" · "))));
+}
+
+QStringList LickPanel::pickedPatterns() const
+{
+    return m_pickedNumbers;
+}
+
+QLabel *LickPanel::pickedNote() const
+{
+    return m_picked;
 }
 
 /// 이름 · 장르 · 키 of the current lick; each edit is saved when it is finished.

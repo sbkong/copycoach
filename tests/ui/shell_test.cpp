@@ -1919,6 +1919,39 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     REQUIRE(page->view()->document().pageCount() == 1);
     REQUIRE(page->wantedHeight() > page->height()); // ten lines of music: the pane scrolls
     saveShot(shell, QStringLiteral("rhythm-page.png"));
+
+    // a click on a pattern's number picks it: only the picked are played, the rest of the page goes pale
+    // (user 2026-12-16 "A ㄱㄱ", rhythm.md section 19)
+    ScoreView *sheet = page->view();
+    const auto labelOf = [sheet](std::size_t section) {
+        const std::optional<QRectF> label = sheet->rectFor("sd-" + sheet->score().sections[section].id);
+        REQUIRE(label.has_value());
+        return label->center().toPoint();
+    };
+    QAction *unpick = f.actions.action(action::Id::RoutineRhythmUnpick);
+    const std::int64_t pageTicks = audio.lengthTicks();
+    QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, labelOf(1));
+    REQUIRE(f.session.pickedPatterns() == std::vector<std::string>{"2"});
+    REQUIRE(audio.lengthTicks() == pageTicks / 10); // one pattern of the page's ten
+    REQUIRE(f.session.slotList().size() == 40); // the page stays on screen
+    // the engine starts at its own tick 0, which is where pattern 2 stands in the page
+    const model::Tick patternTicks = pageTicks / 10;
+    REQUIRE(f.session.shownTick(0) == patternTicks);
+    REQUIRE(f.session.playTick(patternTicks + 7) == 7);
+    QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::ShiftModifier, labelOf(3)); // Shift: through to 4
+    REQUIRE(f.session.pickedPatterns() == std::vector<std::string>{"2", "3", "4"});
+    REQUIRE(audio.lengthTicks() == 3 * patternTicks);
+    QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, labelOf(2)); // again: off
+    REQUIRE(f.session.pickedPatterns() == std::vector<std::string>{"2", "4"});
+    REQUIRE(f.session.shownTick(patternTicks) == 3 * patternTicks); // the line jumps over pattern 3
+    QTest::qWait(50);
+    saveShot(shell, QStringLiteral("rhythm-picked.png"));
+    f.session.setMode("scale"); // the same page in another mode: the picks stay
+    REQUIRE(f.session.pickedPatterns().size() == 2);
+    f.session.setMode("one-note");
+    unpick->trigger();
+    REQUIRE(f.session.pickedPatterns().empty());
+    REQUIRE(audio.lengthTicks() == pageTicks);
     const std::filesystem::path file = std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(QString::fromStdWString(file.wstring()))});

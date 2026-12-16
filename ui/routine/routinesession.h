@@ -6,6 +6,7 @@
 #include "core/routine/definition.h"
 #include "core/routine/lick.h"
 #include "core/routine/lickfile.h"
+#include "core/routine/rhythm.h"
 #include "core/routine/sequencer.h"
 #include "core/routine/state.h"
 #include "ui/routine/slotbuilder.h"
@@ -14,6 +15,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 // The routine workspace's one model (components.md section 1): the definition, the user's state, the derived
@@ -104,7 +106,25 @@ public:
     /// none during a lick's rest. nullopt when stopped or not on a run, which is when nothing is dimmed.
     [[nodiscard]] const std::optional<routine::Voicing> &playingPositions() const;
 
+    /// Rhythm module: the patterns of the page on screen picked to be played alone (rhythm.md section 19), by
+    /// number, in the order picked. Picked: only they are played, joined in the page's order and repeated; none:
+    /// the page. They last while their page is the one practised and are not kept between runs.
+    [[nodiscard]] const std::vector<std::string> &pickedPatterns() const;
+    void togglePattern(const std::string &number);
+    void pickPatternsThrough(const std::string &number); // from the one picked last to this one, as the page has them
+    void clearPickedPatterns();
+    /// What the engine plays: buildScore(), or only its picked patterns. Its ticks are the engine's; the score on
+    /// screen keeps the page's, and these two go between them (a page tick in a pattern that is not played answers
+    /// the next one that is).
+    [[nodiscard]] model::Score playScore() const;
+    [[nodiscard]] model::Tick shownTick(model::Tick playTick) const;
+    [[nodiscard]] model::Tick playTick(model::Tick shownTick) const;
+    /// Where the engine is to go for the slot (a bar of the page), when patterns are picked; nullopt when none
+    /// are and the engine's own count of bars is the page's.
+    [[nodiscard]] std::optional<model::Tick> playTickOfSlot(int slot) const;
+
 signals:
+    void pickedPatternsChanged();
     void slotsChanged(); // module, mode, option or key changed: everything derived is new
     void selectionChanged(int slot);
     void playingSlotChanged(int slot);
@@ -113,6 +133,7 @@ signals:
 
 private:
     void rebuild();
+    void updatePlay(); // the picked patterns that the page still has, and what they play
     [[nodiscard]] std::vector<Slot> lickSlots(); // moves the lick to the current key
     [[nodiscard]] routine::Voicing lickPositionsAt(model::Tick tick) const;
     [[nodiscard]] std::optional<routine::Voicing> runPositionAt(model::Tick tick) const;
@@ -138,6 +159,8 @@ private:
     std::optional<routine::Lick> m_rhythm; // module 07's content
     model::Score m_lickScore; // the content on screen as it is played: the lick in the current key, the pattern voiced
     std::vector<routine::NoteEvent> m_lickEvents; // its notes by tick, for the lit dots
+    std::vector<std::string> m_picked; // module 07: pattern numbers picked on the page, in the order picked
+    routine::PickedPlay m_play; // what they play and where it stands in the page; empty when none is picked
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;
     RootDisplay m_rootDisplay = RootDisplay::Show;
     bool m_drone = true; // the scale drone, on by default (practice.scale-drone)

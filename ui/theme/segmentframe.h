@@ -23,6 +23,8 @@ class QVariantAnimation;
 // the Windows decelerate curve. The oval can also be dragged (user 2026-12-03): on release it springs to the
 // button nearest to where it was let go, so a drag that stops short of the midpoint falls back. No momentum: a
 // flick carried it past the segment the user meant (user 2026-12-04).
+class QPainter;
+
 namespace cc::ui
 {
 
@@ -90,5 +92,9 @@ private:
     std::optional<QRectF> m_dragPill;
     bool m_landing = false; // the next slide settles a drag: spring curve, duration-normal
 };
+
+/// The hand-drawn marker oval that says "this one is on" (N 칠판): one turn and an overlapping tail round `rect`, in
+/// the theme's marker colour, no fill. For a painter that marks something outside a SegmentFrame the same way.
+void paintChalkOval(QPainter &painter, const QRectF &rect, const Theme &theme);
 
 } // namespace cc::ui

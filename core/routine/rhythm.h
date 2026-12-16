@@ -6,7 +6,10 @@
 #include "core/theory/pitch.h"
 #include "core/theory/tuning.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <set>
+#include <string>
 #include <vector>
 
 // Routine module 07 "rhythm" (docs/features/rhythm.md): a pattern of note lengths, rests and ties that the user
@@ -44,5 +47,29 @@ model::Score voicedPattern(const model::Score &pattern,
                            RhythmVoice voice,
                            RhythmFeel feel,
                            const theory::Tuning &tuning);
+
+/// A stretch of what is played, and where it stands in the page it was taken from.
+struct PlaySpan {
+    model::Tick playStart = 0;
+    model::Tick shownStart = 0;
+    model::Tick length = 0;
+};
+
+/// What is played when only some patterns of a page are picked (docs/features/rhythm.md section 19).
+struct PickedPlay { // NOLINT(bugprone-exception-escape) plain aggregate
+    model::Score score; // the picked patterns' bars, joined
+    std::vector<PlaySpan> spans; // in play order; neighbours in the page are one span
+    std::vector<std::size_t> measures; // for each played bar, its index in the page
+};
+
+/// `page` is a score in sections, one a pattern; `picked` names sections by their letter (the pattern's number).
+/// The picked sections' bars in the page's order, each still a section, every bar with the swing it has in the
+/// page. Nothing picked that the page has: no bars.
+PickedPlay pickedPlay(const model::Score &page, const std::set<std::string> &picked);
+
+/// Where a tick of the played score stands in the page, and the other way round. A page tick inside a pattern that
+/// is not played answers the start of the next one that is (the first one after the last). No spans: the tick.
+model::Tick shownTickOf(const std::vector<PlaySpan> &spans, model::Tick playTick);
+model::Tick playTickOf(const std::vector<PlaySpan> &spans, model::Tick shownTick);
 
 } // namespace cc::routine

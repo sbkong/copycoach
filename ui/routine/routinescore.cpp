@@ -62,14 +62,8 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     m_view->setAccessibleName(tr("루틴 악보")); // the copy workspace's view keeps "악보"
     m_view->document().setOneSystem(true);
     connect(m_view, &ScoreView::laidOut, this, &RoutineScoreStrip::fitHeight);
-    connect(m_view, &ScoreView::beatClicked, this, [this](std::size_t measure, model::Tick tick) {
-        m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
-        emit seekRequested(tick); // playing or not, the line goes to that note (user 2026-12-06)
-    });
-    connect(m_view, &ScoreView::measureClicked, this, [this](std::size_t measure) {
-        m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
-        emit seekRequested(m_view->score().measureStartTick(measure));
-    });
+    wireClicks();
+    connect(m_session, &RoutineSession::pickedPatternsChanged, this, &RoutineScoreStrip::showPicked);
     connect(m_session, &RoutineSession::slotsChanged, this, &RoutineScoreStrip::rebuild);
     connect(m_session, &RoutineSession::playbackStyleChanged, this, [this](routine::PlaybackStyle) {
         rebuild();
@@ -89,6 +83,24 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     m_view->viewport()->setMouseTracking(true); // the balloon follows the pointer without a button held
     m_view->viewport()->installEventFilter(this);
     rebuild();
+}
+
+/// A click on a note or beside one moves the line there; on a page of rhythm patterns a click on a pattern's
+/// number picks it instead (Shift: every pattern through to it), rhythm.md section 19.
+void RoutineScoreStrip::wireClicks()
+{
+    connect(m_view, &ScoreView::beatClicked, this, [this](std::size_t measure, model::Tick tick) {
+        m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
+        emit seekRequested(tick); // playing or not, the line goes to that note (user 2026-12-06)
+    });
+    connect(m_view, &ScoreView::measureClicked, this, [this](std::size_t measure) {
+        m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
+        emit seekRequested(m_view->score().measureStartTick(measure));
+    });
+    connect(m_view, &ScoreView::sectionClicked, this, [this](std::size_t section, bool extend) {
+        const std::string &number = m_view->score().sections[section].letter;
+        extend ? m_session->pickPatternsThrough(number) : m_session->togglePattern(number);
+    });
 }
 
 bool RoutineScoreStrip::eventFilter(QObject *watched, QEvent *event)
@@ -199,9 +211,24 @@ void RoutineScoreStrip::rebuild()
                                             .tabScalePercent = tabScalePercent,
                                             .tabRhythm = false});
     m_view->setScore(score);
+    m_view->setSectionPicking(m_session->onRhythm());
+    showPicked();
     colorChords();
     fitHeight();
     showPosition();
+}
+
+/// The picked patterns as the view knows them: sections, by id.
+void RoutineScoreStrip::showPicked()
+{
+    std::set<std::string> ids;
+    const std::vector<std::string> &picked = m_session->pickedPatterns();
+    for (const model::Section &section : m_view->score().sections) {
+        if (m_session->onRhythm() && std::ranges::find(picked, section.letter) != picked.end()) {
+            ids.insert(section.id);
+        }
+    }
+    m_view->setPickedSections(std::move(ids));
 }
 
 /// Behind each chord name its function's colour (user 2026-12-15), where the routine knows the function: the

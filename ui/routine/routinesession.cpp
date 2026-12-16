@@ -9,6 +9,7 @@
 #include <QDate>
 
 #include <algorithm>
+#include <set>
 #include <utility>
 
 namespace cc::ui
@@ -388,6 +389,11 @@ void RoutineSession::rebuild()
 {
     m_slots = onPhrase() ? lickSlots() : buildSlots(m_state, m_tuning);
     m_selected = m_slots.empty() ? -1 : std::clamp(m_selected, 0, static_cast<int>(m_slots.size()) - 1);
+    const std::size_t pickedBefore = m_picked.size();
+    updatePlay();
+    if (m_picked.size() != pickedBefore) {
+        emit pickedPatternsChanged(); // another page: its numbers are not this one's
+    }
     emit slotsChanged();
     emit selectionChanged(m_selected);
 }
@@ -597,7 +603,99 @@ void RoutineSession::setPlayingSlot(int slot)
 
 void RoutineSession::setPlayingMeasure(int measure)
 {
-    setPlayingSlot(slotOfMeasure(measure));
+    // with patterns picked the engine counts the bars it plays; the slot is the bar of the page
+    const bool played = measure >= 0 && std::cmp_less(measure, m_play.measures.size());
+    setPlayingSlot(
+        slotOfMeasure(played ? static_cast<int>(m_play.measures[static_cast<std::size_t>(measure)]) : measure));
+}
+
+const std::vector<std::string> &RoutineSession::pickedPatterns() const
+{
+    return m_picked;
+}
+
+/// Away from the rhythm module nothing is played from the picks, but they wait for it; on it, a number the page
+/// does not have (another page was chosen) is dropped.
+void RoutineSession::updatePlay()
+{
+    m_play = {};
+    if (!onRhythm()) {
+        return;
+    }
+    const std::vector<model::Section> &patterns = m_lickScore.sections;
+    std::erase_if(m_picked, [&patterns](const std::string &number) {
+        return std::ranges::find(patterns, number, &model::Section::letter) == patterns.end();
+    });
+    if (!m_picked.empty()) {
+        m_play = routine::pickedPlay(m_lickScore, std::set<std::string>(m_picked.begin(), m_picked.end()));
+    }
+}
+
+void RoutineSession::togglePattern(const std::string &number)
+{
+    const auto at = std::ranges::find(m_picked, number);
+    if (at != m_picked.end()) {
+        m_picked.erase(at);
+    } else {
+        m_picked.push_back(number);
+    }
+    updatePlay();
+    emit pickedPatternsChanged();
+}
+
+void RoutineSession::pickPatternsThrough(const std::string &number)
+{
+    const std::vector<model::Section> &patterns = m_lickScore.sections;
+    const auto to = std::ranges::find(patterns, number, &model::Section::letter);
+    const auto from = m_picked.empty() ? to : std::ranges::find(patterns, m_picked.back(), &model::Section::letter);
+    if (to == patterns.end() || from == patterns.end()) {
+        return;
+    }
+    for (auto pattern = std::min(from, to); pattern <= std::max(from, to); ++pattern) {
+        if (std::ranges::find(m_picked, pattern->letter) == m_picked.end()) {
+            m_picked.push_back(pattern->letter);
+        }
+    }
+    updatePlay();
+    emit pickedPatternsChanged();
+}
+
+void RoutineSession::clearPickedPatterns()
+{
+    if (m_picked.empty()) {
+        return;
+    }
+    m_picked.clear();
+    updatePlay();
+    emit pickedPatternsChanged();
+}
+
+model::Score RoutineSession::playScore() const
+{
+    model::Score shown = buildScore();
+    if (m_play.spans.empty()) {
+        return shown;
+    }
+    return routine::pickedPlay(shown, std::set<std::string>(m_picked.begin(), m_picked.end())).score;
+}
+
+model::Tick RoutineSession::shownTick(model::Tick playTick) const
+{
+    return routine::shownTickOf(m_play.spans, playTick);
+}
+
+model::Tick RoutineSession::playTick(model::Tick shownTick) const
+{
+    return routine::playTickOf(m_play.spans, shownTick);
+}
+
+std::optional<model::Tick> RoutineSession::playTickOfSlot(int slot) const
+{
+    const int measure = measureOfSlot(slot);
+    if (m_play.spans.empty() || measure < 0) {
+        return std::nullopt;
+    }
+    return playTick(m_lickScore.measureStartTick(static_cast<std::size_t>(measure)));
 }
 
 /// The scale slot's played positions in run order: up the form, then back down (the top note once), as the

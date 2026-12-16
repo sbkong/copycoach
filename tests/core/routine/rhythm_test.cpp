@@ -271,6 +271,55 @@ TEST_CASE("rhythm: staccato and accent are read from Guitar Pro, drawn, kept, an
     REQUIRE(events[2].offTick - events[2].onTick == sounding[2]->ticks());
 }
 
+TEST_CASE("rhythm: picked patterns are played alone, in the page's order, and ticks map both ways")
+{
+    // user 2026-12-16: one pattern, a run of them, any of them (rhythm.md section 19)
+    using model::Dur;
+    const theory::StringFret a{3, 2};
+    const model::MeasureSpec bar{{{Dur::Whole, {a}}}};
+    model::ScoreSpec spec;
+    spec.measures = {bar, bar, bar, bar, bar, bar, bar, bar}; // four patterns of two bars
+    model::IdGenerator ids = model::IdGenerator::seeded(5);
+    model::Score page = model::buildScore(spec, ids);
+    page.sections = {model::Section{"p-1", 0, "1", {}},
+                     model::Section{"p-2", 2, "2", {}},
+                     model::Section{"p-3", 4, "3", {}},
+                     model::Section{"p-4", 6, "4", {}}};
+    page.measures[4].swingRatio = tripletSwing; // patterns 3 and 4 are swung
+    constexpr model::Tick barTicks = 4 * theory::ticksPerQuarter;
+
+    const PickedPlay one = pickedPlay(page, {"2"});
+    REQUIRE(one.score.measures.size() == 2);
+    REQUIRE(one.score.sections.size() == 1);
+    REQUIRE(one.score.sections[0].startMeasure == 0);
+    REQUIRE(one.score.measures[0].id == page.measures[2].id);
+    REQUIRE(one.measures == std::vector<std::size_t>{2, 3});
+    REQUIRE(one.spans.size() == 1);
+    REQUIRE(shownTickOf(one.spans, 0) == 2 * barTicks);
+    REQUIRE(shownTickOf(one.spans, barTicks + 5) == (3 * barTicks) + 5);
+    REQUIRE(playTickOf(one.spans, (3 * barTicks) + 5) == barTicks + 5);
+    REQUIRE(playTickOf(one.spans, 0) == 0); // before it: its start
+    REQUIRE(playTickOf(one.spans, 7 * barTicks) == 0); // after it: round to the start
+
+    const PickedPlay run = pickedPlay(page, {"2", "3"}); // neighbours: one span, and the swing comes along
+    REQUIRE(run.spans.size() == 1);
+    REQUIRE(run.spans[0].length == 4 * barTicks);
+    REQUIRE(run.score.swingAt(1) == model::straightSwing);
+    REQUIRE(run.score.swingAt(2) == tripletSwing);
+
+    const PickedPlay apart = pickedPlay(page, {"1", "4"});
+    REQUIRE(apart.spans.size() == 2);
+    REQUIRE(apart.score.initialSwingRatio == model::straightSwing);
+    REQUIRE(apart.score.swingAt(3) == tripletSwing);
+    REQUIRE(shownTickOf(apart.spans, 2 * barTicks) == 6 * barTicks); // the line jumps from pattern 1 to 4
+    REQUIRE(playTickOf(apart.spans, 3 * barTicks) == 2 * barTicks); // a bar of pattern 2: on to pattern 4
+    REQUIRE(pickedPlay(page, {"3"}).score.initialSwingRatio == tripletSwing);
+
+    REQUIRE(pickedPlay(page, {"9"}).score.measures.empty());
+    REQUIRE(shownTickOf({}, 77) == 77);
+    REQUIRE(playTickOf({}, 77) == 77);
+}
+
 TEST_CASE("rhythm folder: a page registered as rhythms comes back as patterns, apart from the licks")
 {
     const auto folder = std::filesystem::temp_directory_path() / "copycoach-tests" / "rhythms";

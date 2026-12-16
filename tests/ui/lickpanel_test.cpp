@@ -415,6 +415,34 @@ TEST_CASE("rhythm library: the app's own pages are there without registering, an
     REQUIRE_FALSE(remove.isEnabled());
     REQUIRE(panel.nameEdit()->isReadOnly());
     REQUIRE(panel.nameEdit()->parentWidget()->isHidden()); // nothing to edit on a page of the app's
+    REQUIRE(panel.pickedNote() == nullptr); // without the unpick action there is no row for picked patterns
+
+    // picked patterns: the session plays them alone and forgets them with their page
+    QAction unpick(nullptr);
+    LickPanel picking(f.theme, rhythms, LickPanel::Actions{&import, &remove, &unpick});
+    REQUIRE(picking.pickedNote()->text().contains(QStringLiteral("패턴 번호")));
+    picking.setPickedPatterns({QStringLiteral("2"), QStringLiteral("10")});
+    REQUIRE(picking.pickedPatterns() == QStringList{QStringLiteral("2"), QStringLiteral("10")});
+    REQUIRE(picking.pickedNote()->text().startsWith(QStringLiteral("고른 패턴 2 · 10")));
+    QSignalSpy cleared(&unpick, &QAction::triggered);
+    emit picking.pickedNote()->linkActivated(QStringLiteral("#")); // 비우기, the link the line ends in
+    REQUIRE(cleared.count() == 1);
+    QSignalSpy picked(&session, &RoutineSession::pickedPatternsChanged);
+    session.togglePattern("10");
+    REQUIRE(session.playScore().measures.size() == 2); // pattern 10's two bars of the page's four
+    REQUIRE(session.buildScore().measures.size() == 4);
+    session.setPlayingMeasure(1); // the engine's second bar is the page's fourth
+    REQUIRE(session.playingSlot() == 3);
+    session.setPlayingMeasure(-1);
+    REQUIRE(session.playTickOfSlot(2) == std::optional<model::Tick>(0));
+    session.pickPatternsThrough("2"); // back to the first: both, in the order picked
+    REQUIRE(session.pickedPatterns() == std::vector<std::string>{"10", "2"});
+    REQUIRE(session.playScore().measures.size() == 4);
+    rhythms.select("builtin-11"); // another page has none of these numbers
+    REQUIRE(session.pickedPatterns().empty());
+    REQUIRE(picked.count() == 3);
+    REQUIRE_FALSE(session.playTickOfSlot(0).has_value());
+    rhythms.select("builtin-2");
     rhythms.removeCurrent();
     rhythms.setName(QStringLiteral("mine"));
     REQUIRE(rhythms.licks().size() == 2);
