@@ -170,11 +170,11 @@ void RoutinePanes::showModule(const std::string &moduleId)
     applyVisibility();
 }
 
-/// The pane the module is about: the score under a lick, the board otherwise. It is the one that grows and
-/// shrinks with the window.
+/// The pane the module is about: the score under a lick or a page of rhythms, the board otherwise. It is the one that
+/// grows and shrinks with the window.
 QDockWidget *RoutinePanes::mainPane() const
 {
-    return pane(m_session->onLick() ? panel::Id::PaneScore : panel::Id::PaneFretboard);
+    return pane(m_session->onPhrase() ? panel::Id::PaneScore : panel::Id::PaneFretboard);
 }
 
 int RoutinePanes::ruleHeight() const
@@ -242,14 +242,15 @@ void RoutinePanes::keepSidePanes()
     setHeights(docks, sizes);
 }
 
-/// A column: the board, the keys, the score line; for the lick module the score first.
+/// A column: the board, the keys, the score line; for the lick and the rhythm module the score first
+/// (rhythm: user 2026-12-16 "릭처럼 위쪽에 악보").
 void RoutinePanes::placeDefault()
 {
     QDockWidget *score = pane(panel::Id::PaneScore);
     QDockWidget *board = pane(panel::Id::PaneFretboard);
     QDockWidget *keys = pane(panel::Id::PaneKeyboard);
     const std::array<QDockWidget *, 3> order =
-        m_session->onLick() ? std::array{score, board, keys} : std::array{board, keys, score};
+        m_session->onPhrase() ? std::array{score, board, keys} : std::array{board, keys, score};
     for (QDockWidget *dock : order) {
         removeDockWidget(dock);
     }
@@ -283,7 +284,7 @@ void RoutinePanes::sizeDefault()
         docks.push_back(keys);
         sizes.push_back(keysHeight);
     }
-    const bool lick = m_session->onLick();
+    const bool lick = m_session->onPhrase();
     QDockWidget *fixed = lick ? board : score; // the one with a height of its own
     QDockWidget *rest = lick ? score : board;
     // under a lick the board is the smaller of the two (user: "릭은 지판보다 악보가 커져야"): two fifths of the
@@ -313,7 +314,7 @@ void RoutinePanes::fitScorePane()
 {
     m_fitQueued = false;
     QDockWidget *score = pane(panel::Id::PaneScore);
-    const bool free = m_session->onLick() || score->isHidden() || !inColumn();
+    const bool free = m_session->onPhrase() || score->isHidden() || !inColumn();
     if (m_sizePending || free || QApplication::mouseButtons() != Qt::NoButton) {
         return;
     }

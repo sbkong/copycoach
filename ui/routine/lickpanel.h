@@ -10,6 +10,11 @@ class QLabel;
 class QLineEdit;
 class QListWidget;
 
+namespace cc::routine
+{
+struct Lick;
+}
+
 // The lick module's group in the inspector (docs/features/lick.md section 3): the genre to list, the licks, the
 // [등록…] and [삭제] buttons, and the current lick's name, genre and key. An empty library shows one sentence and
 // the register button. Everything it does goes through LickLibrary; the two actions are the shell's
@@ -47,6 +52,7 @@ private:
     void syncFilter();
     void syncList();
     void syncDetails();
+    [[nodiscard]] QString rowText(const routine::Lick &lick) const;
 
     const Theme *m_theme;
     LickLibrary *m_library;

@@ -242,30 +242,31 @@ QImage stacked(const std::vector<QImage> &images)
 TEST_CASE("scoreview: every rhythm pattern the app ships is engraved bar by bar")
 {
     // dotted, double-dotted, tied and mixed tuplets all come from one text format: none may lose a bar on the way.
-    // The hardest ones land in <build>/shots/rhythm-hard-patterns.png for a human look.
-    // The last six: cut time, 16ths in 2/4, four quarters in a bar of 3/4, and the duplets and quadruplets of 6/8,
-    // 9/8 and 12/8.
-    const std::set<std::string>
-        hard{"159", "182", "192", "257", "268", "269", "276", "866", "890", "1017", "1037", "1057", "1062"};
+    // A page is engraved as the routine shows it: one pattern a system. The pages with the hardest patterns land
+    // in <build>/shots/rhythm-hard-patterns.png for a human look: mixed tuplets (261~), four quarters in a bar of
+    // 3/4 (1011~), and the duplets and quadruplets of 6/8 (1031~) and 12/8 (1061~).
+    const std::set<std::string> hard{"builtin-261", "builtin-1011", "builtin-1031", "builtin-1061"};
     const routine::BuiltInRhythms shipped = routine::loadBuiltInRhythms(std::filesystem::path(CC_DATA_DIR) / "rhythms");
     REQUIRE(shipped.errors.empty());
     ScoreDocument document(std::filesystem::path(CC_VEROVIO_DATA_DIR));
     REQUIRE(document.ready());
     document.setPageWidth(1200);
-    std::string lost; // "number: bar" of every bar without a place on the page
+    document.setOneSystem(true); // breaks where the MEI says: before every pattern
+    const score::MeiOptions options{.notationOnly = true, .oneSystem = true, .breakAtSections = true};
+    std::string lost; // "page: bar" of every bar without a place on the page
     std::vector<QImage> looks;
-    for (const routine::Lick &pattern : shipped.patterns) {
-        if (!document.setScore(pattern.score) || document.pageCount() < 1) {
-            lost += pattern.name + ": not engraved\n";
+    for (const routine::Lick &pattern : shipped.pages) {
+        if (!document.setScore(pattern.score, options) || document.pageCount() != 1) {
+            lost += pattern.id + ": not engraved on one page\n";
             continue;
         }
         const ScoreDocument::Page &page = document.page(0);
         for (std::size_t bar = 0; bar < pattern.score.measures.size(); ++bar) {
             if (rectOf(page.geometry, "m-" + pattern.score.measures[bar].id).width() <= 0) {
-                lost += pattern.name + ": bar " + std::to_string(bar + 1) + "\n";
+                lost += pattern.id + ": bar " + std::to_string(bar + 1) + "\n";
             }
         }
-        if (hard.contains(pattern.name)) {
+        if (hard.contains(pattern.id)) {
             looks.push_back(firstPageOf(document));
         }
     }

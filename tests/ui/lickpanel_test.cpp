@@ -364,18 +364,20 @@ TEST_CASE("rhythm library: a registered page is patterns; the mode gives the not
     REQUIRE(later.slotList().size() == 4);
 }
 
-TEST_CASE("rhythm library: the app's own patterns are there without registering, and are not the user's to change")
+TEST_CASE("rhythm library: the app's own pages are there without registering, and are not the user's to change")
 {
-    // user 2026-12-15: the rhythms come with the program (rhythm.md section 16)
+    // user 2026-12-15: the rhythms come with the program (rhythm.md section 16); 2026-12-16: a page at a time,
+    // listed by its topic
     Fixture f("rhythm-builtin");
     const auto shipped = f.folder / "shipped";
     std::filesystem::create_directories(shipped);
     std::ofstream(shipped / "001.txt") << "chapter: Basics\ntitle: Quarters\n2: q q q q | h h\n10: w | w\n";
     std::ofstream(shipped / "002.txt") << "title: Broken\n3: q q q\n"; // does not add up: left out, reported
+    std::ofstream(shipped / "003.txt") << "chapter: Basics\ntitle: Halves\n11: h h\n";
     routine::RoutineState state;
     state.moduleId = "07";
-    state.modeId = "one-note";
-    state.rhythmId = "builtin-10"; // the one last practised
+    state.modeId = "scale";
+    state.rhythmId = "builtin-10"; // written while a pattern was the unit: the page that holds 10
     RoutineSession session{routine::builtInRoutineDefinition(), state};
     LickLibrary rhythms(f.folder / "user", session, routine::PhraseKind::Rhythm);
     QSignalSpy failed(&rhythms, &LickLibrary::failed);
@@ -383,21 +385,31 @@ TEST_CASE("rhythm library: the app's own patterns are there without registering,
     REQUIRE(failed.count() == 1);
     REQUIRE(rhythms.licks().size() == 2);
     REQUIRE(rhythms.current() != nullptr);
-    REQUIRE(rhythms.current()->name == "10");
-    REQUIRE(session.slotList().size() == 2); // its two bars, playable at once
+    REQUIRE(rhythms.current()->id == "builtin-2");
+    REQUIRE(rhythms.current()->name == "Quarters");
+    REQUIRE(session.slotList().size() == 4); // the page's four bars, playable at once
     REQUIRE(LickLibrary::isBuiltIn(*rhythms.current()));
+    // each pattern of the page starts the scale again: bar 3 (pattern 10) begins on the note bar 1 began on
+    const model::Score played = session.buildScore();
+    REQUIRE(played.sections.size() == 2);
+    REQUIRE(played.measures[2].beats.front().notes.front().fret == played.measures[0].beats.front().notes.front().fret);
+    REQUIRE(played.measures[2].beats.front().notes.front().string
+            == played.measures[0].beats.front().notes.front().string);
 
     QAction import(nullptr);
     QAction remove(nullptr);
     const LickPanel panel(f.theme, rhythms, LickPanel::Actions{&import, &remove});
     REQUIRE(panel.list()->count() == 2);
-    REQUIRE(panel.list()->item(0)->text() == QStringLiteral("2 · Quarters")); // by number, 2 before 10
+    REQUIRE(panel.list()->item(0)->text() == QStringLiteral("Quarters · 2~10")); // the topic, then its numbers
+    REQUIRE(panel.list()->item(1)->text() == QStringLiteral("Halves · 11"));
+    REQUIRE(panel.genreFilter()->findText(QStringLiteral("Basics")) >= 0); // the chapters are what the list filters by
     REQUIRE_FALSE(remove.isEnabled());
     REQUIRE(panel.nameEdit()->isReadOnly());
+    REQUIRE(panel.nameEdit()->parentWidget()->isHidden()); // nothing to edit on a page of the app's
     rhythms.removeCurrent();
     rhythms.setName(QStringLiteral("mine"));
     REQUIRE(rhythms.licks().size() == 2);
-    REQUIRE(rhythms.current()->name == "10");
+    REQUIRE(rhythms.current()->name == "Quarters");
     REQUIRE_FALSE(std::filesystem::exists(f.folder / "user")); // nothing of the app's is written to the user's folder
 
     // the user's own registered patterns stand beside them and stay editable
@@ -406,6 +418,7 @@ TEST_CASE("rhythm library: the app's own patterns are there without registering,
     REQUIRE_FALSE(LickLibrary::isBuiltIn(*rhythms.current()));
     REQUIRE(remove.isEnabled());
     REQUIRE_FALSE(panel.nameEdit()->isReadOnly());
+    REQUIRE_FALSE(panel.nameEdit()->parentWidget()->isHidden());
     rhythms.removeCurrent();
     REQUIRE(rhythms.licks().size() == 2);
 }

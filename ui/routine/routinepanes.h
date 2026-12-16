@@ -35,7 +35,7 @@ class RoutinePanes final : public QMainWindow
     Q_OBJECT
 public:
     /// Written into each saved arrangement; raise it when the default arrangement changes.
-    static constexpr int layoutVersion = 1;
+    static constexpr int layoutVersion = 2; // 2: the rhythm module's score first (2026-12-16)
 
     struct Content {
         RoutineScoreStrip *score = nullptr;

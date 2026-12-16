@@ -31,9 +31,9 @@ public:
                 RoutineSession &session,
                 routine::PhraseKind kind = routine::PhraseKind::Lick,
                 QObject *parent = nullptr);
-    /// The patterns that come with the app (<data>/rhythms, rhythm.md section 16), listed with the user's own from
-    /// then on. They are not the user's to rename or remove. A page that does not parse is reported through
-    /// failed(); the rest still come.
+    /// The pages of patterns that come with the app (<data>/rhythms, rhythm.md section 16), listed with the user's
+    /// own from then on: one page, one item (user 2026-12-16). They are not the user's to rename or remove. A page
+    /// that does not parse is reported through failed(); the rest still come.
     void addBuiltIn(const std::filesystem::path &folder);
     [[nodiscard]] static bool isBuiltIn(const routine::Lick &lick);
     [[nodiscard]] routine::PhraseKind kind() const;
@@ -59,13 +59,14 @@ signals:
 
 private:
     void reload(const std::string &selectId);
+    [[nodiscard]] std::string pageIdOf(const std::string &id) const;
     void store(routine::Lick lick); // saves the edited current lick and hands it to the session
 
     std::filesystem::path m_folder;
     RoutineSession *m_session;
     routine::PhraseKind m_kind;
     std::vector<routine::Lick> m_licks;
-    std::vector<routine::Lick> m_builtIn; // the patterns the app ships; never written to the folder
+    std::vector<routine::Lick> m_builtIn; // the pages the app ships; never written to the folder
     std::string m_startId; // the one last practised, as the state had it before the first load cleared what it missed
 };
 

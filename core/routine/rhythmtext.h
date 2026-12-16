@@ -12,7 +12,7 @@
 
 // The rhythm patterns the app ships (docs/features/rhythm.md section 16): pages of text under <data>/rhythms, read
 // at start so the rhythm module has its patterns without the user registering anything (user 2026-12-15). A page
-// is a topic with its numbered patterns, one a line:
+// is a topic with its numbered patterns, one a line, and it is practised as a page (user 2026-12-16):
 //
 //     chapter: 기본 리듬
 //     title: 8분음표
@@ -25,7 +25,7 @@
 namespace cc::routine
 {
 
-/// What a built-in pattern's id starts with ("builtin-31"); a registered one's id is a UUID.
+/// What a built-in page's id starts with ("builtin-31": the page that begins at 31); a registered one's id is a UUID.
 constexpr std::string_view builtInRhythmPrefix = "builtin-";
 
 struct RhythmPage { // NOLINT(bugprone-exception-escape) plain aggregate
@@ -38,15 +38,21 @@ struct RhythmPage { // NOLINT(bugprone-exception-escape) plain aggregate
 /// not add up to the meter is FileCorrupt, naming the line. `path` only names the page in errors.
 Result<RhythmPage> parseRhythmPage(std::string_view text, const std::filesystem::path &path);
 
+/// The page as one thing to practise: its patterns one after the other, each starting a section that carries the
+/// pattern's number (the score then shows the number and a pattern stands on a line of its own). id = the prefix
+/// and the first number, name = the topic, genre = the chapter, source = the numbers ("31~40"). A page without
+/// patterns gives a lick without bars.
+Lick rhythmPageLick(RhythmPage page);
+
 struct BuiltInRhythms { // NOLINT(bugprone-exception-escape) plain aggregate
-    std::vector<Lick> patterns; // in file-name order, then as written
+    std::vector<Lick> pages; // in file-name order: one page, one lick (rhythmPageLick)
     std::vector<Error> errors; // a page that would not parse: left out, the rest still come
 };
 
 /// Every *.txt of the folder; a folder that is not there is an empty list.
 BuiltInRhythms loadBuiltInRhythms(const std::filesystem::path &folder);
 
-/// True for a pattern that came with the app: it is not the user's to rename or remove.
+/// True for a page that came with the app: it is not the user's to rename or remove.
 bool isBuiltInRhythm(const Lick &pattern);
 
 } // namespace cc::routine

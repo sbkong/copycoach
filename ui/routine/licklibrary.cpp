@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <string_view>
 #include <utility>
 
 namespace cc::ui
@@ -31,14 +32,33 @@ LickLibrary::LickLibrary(std::filesystem::path folder,
 void LickLibrary::addBuiltIn(const std::filesystem::path &folder)
 {
     routine::BuiltInRhythms shipped = routine::loadBuiltInRhythms(folder);
-    m_builtIn = std::move(shipped.patterns);
+    m_builtIn = std::move(shipped.pages);
     for (const Error &error : shipped.errors) {
         emit failed(errorText(error));
     }
+    m_startId = pageIdOf(m_startId);
     // the one last practised may be one of these: the first load could not find it and fell back
     const routine::Lick *chosen = current();
     const bool keep = chosen != nullptr && (chosen->id == m_startId || m_startId.empty());
     reload(keep ? chosen->id : m_startId);
+}
+
+/// The id of the built-in page that holds `id`'s number: a state written while a pattern was the unit names a
+/// pattern ("builtin-35"), and the page starts at 31. Any other id comes back as it is.
+std::string LickLibrary::pageIdOf(const std::string &id) const
+{
+    const std::string_view prefix = routine::builtInRhythmPrefix;
+    if (!id.starts_with(prefix)) {
+        return id;
+    }
+    const int number = QString::fromStdString(id.substr(prefix.size())).toInt();
+    std::string page = id;
+    for (const routine::Lick &builtIn : m_builtIn) { // in number order: the last page that starts at or before it
+        if (QString::fromStdString(builtIn.id.substr(prefix.size())).toInt() <= number) {
+            page = builtIn.id;
+        }
+    }
+    return page;
 }
 
 bool LickLibrary::isBuiltIn(const routine::Lick &lick)
@@ -91,9 +111,15 @@ void LickLibrary::reload(const std::string &selectId)
     m_licks = m_builtIn; // the app's own first; the user's after them
     std::ranges::move(list.licks, std::back_inserter(m_licks));
     if (m_kind == routine::PhraseKind::Rhythm) { // patterns are numbered: 2 before 10, whatever day they came in
-        std::ranges::stable_sort(m_licks, [](const routine::Lick &a, const routine::Lick &b) {
-            const int left = QString::fromStdString(a.name).toInt();
-            const int right = QString::fromStdString(b.name).toInt();
+        // a page of the app's stands where its first number does (its name is its topic); the user's by its number
+        const auto numberOf = [](const routine::Lick &lick) {
+            const std::string_view prefix = routine::builtInRhythmPrefix;
+            const std::string &text = isBuiltIn(lick) ? lick.id.substr(prefix.size()) : lick.name;
+            return QString::fromStdString(text).toInt();
+        };
+        std::ranges::stable_sort(m_licks, [&numberOf](const routine::Lick &a, const routine::Lick &b) {
+            const int left = numberOf(a);
+            const int right = numberOf(b);
             return left != right ? left < right : a.name < b.name;
         });
     }

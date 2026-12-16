@@ -91,7 +91,13 @@ model::Score voicedPattern(const model::Score &pattern,
     score.initialKeySig = model::KeySignature{fifthsOfMajor(major), false};
     score.initialSwingRatio = swing ? tripletSwing : model::straightSwing;
     Walk walk{&line};
-    for (model::Measure &measure : score.measures) {
+    std::size_t nextSection = 0;
+    for (std::size_t m = 0; m < score.measures.size(); ++m) {
+        if (nextSection < score.sections.size() && score.sections[nextSection].startMeasure == m) {
+            walk = Walk{&line}; // a page of patterns: each one starts the line again
+            ++nextSection;
+        }
+        model::Measure &measure = score.measures[m];
         measure.keySig.reset();
         measure.swingRatio.reset();
         measure.chords.clear(); // a pattern names no harmony

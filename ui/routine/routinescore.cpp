@@ -187,13 +187,15 @@ void RoutineScoreStrip::rebuild()
     // notation, TAB, or both staves as a system (view.routine-staff "both", user 2026-12-11)
     const QString staff = m_settings->stringValue(setting::Key::ViewRoutineStaff);
     const bool tab = staff == QStringLiteral("tab");
-    // a routine pattern is one line whatever the width; a lick is a phrase of any length and wraps like a page
+    // a routine pattern is one line whatever the width; a lick is a phrase of any length and wraps like a page; a
+    // page of rhythm patterns breaks where its patterns start, each one a line under its number
     const bool oneSystem = !m_session->onLick();
     m_view->document().setOneSystem(oneSystem);
     m_view->setMeiOptions(score::MeiOptions{.tabOnly = tab,
                                             .notationOnly = !tab && staff != QStringLiteral("both"),
                                             .tempoMark = false,
                                             .oneSystem = oneSystem,
+                                            .breakAtSections = m_session->onRhythm(),
                                             .tabScalePercent = tabScalePercent,
                                             .tabRhythm = false});
     m_view->setScore(score);

@@ -353,6 +353,31 @@ TEST_CASE("mei: compound time beams its eighths in threes, simple time by the be
     REQUIRE(countOf(eighthsIn({5, 8}, 5), "<beam>") == 0); // not a meter of threes: the eighth stays the beat
 }
 
+TEST_CASE("mei: a break before each section puts every section on a system of its own")
+{
+    // A page of rhythm patterns (user 2026-12-16): each pattern a line under its number.
+    model::ScoreSpec spec;
+    const model::MeasureSpec bar{{{model::Dur::Whole, {{2, 5}}}}};
+    spec.measures = {bar, bar, bar, bar, bar, bar};
+    model::IdGenerator ids = model::IdGenerator::seeded(1);
+    model::Score score = model::buildScore(spec, ids);
+    score.sections = {model::Section{"p-1", 0, "1", {}},
+                      model::Section{"p-2", 2, "2", {}},
+                      model::Section{"p-3", 4, "3", {}}};
+    REQUIRE(countOf(writeMei(score, MeiOptions{.notationOnly = true}), "<sb") == 0);
+    REQUIRE(countOf(writeMei(score, MeiOptions{.notationOnly = true, .oneSystem = true}), "<sb") == 1);
+    const std::string mei =
+        writeMei(score, MeiOptions{.notationOnly = true, .oneSystem = true, .breakAtSections = true});
+    REQUIRE(countOf(mei, "<sb") == 3);
+    REQUIRE(mei.contains("mnum.visible=\"false\"")); // the section's label is the number that counts
+    vrv::Toolkit toolkit(false);
+    REQUIRE(toolkit.SetResourcePath(CC_VEROVIO_DATA_DIR));
+    toolkit.SetOptions(R"({"breaks": "encoded", "pageWidth": 2100, "adjustPageHeight": true})"); // as the strip
+    REQUIRE(toolkit.LoadData(mei));
+    REQUIRE(toolkit.GetPageCount() == 1);
+    REQUIRE(countOf(toolkit.RenderToSVG(1), "class=\"system\"") == 3);
+}
+
 TEST_CASE("mei: a note tied from the beat before is drawn once in the TAB and keeps its tie on the staff")
 {
     // User 2026-12-12: a tied 15 read "15 15" in the TAB, as if picked twice.

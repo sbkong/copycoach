@@ -99,6 +99,10 @@ void appendStaffDefs(pugi::xml_node group, const model::Score &score, std::size_
 void appendScoreDef(pugi::xml_node scoreNode, const model::Score &score, const MeiOptions &options)
 {
     pugi::xml_node scoreDef = scoreNode.append_child("scoreDef");
+    if (options.breakAtSections) {
+        // every system starts a section and stands under its label: a bar number beside it reads as a second label
+        scoreDef.append_attribute("mnum.visible") = "false";
+    }
     pugi::xml_node outer = scoreDef.append_child("staffGrp");
     for (std::size_t track = 0; track < score.tracks.size(); ++track) {
         pugi::xml_node group = outer.append_child("staffGrp");
@@ -267,7 +271,8 @@ void appendSections(pugi::xml_node scoreNode, const model::Score &score, const M
             section.append_attribute("label") = label.c_str();
             ++nextSection;
         }
-        if (ctx.measureIndex == 0 && options.oneSystem) {
+        const bool firstBar = ctx.measureIndex == 0 && options.oneSystem;
+        if (firstBar || (starting != nullptr && options.breakAtSections)) {
             section.append_child("sb");
         }
         appendMeasure(section, ctx, starting);

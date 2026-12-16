@@ -3,6 +3,7 @@
 #include "ui/routine/modulehead.h"
 
 #include "core/routine/definition.h"
+#include "core/routine/rhythmtext.h"
 #include "core/routine/timer.h"
 #include "core/theory/pitch.h"
 #include "core/theory/rudiment.h"
@@ -67,8 +68,8 @@ QString rudimentLine(const RoutineSession &session)
     return session.state().modeId == "pedal-tone" ? ModuleHead::tr("페달 · %1").arg(strings) : strings;
 }
 
-/// "8분음표 31번 · 스케일": the pattern's topic and number and the mode's name. Nothing registered: a word that
-/// says so.
+/// "8분음표 · 31~40 · 스케일": the page's topic, its numbers and the mode's name; a pattern the user registered
+/// is "8분음표 31번 · 스케일". Nothing registered: a word that says so.
 QString rhythmLine(const RoutineSession &session)
 {
     const routine::Lick *pattern = session.phrase(routine::PhraseKind::Rhythm);
@@ -76,6 +77,10 @@ QString rhythmLine(const RoutineSession &session)
         return ModuleHead::tr("등록한 리듬 없음");
     }
     const QString mode = session.mode() != nullptr ? QString::fromStdString(session.mode()->name) : QString();
+    if (routine::isBuiltInRhythm(*pattern)) {
+        return ModuleHead::tr("%1 · %2 · %3")
+            .arg(QString::fromStdString(pattern->name), QString::fromStdString(pattern->source), mode);
+    }
     const QString topic = QString::fromStdString(pattern->genre);
     const QString number = ModuleHead::tr("%1번").arg(QString::fromStdString(pattern->name));
     return ModuleHead::tr("%1 · %2").arg(topic.isEmpty() ? number : topic + QLatin1Char(' ') + number, mode);

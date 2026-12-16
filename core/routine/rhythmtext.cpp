@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <iterator>
 #include <optional>
 #include <sstream>
 
@@ -265,6 +266,28 @@ Result<RhythmPage> parseRhythmPage(std::string_view text, const std::filesystem:
     return std::move(reader.page);
 }
 
+Lick rhythmPageLick(RhythmPage page)
+{
+    Lick out;
+    if (page.patterns.empty()) {
+        return out;
+    }
+    const std::string first = page.patterns.front().name;
+    const std::string last = page.patterns.back().name;
+    out.id = std::string(builtInRhythmPrefix) + first;
+    out.name = page.title.empty() ? first : page.title;
+    out.genre = page.chapter;
+    out.source = first == last ? first : first + "~" + last;
+    out.key = LickKey{0, false, false};
+    out.score = page.patterns.front().score; // the track and the meter; the bars follow
+    out.score.measures.clear();
+    for (Lick &pattern : page.patterns) {
+        out.score.sections.push_back(model::Section{"p-" + pattern.name, out.score.measures.size(), pattern.name, {}});
+        std::ranges::move(pattern.score.measures, std::back_inserter(out.score.measures));
+    }
+    return out;
+}
+
 BuiltInRhythms loadBuiltInRhythms(const std::filesystem::path &folder)
 {
     BuiltInRhythms out;
@@ -285,7 +308,9 @@ BuiltInRhythms loadBuiltInRhythms(const std::filesystem::path &folder)
             out.errors.push_back(page.error());
             continue;
         }
-        std::ranges::move(page->patterns, std::back_inserter(out.patterns));
+        if (!page->patterns.empty()) {
+            out.pages.push_back(rhythmPageLick(std::move(*page)));
+        }
     }
     return out;
 }

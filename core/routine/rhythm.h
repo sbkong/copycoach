@@ -27,8 +27,9 @@ std::vector<theory::StringFret> rhythmLine(theory::PitchClass major, RhythmVoice
 
 /// The pattern with a note on every beat that sounds: the voice's line, one step a note, turning at either end
 /// without repeating the turning note. A beat the one before ties into holds that beat's note. Rests, lengths,
-/// ties, staccato and accents are the pattern's own. The key signature is the major key's; `swing` plays a pair of
-/// eighths long-short (the triplet feel), the notation staying as written.
+/// ties, staccato and accents are the pattern's own. A score in sections (a page of patterns) starts the line again
+/// at every section. The key signature is the major key's; `swing` plays a pair of eighths long-short (the triplet
+/// feel), the notation staying as written.
 model::Score voicedPattern(const model::Score &pattern,
                            theory::PitchClass major,
                            RhythmVoice voice,

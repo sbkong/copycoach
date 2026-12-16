@@ -27,6 +27,7 @@ namespace
 
 constexpr int keysPerMode = 12;
 constexpr int listRows = 6; // the list's height: this many licks, then it scrolls
+constexpr int rhythmListRows = 10; // a page of the book is one row; there are a hundred of them
 
 QLabel *secondary(const QString &text, const Theme &theme, QWidget *parent)
 {
@@ -90,11 +91,14 @@ void LickPanel::buildList(const Actions &actions)
                   this);
     layout->addWidget(m_empty);
     m_filter = new QComboBox(this);
-    m_filter->setAccessibleName(rhythm() ? tr("리듬 주제 보기") : tr("릭 장르 보기"));
+    m_filter->setAccessibleName(rhythm() ? tr("리듬 장 보기") : tr("릭 장르 보기"));
     layout->addWidget(m_filter);
     m_list = new QListWidget(this);
     m_list->setAccessibleName(rhythm() ? tr("리듬 목록") : tr("릭 목록"));
-    m_list->setFixedHeight((m_list->fontMetrics().height() + m_theme->spacing(theme::Spacing::Control)) * listRows);
+    const int rows = rhythm() ? rhythmListRows : listRows;
+    m_list->setFixedHeight((m_list->fontMetrics().height() + m_theme->spacing(theme::Spacing::Control)) * rows);
+    m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); // a long topic is cut short; its tip has all of it
+    m_list->setTextElideMode(Qt::ElideMiddle);
     layout->addWidget(m_list);
     auto *buttons = new QHBoxLayout();
     buttons->addWidget(actionButton(actions.import, tr("등록…"), this));
@@ -193,9 +197,8 @@ void LickPanel::syncList()
         if (!listed && &lick != current) {
             continue; // the current lick stays in sight whatever the genre shown
         }
-        // a lick by its name and key; a pattern by its number and the topic it stands under
-        const QString second = rhythm() ? QString::fromStdString(lick.genre) : keyName(lick.key.tonic, lick.key.minor);
-        auto *item = new QListWidgetItem(tr("%1 · %2").arg(QString::fromStdString(lick.name), second), m_list);
+        auto *item = new QListWidgetItem(rowText(lick), m_list);
+        item->setToolTip(item->text());
         item->setData(Qt::UserRole, QString::fromStdString(lick.id));
         if (&lick == current) {
             m_list->setCurrentItem(item);
@@ -203,10 +206,23 @@ void LickPanel::syncList()
     }
 }
 
+/// A lick by its name and key; a page of the app's rhythms by its topic and the numbers it holds ("8분음표 ·
+/// 31~40", user 2026-12-16: the topic, not a number); a pattern the user registered by its number and topic.
+QString LickPanel::rowText(const routine::Lick &lick) const
+{
+    const QString name = QString::fromStdString(lick.name);
+    if (!rhythm()) {
+        return tr("%1 · %2").arg(name, keyName(lick.key.tonic, lick.key.minor));
+    }
+    const std::string &second = LickLibrary::isBuiltIn(lick) ? lick.source : lick.genre;
+    return tr("%1 · %2").arg(name, QString::fromStdString(second));
+}
+
 void LickPanel::syncDetails()
 {
     const routine::Lick *lick = m_library->current();
-    m_details->setVisible(lick != nullptr);
+    // a page that came with the app has nothing to edit: the list already says what it is
+    m_details->setVisible(lick != nullptr && !LickLibrary::isBuiltIn(*lick));
     if (lick == nullptr) {
         return;
     }

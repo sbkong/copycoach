@@ -121,6 +121,38 @@ TEST_CASE("rhythm text: a line that is not read stops the page and names itself"
     REQUIRE(parsed("")->patterns.empty()); // nothing is not an error
 }
 
+TEST_CASE("rhythm text: a page is one thing to practise, its patterns in sections under their numbers")
+{
+    // user 2026-12-16: a page at a time, named by its topic, not four bars under a number
+    Result<RhythmPage> read = parsed("chapter: Basics\ntitle: Quarters\n31: q q q q | h h\n32: w\n33: h h | w | w\n");
+    REQUIRE(read);
+    const Lick page = rhythmPageLick(std::move(*read));
+    REQUIRE(page.id == "builtin-31");
+    REQUIRE(page.name == "Quarters");
+    REQUIRE(page.genre == "Basics");
+    REQUIRE(page.source == "31~33");
+    REQUIRE(isBuiltInRhythm(page));
+    REQUIRE(page.score.tracks.size() == 1);
+    REQUIRE(page.score.measures.size() == 6);
+    REQUIRE(page.score.sections.size() == 3);
+    REQUIRE(page.score.sections[1].startMeasure == 2);
+    REQUIRE(page.score.sections[1].letter == "32");
+    REQUIRE(page.score.sections[2].startMeasure == 3);
+    std::set<std::string> ids; // bars, beats and notes keep ids of their own across the patterns
+    for (const model::Measure &measure : page.score.measures) {
+        REQUIRE(ids.insert(measure.id).second);
+        for (const model::Beat &beat : measure.beats) {
+            REQUIRE(ids.insert(beat.id).second);
+        }
+    }
+    REQUIRE(rhythmPageLick(RhythmPage{}).score.measures.empty());
+    Result<RhythmPage> single = parsed("7: w\n"); // no title: the number names it
+    REQUIRE(single);
+    const Lick alone = rhythmPageLick(std::move(*single));
+    REQUIRE(alone.name == "7");
+    REQUIRE(alone.source == "7");
+}
+
 TEST_CASE("rhythm text: every page the app ships is read, and no number comes twice")
 {
     const auto folder = std::filesystem::path(CC_DATA_DIR) / "rhythms";
@@ -131,15 +163,20 @@ TEST_CASE("rhythm text: every page the app ships is read, and no number comes tw
     }
     INFO(problems);
     REQUIRE(shipped.errors.empty());
-    REQUIRE(shipped.patterns.size() >= 40);
+    REQUIRE(shipped.pages.size() >= 100);
     std::set<std::string> ids;
-    for (const Lick &pattern : shipped.patterns) {
-        INFO(pattern.id);
-        REQUIRE(ids.insert(pattern.id).second);
-        REQUIRE_FALSE(pattern.genre.empty()); // every page names its topic
-        REQUIRE_FALSE(pattern.score.measures.empty());
-        const model::Tick bar = model::measureTicks(pattern.score.initialTimeSig);
-        for (const model::Measure &measure : pattern.score.measures) {
+    std::set<std::string> numbers;
+    for (const Lick &page : shipped.pages) {
+        INFO(page.id);
+        REQUIRE(ids.insert(page.id).second);
+        REQUIRE_FALSE(page.name.empty()); // every page names its topic
+        REQUIRE_FALSE(page.genre.empty()); // and its chapter
+        REQUIRE_FALSE(page.score.measures.empty());
+        for (const model::Section &pattern : page.score.sections) {
+            REQUIRE(numbers.insert(pattern.letter).second);
+        }
+        const model::Tick bar = model::measureTicks(page.score.initialTimeSig);
+        for (const model::Measure &measure : page.score.measures) {
             model::Tick filled = 0;
             for (const model::Beat &beat : measure.beats) {
                 filled += beat.ticks();
@@ -147,5 +184,6 @@ TEST_CASE("rhythm text: every page the app ships is read, and no number comes tw
             REQUIRE(filled == bar);
         }
     }
-    REQUIRE(loadBuiltInRhythms(folder / "no-such-folder").patterns.empty());
+    REQUIRE(numbers.size() >= 1080);
+    REQUIRE(loadBuiltInRhythms(folder / "no-such-folder").pages.empty());
 }

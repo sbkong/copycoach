@@ -1908,6 +1908,17 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     REQUIRE(f.session.phrase(routine::PhraseKind::Rhythm) != nullptr);
     REQUIRE_FALSE(f.session.slotList().empty());
     REQUIRE_FALSE(head->moduleText().contains(QStringLiteral("등록한 리듬 없음")));
+    // a page at a time, the score first like a lick's (user 2026-12-16): the first page's ten patterns of four
+    // bars, named by its topic and its numbers, each pattern a line of the score
+    using Id = panel::Id;
+    REQUIRE(f.session.slotList().size() == 40);
+    REQUIRE(head->moduleText().contains(QStringLiteral("· 1~10 ·")));
+    REQUIRE(paneRect(shell, Id::PaneScore).top() < paneRect(shell, Id::PaneFretboard).top());
+    REQUIRE(paneRect(shell, Id::PaneScore).height() > paneRect(shell, Id::PaneFretboard).height());
+    const auto *page = shell.findChild<RoutineScoreStrip *>();
+    REQUIRE(page->view()->document().pageCount() == 1);
+    REQUIRE(page->wantedHeight() > page->height()); // ten lines of music: the pane scrolls
+    saveShot(shell, QStringLiteral("rhythm-page.png"));
     const std::filesystem::path file = std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(QString::fromStdWString(file.wstring()))});
@@ -1928,7 +1939,5 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     QTest::qWait(400);
     REQUIRE(head->moduleText().endsWith(QStringLiteral("· 스케일")));
     saveShot(shell, QStringLiteral("rhythm-scale.png"));
-    const auto *strip = shell.findChild<RoutineScoreStrip *>();
-    REQUIRE(strip->height() == strip->wantedHeight()); // one line of four bars
     std::filesystem::remove_all(f.userDir / "rhythms");
 }
