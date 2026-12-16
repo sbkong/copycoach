@@ -330,9 +330,10 @@ TEST_CASE("rhythm library: a registered page is patterns; the mode gives the not
     const model::Score oneNote = session.buildScore();
     // the feel starts as the file wrote it (the fixture has a triplet feel) and is the user's to overrule
     REQUIRE(oneNote.initialSwingRatio == routine::tripletSwing);
+    REQUIRE(session.state().options.at("feel") == "swing"); // and that is the one selected
     session.setOption("feel", "straight");
     REQUIRE(session.buildScore().initialSwingRatio == model::straightSwing);
-    session.setOption("feel", "written");
+    session.setOption("feel", "swing");
     REQUIRE(oneNote.initialTempoBpm == session.state().tempoBpm);
 
     session.setMode("scale");
@@ -346,11 +347,11 @@ TEST_CASE("rhythm library: a registered page is patterns; the mode gives the not
         const int above = theory::wrapPitchClass(pitch - pitchG);
         REQUIRE((above == 0 || above == 4 || above == 7 || above == 11));
     }
-    REQUIRE(session.state().options.at("feel") == "written"); // as the pattern is marked, until the user says
-    session.setOption("feel", "swing");
+    REQUIRE(session.state().options.at("feel") == "swing"); // the feel is the module's: this mode has it too
     REQUIRE(session.buildScore().initialSwingRatio > model::straightSwing);
-    session.setMode("one-note"); // the feel is the module's: another mode has it too
-    REQUIRE(session.state().options.at("feel") == "swing");
+    session.setOption("feel", "straight");
+    session.setMode("one-note");
+    REQUIRE(session.state().options.at("feel") == "straight");
     session.setMode("chord-tone");
     session.setCurrentKey(pitchA);
     REQUIRE(pitchClasses().contains(pitchA));
@@ -441,27 +442,14 @@ TEST_CASE("rhythm library: the app's own pages are there without registering, an
     QAction remove(nullptr);
     const LickPanel panel(f.theme, rhythms, LickPanel::Actions{&import, &remove});
     REQUIRE(panel.list()->count() == 2);
-    REQUIRE(panel.list()->item(0)->text() == QStringLiteral("Quarters · 2~10")); // the topic, then its numbers
-    REQUIRE(panel.list()->item(1)->text() == QStringLiteral("Halves · 11"));
+    REQUIRE(panel.list()->item(0)->text() == QStringLiteral("Quarters")); // the topic alone: no numbers
+    REQUIRE(panel.list()->item(1)->text() == QStringLiteral("Halves"));
     REQUIRE(panel.genreFilter()->findText(QStringLiteral("Basics")) >= 0); // the chapters are what the list filters by
     REQUIRE_FALSE(remove.isEnabled());
     REQUIRE(panel.nameEdit()->isReadOnly());
     REQUIRE(panel.nameEdit()->parentWidget()->isHidden()); // nothing to edit on a page of the app's
-    REQUIRE(panel.pickedNote() == nullptr); // without the unpick action there is no row for picked patterns
 
-    // picked patterns: the session plays them alone and forgets them with their page
-    QAction unpick(nullptr);
-    LickPanel picking(f.theme, rhythms, LickPanel::Actions{&import, &remove, &unpick});
-    REQUIRE(picking.pickedNote()->text().contains(QStringLiteral("패턴 번호")));
-    picking.setPickedPatterns({QStringLiteral("2"), QStringLiteral("10")});
-    REQUIRE(picking.pickedPatterns() == QStringList{QStringLiteral("2"), QStringLiteral("10")});
-    REQUIRE(picking.pickedNote()->text().startsWith(QStringLiteral("고른 패턴 2 · 10")));
-    REQUIRE(picking.pickedNote()->text().contains(QStringLiteral("모아 보기")));
-    picking.setPickedPatterns({QStringLiteral("2")}, true);
-    REQUIRE(picking.pickedNote()->text().contains(QStringLiteral("쪽 보기")));
-    QSignalSpy cleared(&unpick, &QAction::triggered);
-    emit picking.pickedNote()->linkActivated(QStringLiteral("clear")); // 비우기, the link the line ends in
-    REQUIRE(cleared.count() == 1);
+    // picked patterns: the session plays them alone
     QSignalSpy picked(&session, &RoutineSession::pickedPatternsChanged);
     session.togglePattern("10");
     REQUIRE(session.playScore().measures.size() == 2); // pattern 10's two bars of the page's four
@@ -511,15 +499,23 @@ TEST_CASE("rhythm library: the app's own pages are there without registering, an
     REQUIRE(rhythms.current()->name == "Quarters");
     REQUIRE_FALSE(std::filesystem::exists(f.folder / "user")); // nothing of the app's is written to the user's folder
 
-    // a page marked swing is swung until the user says otherwise, and the choice goes with them to the next page
+    // a page marked swing: that feel is the one selected, its patterns say "Swing feel", and it is swung until the
+    // user says otherwise; another page brings its own feel back
     rhythms.select("builtin-11");
+    REQUIRE(session.state().options.at("feel") == "swing");
     REQUIRE(session.buildScore().initialSwingRatio > model::straightSwing);
+    REQUIRE(session.buildScore().sections.front().name == "Swing feel");
     session.setOption("feel", "straight");
     REQUIRE(session.buildScore().initialSwingRatio == model::straightSwing);
+    REQUIRE(session.buildScore().sections.front().name.empty());
     rhythms.select("builtin-2");
-    REQUIRE(session.state().options.at("feel") == "straight");
-    session.setOption("feel", "written");
-    REQUIRE(session.buildScore().initialSwingRatio == model::straightSwing); // page 2 has no mark: straight
+    REQUIRE(session.state().options.at("feel") == "straight"); // page 2 has no mark
+    REQUIRE(session.buildScore().sections.front().name.empty());
+    session.setOption("feel", "swing"); // by hand: every pattern of the page
+    REQUIRE(session.buildScore().sections.back().name == "Swing feel");
+    rhythms.select("builtin-11");
+    rhythms.select("builtin-2");
+    REQUIRE(session.state().options.at("feel") == "straight"); // chosen again: as marked again
     REQUIRE(rhythms.licks().size() == 2);
 
     // the user's own registered patterns stand beside them and stay editable

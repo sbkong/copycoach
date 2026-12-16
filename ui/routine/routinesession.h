@@ -58,8 +58,9 @@ public:
     [[nodiscard]] bool onLick() const; // module 06 is on screen
     /// The same for either kind of registered content: a lick (module 06) or a rhythm pattern (module 07, kept in
     /// the lick's shape: rhythm.md section 14). A pattern is given notes in the current key by the mode (one note,
-    /// scale, chord tones) and played as it is marked, straight or swung by the feel option (the module's, shared
-    /// by its modes; not kept between runs).
+    /// scale, chord tones). The feel option shows what the page is marked with and each pattern is played as
+    /// marked, until the user picks one: then all of it is played so, until another page is chosen (the option is
+    /// the module's, shared by its modes, and not kept between runs).
     void setPhrase(routine::PhraseKind kind, std::optional<routine::Lick> phrase);
     [[nodiscard]] const routine::Lick *phrase(routine::PhraseKind kind) const;
     [[nodiscard]] bool onRhythm() const; // module 07 is on screen
@@ -149,6 +150,8 @@ private:
     bool addPick(const std::string &number); // from the page being practised; false when refused
     void picksChanged(); // after m_picks changed
     void refreshPickedPage();
+    [[nodiscard]] routine::RhythmFeel shownFeel() const;
+    void followShownFeel();
     [[nodiscard]] std::vector<Slot> lickSlots(); // moves the lick to the current key
     [[nodiscard]] routine::Voicing lickPositionsAt(model::Tick tick) const;
     [[nodiscard]] std::optional<routine::Voicing> runPositionAt(model::Tick tick) const;
@@ -177,6 +180,7 @@ private:
     std::vector<PickedPattern> m_picks; // module 07: the picked patterns, by number
     std::string m_pickAnchor; // the number picked last on the page being practised: where Shift starts from
     bool m_showPicked = false; // the picked together are on screen instead of the page
+    bool m_feelFollows = true; // module 07: the feel option shows what the page is marked with; false once chosen
     routine::Lick m_pickedPage; // the picked as one page, while they are shown
     routine::PickedPlay m_play; // the page view: what its picked patterns play; empty = all of what is on screen
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;

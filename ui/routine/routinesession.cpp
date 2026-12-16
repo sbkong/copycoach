@@ -144,12 +144,16 @@ void RoutineSession::setPhrase(routine::PhraseKind kind, std::optional<routine::
 {
     const bool rhythm = kind == routine::PhraseKind::Rhythm;
     std::optional<routine::Lick> &held = rhythm ? m_rhythm : m_lick;
+    const std::string before = held ? held->id : std::string();
     held = std::move(phrase);
     (rhythm ? m_state.rhythmId : m_state.lickId) = held ? held->id : std::string();
     const bool leftPicked = rhythm && m_showPicked; // a page was chosen: it is what the user wants to see
     if (rhythm) {
         m_showPicked = false;
         m_pickAnchor.clear();
+    }
+    if (rhythm && (leftPicked || m_state.rhythmId != before)) {
+        followShownFeel(); // another page: the feel is the one it is marked with
     }
     if (rhythm ? onRhythm() : onLick()) {
         rebuild();
@@ -190,14 +194,10 @@ routine::RhythmVoice voiceOf(const std::string &modeId)
 /// The rhythm module's feel belongs to the module, not to one of its modes: set under one, it holds under all.
 constexpr const char *feelOption = "feel";
 
-routine::RhythmFeel feelOf(const std::map<std::string, std::string> &options)
-{
-    const auto feel = options.find(feelOption);
-    if (feel == options.end() || feel->second == "written") {
-        return routine::RhythmFeel::Written;
-    }
-    return feel->second == "swing" ? routine::RhythmFeel::Swing : routine::RhythmFeel::Straight;
-}
+/// What the score says of a pattern that is swung, where its number used to stand (user 2026-12-16: no numbers
+/// on the score, and "Swing feel" where it applies; a straight pattern says nothing).
+constexpr const char *swingFeelMark = "Swing feel";
+constexpr const char *rhythmModuleId = "07";
 
 } // namespace
 
@@ -213,11 +213,12 @@ std::vector<Slot> RoutineSession::lickSlots()
         return {};
     }
     if (onRhythm()) {
-        m_lickScore = routine::voicedPattern(shown->score,
-                                             m_state.currentKey,
-                                             voiceOf(m_state.modeId),
-                                             feelOf(m_state.options),
-                                             m_tuning);
+        m_lickScore =
+            routine::voicedPattern(shown->score, m_state.currentKey, voiceOf(m_state.modeId), shownFeel(), m_tuning);
+        for (model::Section &pattern : m_lickScore.sections) {
+            const bool swung = m_lickScore.swingAt(pattern.startMeasure) != model::straightSwing;
+            pattern.name = swung ? swingFeelMark : "";
+        }
     } else {
         m_lickScore = routine::transposedLick(*shown, m_state.currentKey);
     }
@@ -453,6 +454,7 @@ void RoutineSession::setOption(const std::string &name, const std::string &value
     }
     m_state.options[name] = value;
     m_state.modeOptions[m_state.modeId] = m_state.options;
+    m_feelFollows = m_feelFollows && name != feelOption; // said by hand: the whole page is played that way
     if (const routine::ModuleDefinition *mod = module(); name == feelOption && mod != nullptr) {
         for (const routine::ModeDefinition &other : mod->modes) {
             m_state.modeOptions[other.id][name] = value;
@@ -641,6 +643,37 @@ std::vector<std::string> RoutineSession::pickedOnPage() const
     return numbers;
 }
 
+/// Following: every pattern as it is marked. Once the user picked a feel, all of what is on screen is played so.
+routine::RhythmFeel RoutineSession::shownFeel() const
+{
+    if (m_feelFollows) {
+        return routine::RhythmFeel::Written;
+    }
+    const auto feel = m_state.options.find(feelOption);
+    const bool swing = feel != m_state.options.end() && feel->second == "swing";
+    return swing ? routine::RhythmFeel::Swing : routine::RhythmFeel::Straight;
+}
+
+/// The feel option shows what the content on screen is marked with (its first pattern's, where a page changes on
+/// the way) and the patterns are played as marked, until the user picks a feel (user 2026-12-16: no "기본"; the
+/// score says which, and that one is selected).
+void RoutineSession::followShownFeel()
+{
+    m_feelFollows = true;
+    const routine::Lick *shown = showingPicked() ? &m_pickedPage : phrase(routine::PhraseKind::Rhythm);
+    const bool swing = shown != nullptr && shown->score.initialSwingRatio != model::straightSwing;
+    const std::string value = swing ? "swing" : "straight";
+    const auto rhythm = std::ranges::find(m_definition.modules, rhythmModuleId, &routine::ModuleDefinition::id);
+    if (rhythm != m_definition.modules.end()) {
+        for (const routine::ModeDefinition &mode : rhythm->modes) {
+            m_state.modeOptions[mode.id][feelOption] = value;
+        }
+    }
+    if (onRhythm()) {
+        m_state.options[feelOption] = value;
+    }
+}
+
 bool RoutineSession::showingPicked() const
 {
     return m_showPicked && !m_picks.empty();
@@ -786,6 +819,10 @@ void RoutineSession::setShowingPicked(bool on)
         return;
     }
     m_showPicked = wanted;
+    if (wanted) {
+        refreshPickedPage();
+    }
+    followShownFeel();
     rebuild();
     emit pickedPatternsChanged();
 }

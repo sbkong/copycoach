@@ -23,6 +23,7 @@ namespace cc::ui
 
 class ChordBalloon;
 class ChordLegend;
+class PickBar;
 class RoutineSession;
 class ScoreView;
 class Settings;
@@ -52,6 +53,7 @@ public:
     void hideBalloon();
     [[nodiscard]] const ChordBalloon *balloon() const; // nullptr until the first hover
     [[nodiscard]] const ChordLegend *legend() const; // the key to the chord colours; hidden when there are none
+    [[nodiscard]] PickBar *pickBar() const; // rhythm module: the two views and what is picked; hidden elsewhere
 
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -77,6 +79,7 @@ private:
     RoutineSession *m_session;
     ScoreView *m_view;
     ChordLegend *m_legend;
+    PickBar *m_pickBar;
     std::optional<model::Tick> m_playhead;
     int m_wanted = 0; // the engraving's height
     bool m_free = false;

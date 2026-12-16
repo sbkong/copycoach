@@ -81,7 +81,7 @@ TEST_CASE("definition: data/routines/default.json loads and equals the built-in 
     REQUIRE(builtIn.modules[5].id == "07");
     REQUIRE(builtIn.modules[5].modes.size() == 3);
     REQUIRE(builtIn.modules[5].modes.front().id == "one-note");
-    REQUIRE(builtIn.modules[5].modes.front().options.at("feel").front() == "written");
+    REQUIRE(builtIn.modules[5].modes.front().options.at("feel").front() == "straight");
 }
 
 TEST_CASE("definition: broken files are reported as values, not crashes")

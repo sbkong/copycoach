@@ -163,19 +163,22 @@ void appendTempo(const MeasureContext &ctx, double bpm)
 
 void appendSectionLabel(const MeasureContext &ctx, const model::Section &section)
 {
+    const bool letter = ctx.options->sectionLetters && !section.letter.empty();
+    if (!letter && section.name.empty()) {
+        return; // nothing to write
+    }
     pugi::xml_node dir = pugi::xml_node(ctx.measureNode).append_child("dir");
     dir.append_attribute("xml:id") = ("sd-" + section.id).c_str();
     dir.append_attribute("staff") = 1;
     dir.append_attribute("tstamp") = "1";
     dir.append_attribute("place") = "above";
-    if (!section.letter.empty()) {
+    if (letter) {
         pugi::xml_node rend = dir.append_child("rend");
         rend.append_attribute("fontweight") = "bold";
         rend.text().set(section.letter.c_str());
     }
     if (!section.name.empty()) {
-        dir.append_child(pugi::node_pcdata)
-            .set_value((section.letter.empty() ? section.name : " " + section.name).c_str());
+        dir.append_child(pugi::node_pcdata).set_value((letter ? " " + section.name : section.name).c_str());
     }
 }
 

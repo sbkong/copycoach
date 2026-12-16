@@ -25,6 +25,7 @@
 #include "ui/routine/instrumentpanel.h"
 #include "ui/routine/modulehead.h"
 #include "ui/routine/optionnames.h"
+#include "ui/routine/pickbar.h"
 #include "ui/routine/routinehelp.h"
 #include "ui/routine/routinepanes.h"
 #include "ui/routine/routinescore.h"
@@ -54,6 +55,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QListWidget>
 #include <QMenuBar>
 #include <QMimeData>
 #include <QPointer>
@@ -1912,7 +1914,7 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     // bars, named by its topic and its numbers, each pattern a line of the score
     using Id = panel::Id;
     REQUIRE(f.session.slotList().size() == 40);
-    REQUIRE(head->moduleText().contains(QStringLiteral("· 1~10 ·")));
+    REQUIRE_FALSE(head->moduleText().contains(QStringLiteral("1~10"))); // the topic alone: no numbers
     REQUIRE(paneRect(shell, Id::PaneScore).top() < paneRect(shell, Id::PaneFretboard).top());
     REQUIRE(paneRect(shell, Id::PaneScore).height() > paneRect(shell, Id::PaneFretboard).height());
     const auto *page = shell.findChild<RoutineScoreStrip *>();
@@ -1923,11 +1925,18 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     // a click on a pattern's number picks it: only the picked are played, the rest of the page goes pale
     // (user 2026-12-16 "A ㄱㄱ", rhythm.md section 19)
     ScoreView *sheet = page->view();
-    const auto labelOf = [sheet](std::size_t section) {
-        const std::optional<QRectF> label = sheet->rectFor("sd-" + sheet->score().sections[section].id);
-        REQUIRE(label.has_value());
-        return label->center().toPoint();
+    const auto labelOf = [sheet](std::size_t section) { // the head of the pattern's line: its clef
+        const std::optional<QRectF> head = sheet->sectionHeadRect(section);
+        REQUIRE(head.has_value());
+        return head->center().toPoint();
     };
+    // the line above the music: 쪽 is up, 고른 것 waits for a pick, and a sentence says how to pick
+    PickBar *bar = page->pickBar();
+    REQUIRE(bar->isVisible());
+    REQUIRE(bar->pageButton()->isChecked());
+    REQUIRE_FALSE(bar->pickedButton()->isEnabled());
+    REQUIRE(bar->clearButton()->isHidden());
+    REQUIRE(bar->note()->text().contains(QStringLiteral("음자리표")));
     QAction *unpick = f.actions.action(action::Id::RoutineRhythmUnpick);
     const std::int64_t pageTicks = audio.lengthTicks();
     QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, labelOf(1));
@@ -1949,19 +1958,46 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     f.session.setMode("scale"); // the same page in another mode: the picks stay
     REQUIRE(f.session.pickedPatterns().size() == 2);
     f.session.setMode("one-note");
-    // the picked together: the score is theirs alone, and the head line says how many
-    f.actions.action(action::Id::RoutineRhythmPickedView)->trigger();
+    // the picked together (고른 것 on the line above the music): the score is theirs alone, the head line says
+    // how many, and no number stands on the score
+    REQUIRE(bar->note()->text() == QStringLiteral("고른 패턴 2개"));
+    REQUIRE(bar->pickedButton()->isEnabled());
+    bar->pickedButton()->click();
     REQUIRE(f.session.showingPicked());
+    REQUIRE(bar->pickedButton()->isChecked());
+    REQUIRE_FALSE(sheet->rectFor("sd-" + sheet->score().sections[0].id).has_value());
     REQUIRE(f.session.slotList().size() == 8);
     REQUIRE(head->moduleText().contains(QStringLiteral("고른 패턴 2개")));
     REQUIRE(audio.lengthTicks() == 2 * patternTicks);
     QTest::qWait(900); // the docks settle and the score is engraved again at the pane's width
     saveShot(shell, QStringLiteral("rhythm-picked-together.png"));
-    f.actions.action(action::Id::RoutineRhythmPickedView)->trigger();
+    f.actions.action(action::Id::RoutineRhythmPickedView)->trigger(); // the palette's way back
     REQUIRE_FALSE(f.session.showingPicked());
+    REQUIRE(bar->pageButton()->isChecked());
     REQUIRE(f.session.slotList().size() == 40);
-    unpick->trigger();
+    bar->clearButton()->click();
     REQUIRE(f.session.pickedPatterns().empty());
+    REQUIRE(bar->clearButton()->isHidden());
+    f.session.togglePattern("1");
+    unpick->trigger(); // the palette's 비우기
+    REQUIRE(f.session.pickedPatterns().empty());
+
+    // a page marked swing: 스윙 is the feel selected, and its patterns say "Swing feel" where a number used to stand
+    QListWidget *pages = nullptr;
+    for (QListWidget *list : shell.findChildren<QListWidget *>()) {
+        pages = list->accessibleName() == QStringLiteral("리듬 목록") ? list : pages;
+    }
+    REQUIRE(pages != nullptr);
+    REQUIRE_FALSE(pages->item(0)->text().contains(QStringLiteral("1~10")));
+    pages->setCurrentRow(34); // the page that starts at pattern 341
+    REQUIRE(f.session.phrase(routine::PhraseKind::Rhythm)->id == "builtin-341");
+    REQUIRE(f.session.state().options.at("feel") == "swing");
+    REQUIRE(f.session.buildScore().sections.front().name == "Swing feel");
+    QTest::qWait(600);
+    REQUIRE(sheet->rectFor("sd-" + sheet->score().sections[0].id).has_value()); // the words are on the score
+    saveShot(shell, QStringLiteral("rhythm-swing.png"));
+    pages->setCurrentRow(0);
+    REQUIRE(f.session.state().options.at("feel") == "straight");
     REQUIRE(audio.lengthTicks() == pageTicks);
     const std::filesystem::path file = std::filesystem::path(CC_FIXTURE_DIR) / "score" / "gp-fixture.gp";
     QMimeData mime;

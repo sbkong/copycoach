@@ -370,6 +370,12 @@ TEST_CASE("mei: a break before each section puts every section on a system of it
         writeMei(score, MeiOptions{.notationOnly = true, .oneSystem = true, .breakAtSections = true});
     REQUIRE(countOf(mei, "<sb") == 3);
     REQUIRE(mei.contains("mnum.visible=\"false\"")); // the section's label is the number that counts
+    // without letters only a section's name is written: the rhythm page shows "Swing feel", never a number
+    score.sections[1].name = "Swing feel";
+    const std::string plain = writeMei(score, MeiOptions{.notationOnly = true, .sectionLetters = false});
+    REQUIRE(countOf(plain, "<dir ") == 1);
+    REQUIRE(plain.contains("Swing feel"));
+    REQUIRE_FALSE(plain.contains("fontweight=\"bold\""));
     vrv::Toolkit toolkit(false);
     REQUIRE(toolkit.SetResourcePath(CC_VEROVIO_DATA_DIR));
     toolkit.SetOptions(R"({"breaks": "encoded", "pageWidth": 2100, "adjustPageHeight": true})"); // as the strip

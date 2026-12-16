@@ -26,8 +26,6 @@ namespace
 {
 
 constexpr int keysPerMode = 12;
-constexpr const char *viewLink = "view"; // the two links of the picked-patterns line
-constexpr const char *clearLink = "clear";
 constexpr int listRows = 6; // the list's height: this many licks, then it scrolls
 constexpr int rhythmListRows = 10; // a page of the book is one row; there are a hundred of them
 
@@ -77,7 +75,6 @@ LickPanel::LickPanel(const Theme &theme, LickLibrary &library, Actions actions, 
     layout->addWidget(title);
     layout->addWidget(makeTitleRule(theme, this));
     buildList(actions);
-    buildPicked(actions);
     buildDetails();
     connect(m_library, &LickLibrary::changed, this, &LickPanel::sync);
     sync();
@@ -114,56 +111,6 @@ void LickPanel::buildList(const Actions &actions)
             m_library->select(item->data(Qt::UserRole).toString().toStdString());
         }
     });
-}
-
-/// Rhythm: one line for the patterns picked on the score, ending in the word that forgets them (a link in the
-/// sentence: a button at the row's end fell off a narrow inspector). Nothing picked: the sentence that says how.
-void LickPanel::buildPicked(const Actions &actions)
-{
-    if (actions.unpick == nullptr) {
-        return;
-    }
-    m_picked = secondary(QString(), *m_theme, this);
-    m_picked->setTextFormat(Qt::RichText);
-    // a rich-text label asks for the width of its longest line: it must wrap inside the inspector, not widen it
-    m_picked->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    m_picked->setAccessibleName(tr("고른 패턴"));
-    connect(m_picked, &QLabel::linkActivated, this, [actions](const QString &link) {
-        QAction *action = link == QLatin1String(viewLink) ? actions.pickedView : actions.unpick;
-        if (action != nullptr) {
-            action->trigger();
-        }
-    });
-    qobject_cast<QVBoxLayout *>(layout())->addWidget(m_picked);
-    setPickedPatterns({});
-}
-
-/// "고른 패턴 2 · 4 · 모아 보기 · 비우기": the numbers, the word that shows them together (or goes back to the page)
-/// and the word that forgets them.
-void LickPanel::setPickedPatterns(const QStringList &numbers, bool shownTogether)
-{
-    if (m_picked == nullptr) {
-        return;
-    }
-    m_pickedNumbers = numbers;
-    if (numbers.isEmpty()) {
-        m_picked->setText(
-            tr("악보의 패턴 번호 선택 시 해당 패턴만 반복합니다. 다른 쪽의 패턴도 함께 고를 수 있습니다."));
-        return;
-    }
-    const QString view = shownTogether ? tr("쪽 보기") : tr("모아 보기");
-    m_picked->setText(tr("고른 패턴 %1 · <a href=\"%2\">%3</a> · <a href=\"%4\">비우기</a>")
-                          .arg(numbers.join(tr(" · ")), QLatin1String(viewLink), view, QLatin1String(clearLink)));
-}
-
-QStringList LickPanel::pickedPatterns() const
-{
-    return m_pickedNumbers;
-}
-
-QLabel *LickPanel::pickedNote() const
-{
-    return m_picked;
 }
 
 /// 이름 · 장르 · 키 of the current lick; each edit is saved when it is finished.
@@ -259,16 +206,15 @@ void LickPanel::syncList()
     }
 }
 
-/// A lick by its name and key; a page of the app's rhythms by its topic and the numbers it holds ("8분음표 ·
-/// 31~40", user 2026-12-16: the topic, not a number); a pattern the user registered by its number and topic.
+/// A lick by its name and key; a page of the app's rhythms by its topic alone (user 2026-12-16: no numbers); a
+/// pattern the user registered by its number and topic.
 QString LickPanel::rowText(const routine::Lick &lick) const
 {
     const QString name = QString::fromStdString(lick.name);
     if (!rhythm()) {
         return tr("%1 · %2").arg(name, keyName(lick.key.tonic, lick.key.minor));
     }
-    const std::string &second = LickLibrary::isBuiltIn(lick) ? lick.source : lick.genre;
-    return tr("%1 · %2").arg(name, QString::fromStdString(second));
+    return LickLibrary::isBuiltIn(lick) ? name : tr("%1 · %2").arg(name, QString::fromStdString(lick.genre));
 }
 
 void LickPanel::syncDetails()

@@ -23,10 +23,11 @@ namespace cc::ui
 namespace
 {
 
-constexpr double labelReachXPx = 12.0; // room round a section label that still counts as a click on it
-constexpr double labelReachYPx = 8.0;
-constexpr double ovalReachXPx = 11.0; // the marker oval past a picked label's sides, above and below
-constexpr double ovalReachYPx = 2.0;
+// The head of a section's line, taken from its first bar's box: the clef stands at the bar's left end. The oval
+// round a picked one is this box, and a click inside it picks.
+constexpr double headLeftPx = 6.0; // left of the bar's box
+constexpr double headWidthPx = 40.0;
+constexpr double headReachYPx = 12.0; // the clef is taller than the staff
 constexpr double veilReachYPx = 14.0; // the veil over a section that is not picked: its stems too, not its label
 constexpr float unpickedVeilAlpha = 0.62F;
 constexpr double paperRadiusPx = 4.0; // when the theme has no control radius
@@ -378,7 +379,7 @@ void ScoreView::resizeEvent(QResizeEvent *event)
 void ScoreView::mousePressEvent(QMouseEvent *event)
 {
     const auto beat = beatAt(event->pos());
-    if (const auto label = m_strip && m_sectionPicking ? sectionLabelAt(event->pos()) : std::nullopt) {
+    if (const auto label = m_strip && m_sectionPicking ? sectionHeadAt(event->pos()) : std::nullopt) {
         emit sectionClicked(*label, (event->modifiers() & Qt::ShiftModifier) != 0);
         return;
     }
@@ -501,13 +502,24 @@ void ScoreView::setSectionPicking(bool on)
     m_sectionPicking = on;
 }
 
-std::optional<std::size_t> ScoreView::sectionLabelAt(QPoint viewportPoint)
+std::optional<QRectF> ScoreView::sectionHeadRect(std::size_t section)
+{
+    const std::size_t first = section < m_score.sections.size() ? m_score.sections[section].startMeasure : 0;
+    if (section >= m_score.sections.size() || first >= m_score.measures.size()) {
+        return std::nullopt;
+    }
+    const std::optional<QRectF> bar = rectFor("m-" + m_score.measures[first].id);
+    if (!bar) {
+        return std::nullopt;
+    }
+    return QRectF(bar->left() - headLeftPx, bar->top() - headReachYPx, headWidthPx, bar->height() + (2 * headReachYPx));
+}
+
+std::optional<std::size_t> ScoreView::sectionHeadAt(QPoint viewportPoint)
 {
     for (std::size_t i = 0; i < m_score.sections.size(); ++i) {
-        const std::optional<QRectF> label = rectFor("sd-" + m_score.sections[i].id);
-        const bool hit = label
-            && label->adjusted(-labelReachXPx, -labelReachYPx, labelReachXPx, labelReachYPx).contains(viewportPoint);
-        if (hit) {
+        const std::optional<QRectF> head = sectionHeadRect(i);
+        if (head && head->contains(viewportPoint)) {
             return i;
         }
     }
@@ -529,8 +541,8 @@ std::optional<QRectF> ScoreView::sectionBarsRect(std::size_t section)
     return box;
 }
 
-/// With something picked: the picked sections keep their ink and get the marker oval round their label; the bars
-/// of the others go pale under a veil of paper, their labels staying readable to be picked next.
+/// With something picked: the picked sections keep their ink and get the marker oval round the head of their
+/// line; the bars of the others go pale under a veil of paper.
 void ScoreView::paintPickedSections(QPainter &painter)
 {
     if (m_pickedSections.empty()) {
@@ -540,10 +552,9 @@ void ScoreView::paintPickedSections(QPainter &painter)
     veil.setAlphaF(unpickedVeilAlpha);
     for (std::size_t i = 0; i < m_score.sections.size(); ++i) {
         const bool picked = m_pickedSections.contains(m_score.sections[i].id);
-        const std::optional<QRectF> mark = picked ? rectFor("sd-" + m_score.sections[i].id) : sectionBarsRect(i);
+        const std::optional<QRectF> mark = picked ? sectionHeadRect(i) : sectionBarsRect(i);
         if (mark && picked) {
-            const QRectF round = mark->adjusted(-ovalReachXPx, -ovalReachYPx, ovalReachXPx, ovalReachYPx);
-            paintChalkOval(painter, round, *m_theme);
+            paintChalkOval(painter, *mark, *m_theme);
         } else if (mark) {
             painter.fillRect(mark->adjusted(0.0, -veilReachYPx, 0.0, veilReachYPx), veil);
         }

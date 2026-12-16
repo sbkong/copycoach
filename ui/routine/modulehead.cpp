@@ -68,7 +68,7 @@ QString rudimentLine(const RoutineSession &session)
     return session.state().modeId == "pedal-tone" ? ModuleHead::tr("페달 · %1").arg(strings) : strings;
 }
 
-/// "8분음표 · 31~40 · 스케일": the page's topic, its numbers and the mode's name; a pattern the user registered
+/// "8분음표 · 스케일": the page's topic and the mode's name; a pattern the user registered
 /// is "8분음표 31번 · 스케일". Nothing registered: a word that says so.
 QString rhythmLine(const RoutineSession &session)
 {
@@ -80,9 +80,8 @@ QString rhythmLine(const RoutineSession &session)
     if (session.showingPicked()) { // "고른 패턴 5개 · 스케일"
         return ModuleHead::tr("고른 패턴 %1개 · %2").arg(session.pickedPatterns().size()).arg(mode);
     }
-    if (routine::isBuiltInRhythm(*pattern)) {
-        return ModuleHead::tr("%1 · %2 · %3")
-            .arg(QString::fromStdString(pattern->name), QString::fromStdString(pattern->source), mode);
+    if (routine::isBuiltInRhythm(*pattern)) { // the topic alone: no numbers (user 2026-12-16)
+        return ModuleHead::tr("%1 · %2").arg(QString::fromStdString(pattern->name), mode);
     }
     const QString topic = QString::fromStdString(pattern->genre);
     const QString number = ModuleHead::tr("%1번").arg(QString::fromStdString(pattern->name));

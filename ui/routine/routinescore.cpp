@@ -6,6 +6,7 @@
 #include "generated/settingkeys.h"
 #include "ui/routine/chordballoon.h"
 #include "ui/routine/chordlegend.h"
+#include "ui/routine/pickbar.h"
 #include "ui/routine/routinesession.h"
 #include "ui/score/scoredocument.h"
 #include "ui/score/scoreview.h"
@@ -50,11 +51,13 @@ RoutineScoreStrip::RoutineScoreStrip(const Theme &theme,
     , m_session(&session)
     , m_view(new ScoreView(theme, verovioResources, this))
     , m_legend(new ChordLegend(theme, this))
+    , m_pickBar(new PickBar(theme, session, this))
 {
     setAccessibleName(tr("루틴 악보"));
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
+    layout->addWidget(m_pickBar); // above the music, like the sample screen (rhythm.md section 22)
     layout->addWidget(m_view, 1);
     layout->addWidget(m_legend);
     m_legend->hide();
@@ -207,6 +210,7 @@ void RoutineScoreStrip::rebuild()
                                             .tempoMark = false,
                                             .oneSystem = oneSystem,
                                             .breakAtSections = m_session->onRhythm(),
+                                            .sectionLetters = !m_session->onRhythm(), // no numbers (2026-12-16)
                                             .tabScalePercent = tabScalePercent,
                                             .tabRhythm = false});
     m_view->setScore(score);
@@ -273,6 +277,11 @@ void RoutineScoreStrip::showLegend(const std::set<theme::Token> &used)
     m_legend->setEntries(std::move(entries));
 }
 
+PickBar *RoutineScoreStrip::pickBar() const
+{
+    return m_pickBar;
+}
+
 const ChordLegend *RoutineScoreStrip::legend() const
 {
     return m_legend;
@@ -310,7 +319,8 @@ void RoutineScoreStrip::fitHeight()
         height += (document.page(page).sizePx.height() * m_view->zoom()) + gap;
     }
     const int legend = m_legend->isHidden() ? 0 : m_legend->sizeHint().height();
-    wantHeight(static_cast<int>(std::ceil(height)) + legend);
+    const int bar = m_pickBar->isHidden() ? 0 : m_pickBar->sizeHint().height();
+    wantHeight(static_cast<int>(std::ceil(height)) + legend + bar);
 }
 
 void RoutineScoreStrip::wantHeight(int height)

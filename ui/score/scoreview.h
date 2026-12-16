@@ -69,13 +69,15 @@ public:
     /// Colour behind the chord names, by chord id (chordbands.h): a band from each chord to the next. Empty = none.
     void setChordColors(ChordColors colors);
     [[nodiscard]] std::vector<ChordBand> chordBands(); // where they are drawn now, in viewport pixels
-    /// Sections picked, by section id: a marker oval round each one's label and a veil over the bars of the
-    /// others, so what is picked stands out (rhythm.md section 19). Empty = nothing marked, nothing veiled.
+    /// Sections picked, by section id: a marker oval round the head of each one's line (its clef) and a veil over
+    /// the bars of the others, so what is picked stands out (rhythm.md section 19). Empty = nothing marked.
     void setPickedSections(std::set<std::string> ids);
-    /// Strip mode: a click on a section's label says sectionClicked instead of moving the playhead.
+    /// Strip mode: a click on the head of a section's line says sectionClicked instead of moving the playhead.
     void setSectionPicking(bool on);
-    /// The section whose label is at the point, with some room round it (a label is one small number).
-    [[nodiscard]] std::optional<std::size_t> sectionLabelAt(QPoint viewportPoint);
+    /// The head of a section's line: the clef at the start of its first bar, in viewport pixels, if drawn.
+    [[nodiscard]] std::optional<QRectF> sectionHeadRect(std::size_t section);
+    /// The section whose line's head is at the point.
+    [[nodiscard]] std::optional<std::size_t> sectionHeadAt(QPoint viewportPoint);
 
     /// An element's rectangle in viewport pixels (all pages, current scroll and zoom), if drawn.
     [[nodiscard]] std::optional<QRectF> rectFor(const std::string &id);
@@ -96,7 +98,7 @@ signals:
     void selectionChanged();
     void seekRequested(std::int64_t absoluteTick);
     void measureClicked(std::size_t measure); // strip mode only, a click beside any beat
-    void sectionClicked(std::size_t section, bool extend); // with section picking on; extend = Shift held
+    void sectionClicked(std::size_t section, bool extend); // the head of its line, picking on; extend = Shift
     /// Strip mode only: a click on a beat (note, chord, rest or tabGrp) with its absolute tick.
     void beatClicked(std::size_t measure, model::Tick tick);
     void measureDoubleClicked(std::size_t measure); // strip mode only

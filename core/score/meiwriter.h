@@ -24,6 +24,9 @@ struct MeiOptions {
     // A <sb/> before every section's first bar as well: a page of rhythm patterns, each pattern a system of its
     // own under its number (user 2026-12-16), and no bar numbers beside those. Meant for the same "encoded" breaks.
     bool breakAtSections = false;
+    // Off: a section's letter is not drawn, only its name when it has one. The rhythm page: a pattern's number is
+    // what the program knows it by, and the user asked for no numbers on the score (2026-12-16).
+    bool sectionLetters = true;
     // TAB staff size as a percent of Verovio's own (whose lines sit 1.75 notation spaces apart so the fret
     // numbers fit; 0 = unchanged), and whether the TAB carries rhythm stems (tabDurSym + beams). The routine
     // strip: 75 and none, like Guitar Pro's plain TAB (user 2026-12-03).

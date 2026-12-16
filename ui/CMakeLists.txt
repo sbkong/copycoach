@@ -120,6 +120,8 @@ set(CC_UI_SOURCES
     routine/licklibrary.cpp
     routine/lickpanel.h
     routine/lickpanel.cpp
+    routine/pickbar.h
+    routine/pickbar.cpp
     routine/routinerecorder.h
     routine/routinerecorder.cpp
     routine/instrumentpanel.h

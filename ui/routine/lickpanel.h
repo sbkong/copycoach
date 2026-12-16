@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #pragma once
 
-#include <QStringList>
 #include <QWidget>
 
 class QAction;
@@ -33,17 +32,9 @@ public:
     struct Actions {
         QAction *import = nullptr;
         QAction *remove = nullptr;
-        QAction *unpick = nullptr; // rhythm only: forget the picked patterns (routine.rhythm.unpick); null = no row
-        QAction *pickedView = nullptr; // rhythm only: the picked together, or back to the page
     };
 
     LickPanel(const Theme &theme, LickLibrary &library, Actions actions, QWidget *parent = nullptr);
-
-    /// Rhythm: the pattern numbers picked on the score to be played alone (rhythm.md section 19); the row under the
-    /// list names them and ends in 비우기, or says how to pick when there are none.
-    void setPickedPatterns(const QStringList &numbers, bool shownTogether = false);
-    [[nodiscard]] QStringList pickedPatterns() const;
-    [[nodiscard]] QLabel *pickedNote() const;
 
     [[nodiscard]] QListWidget *list() const;
     [[nodiscard]] QComboBox *genreFilter() const;
@@ -56,7 +47,6 @@ public:
 private:
     [[nodiscard]] bool rhythm() const; // the library holds rhythm patterns: other words, no key
     void buildList(const Actions &actions);
-    void buildPicked(const Actions &actions);
     void buildDetails();
     void sync();
     void syncFilter();
@@ -70,8 +60,6 @@ private:
     QLabel *m_empty = nullptr;
     QComboBox *m_filter = nullptr;
     QListWidget *m_list = nullptr;
-    QLabel *m_picked = nullptr; // rhythm: the picked patterns, or how to pick
-    QStringList m_pickedNumbers;
     QWidget *m_details = nullptr; // the three fields: only with a current lick
     QLineEdit *m_name = nullptr;
     QLineEdit *m_genre = nullptr;
