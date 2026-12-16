@@ -1,6 +1,7 @@
 chapter: 그 외 박자들에서의 리듬
 title: 12/8박자
 meter: 12/8
+feel: 1064 straight, 1065 straight
 1061: e e e e e e e e e e e e | w.
 1062: e s s e e e e~ e e e e e e | e s s e 4(e e e e) q.~ e re re
 1063: h.~ e e e e e. s | q e~ e q h.

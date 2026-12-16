@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 세 번째 박 싱코페이션과 여러 가지 셋잇단음표가 붙임줄로 연결된 형태
 meter: 4/4
+feel: 351 swing
 351: q' e e~ 3(e e e) q' | q' e e~ 3(e e e) q' | q' e e~ 3(e e e) 3(e e e) | q' re e~ h
 352: q' e e~ 3(e e e) e e | q' e e~ 3(e e e) e e | 3(e e e) e e~ 3(e e e) e e | h e re rq
 353: e e e e~ 3(q q q) | e e e e~ h | e e e e~ 3(q q q) | e e e e~ h

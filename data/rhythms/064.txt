@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 두 번째 박 싱코페이션으로 시작되는 형태
 meter: 4/4
+feel: 501 swing
 501: re q' re h | re q' re q' q' | re q' re q' q' | re q' re h
 502: re q' re h | re q' re 3(e e e) q' | re q' re h | re q' re 3(e e e) q'
 503: re q. e e q' | e e e e 3(e e e) q' | re q. e e q' | e e e e h

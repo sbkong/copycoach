@@ -147,7 +147,8 @@ TEST_CASE("rhythm: a pattern keeps its lengths, rests and ties and takes its not
 {
     const Lick pattern = splitPatterns(page(), "x").front();
     constexpr theory::PitchClass g = 7;
-    const model::Score one = voicedPattern(pattern.score, g, RhythmVoice::OneNote, false, standardTuning());
+    const model::Score one =
+        voicedPattern(pattern.score, g, RhythmVoice::OneNote, RhythmFeel::Straight, standardTuning());
     REQUIRE(one.measures.size() == 4);
     REQUIRE(one.initialKeySig == model::KeySignature{1, false});
     REQUIRE(one.initialSwingRatio == model::straightSwing);
@@ -169,8 +170,19 @@ TEST_CASE("rhythm: a pattern keeps its lengths, rests and ties and takes its not
     }
 
     // up the scale a step a note; the tied quarter of bar 2 holds the half note's place
-    const model::Score scale = voicedPattern(pattern.score, g, RhythmVoice::Scale, true, standardTuning());
-    REQUIRE(scale.initialSwingRatio > model::straightSwing); // swing: long-short, the notation as written
+    const model::Score scale = voicedPattern(pattern.score, g, RhythmVoice::Scale, RhythmFeel::Swing, standardTuning());
+    REQUIRE(scale.initialSwingRatio == tripletSwing); // swing: long-short, the notation as written
+    // "written" leaves the pattern's own swing alone, bar by bar; the other two overrule it
+    model::Score marked = pattern.score;
+    marked.initialSwingRatio = tripletSwing;
+    marked.measures[2].swingRatio = model::straightSwing;
+    const model::Score kept = voicedPattern(marked, g, RhythmVoice::OneNote, RhythmFeel::Written, standardTuning());
+    REQUIRE(kept.swingAt(1) == tripletSwing);
+    REQUIRE(kept.swingAt(3) == model::straightSwing);
+    const model::Score swung = voicedPattern(marked, g, RhythmVoice::OneNote, RhythmFeel::Swing, standardTuning());
+    REQUIRE(swung.swingAt(3) == tripletSwing);
+    REQUIRE(voicedPattern(marked, g, RhythmVoice::OneNote, RhythmFeel::Straight, standardTuning()).swingAt(0)
+            == model::straightSwing);
     const std::vector<theory::StringFret> line = rhythmLine(g, RhythmVoice::Scale, standardTuning());
     const std::vector<theory::StringFret> walked = positionsOf(scale);
     // bar 1: q e e h~ = steps 0 1 2 3; bar 2: q (held = 3) rest h = step 4
@@ -196,7 +208,7 @@ TEST_CASE("rhythm: the line turns at its ends without repeating the turning note
     const model::Score pattern = model::buildScore(spec, ids);
     const std::vector<theory::StringFret> line = rhythmLine(0, RhythmVoice::ChordTone, standardTuning());
     const std::vector<theory::StringFret> walked =
-        positionsOf(voicedPattern(pattern, 0, RhythmVoice::ChordTone, false, standardTuning()));
+        positionsOf(voicedPattern(pattern, 0, RhythmVoice::ChordTone, RhythmFeel::Straight, standardTuning()));
     const std::size_t top = line.size() - 1;
     REQUIRE(walked[top] == line[top]);
     REQUIRE(walked[top + 1] == line[top - 1]); // back down at once
@@ -244,8 +256,17 @@ TEST_CASE("rhythm: staccato and accent are read from Guitar Pro, drawn, kept, an
     REQUIRE(saved.dump().contains("\"staccato\":true"));
     REQUIRE(saved.dump().contains("\"accent\":true"));
 
-    // a staccato note sounds half its written length
-    const std::vector<NoteEvent> events = noteEvents(imported->score);
+    // a staccato note sounds half its length. The fixture is written with a triplet feel, which the sound follows
+    // since 2026-12-16: its first eighth, on the beat, lasts two thirds of the beat, and half of that sounds.
+    REQUIRE(imported->score.swingAt(0) == tripletSwing);
+    const NoteEvent swungFirst = noteEvents(imported->score)[0];
+    REQUIRE(swungFirst.offTick - swungFirst.onTick == theory::ticksPerQuarter / 3);
+    model::Score straight = imported->score;
+    straight.initialSwingRatio = model::straightSwing;
+    for (model::Measure &measure : straight.measures) {
+        measure.swingRatio.reset();
+    }
+    const std::vector<NoteEvent> events = noteEvents(straight);
     REQUIRE(events[0].offTick - events[0].onTick == sounding[0]->ticks() / 2);
     REQUIRE(events[2].offTick - events[2].onTick == sounding[2]->ticks());
 }

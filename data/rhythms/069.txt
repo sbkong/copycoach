@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 스타카토 노테이션으로 나타낸 두 번째 박 또는 세 번째 박 싱코페이션
 meter: 4/4
+feel: 552 swing
 551: re >q re >q rq | >q re >e rh | re >q re >q rq | >q e >e rh
 552: >q re >e rq >q | re >q re >q rq | >q re >e rq >q | re >q >e >q rq
 553: rw | rh re e e e | q' re e rh | re q' re q' rq

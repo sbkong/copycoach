@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 4분 셋잇단음표
 meter: 4/4
+feel: 191 straight, 192 straight
 191: 3(>e e >e) 3(e >e e) h | 3(>e e >e) 3(e >e e) h | 3(>e e >e) 3(e >e e) h | 3(>e e >e) 3(e >e e) h
 192: 3(>e~ e >e~) 3(e >e~ e) h | 3(>e~ e >e~) 3(e >e~ e) h | 3(>e~ e >e~) 3(e >e~ e) h | 3(>e~ e >e~) 3(e >e~ e) h
 193: 3(q q q) h | 3(q q q) h | 3(q q q) h | 3(q q q) h

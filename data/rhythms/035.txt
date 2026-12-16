@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 오프비트에 위치한 8분음표, 붙임줄, 셋잇단음표
 meter: 4/4
+feel: 231 both, 237 both
 231: rh rq re e | q' rq rh | rh rq re e | q' rq rh
 232: q' q' re e e e | q' q' re e e e | q' q' re e e e | q' rq q' rq
 233: e e q' re e e e | e e q' re e e e | e e q' re e e e | q' rq rh

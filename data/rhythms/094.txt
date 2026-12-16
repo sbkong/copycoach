@@ -1,6 +1,7 @@
 chapter: 이중, 삼중, 사중 싱코페이션
 title: 첫 번째, 두 번째 박 싱코페이션
 meter: 4/4
+feel: 771 swing, 779 straight
 771: >e >e~ h >e >e~ | e >q' e >q' >e >e~ | e >e~ h >e >e~ | e >q' e >q' rq
 772: e q' e q' e >e~ | 3(q q q) q q~ | e q' e q' e >e~ | w
 773: re q' e e e e >e~ | h. re >e~ | e >q' >e >e >e >e >e~ | h. rq

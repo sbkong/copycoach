@@ -46,7 +46,9 @@ struct NoteEvent {
     std::size_t track = 0; // the score track the beat came from (the drone is a second track)
 };
 
-/// All sounding notes of a score in tick order (rests and ties-to-next produce no separate events).
+/// All sounding notes of a score in tick order (rests and ties-to-next produce no separate events). A measure with
+/// a swing ratio plays its off-beat eighths late (Score::swingAt; until 2026-12-16 the ratio was kept in the score
+/// and never played).
 std::vector<NoteEvent> noteEvents(const model::Score &score);
 
 } // namespace cc::routine

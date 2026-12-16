@@ -1,6 +1,7 @@
 chapter: 악센트를 당기는 패턴, 컷 타임에서의 싱코페이션, 2/4(4/4)박자에서의 더블 타임 싱코페이션
 title: 2/4박자 또는 4/4박자
 meter: 2/4
+feel: 949 straight
 941: e. >s~ e >e~ | q. s s | e. >s~ e e~ | q. re
 942: q~ e. >s~ | s s e~ s s e~ | q~ e. s~ | s s e' >e' re
 943: e' e~ s s s >s | rs >s rs s s s s >s~ | e e' s s s >s | rs >s rs >s~ s s e'

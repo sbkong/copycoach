@@ -7,6 +7,10 @@
 
 #include <nlohmann/json.hpp>
 
+#include <map>
+#include <string>
+#include <string_view>
+
 namespace cc::routine
 {
 
@@ -44,16 +48,27 @@ Result<model::TimeSignature> parseTimeSig(const json &node, const std::filesyste
     return model::TimeSignature{count, unit};
 }
 
+/// The option that lasts as long as the program runs and is not kept: the rhythm module's feel starts as each
+/// pattern is marked every time the program starts (user 2026-12-16). Neither written nor read back; a file
+/// from before still holds one.
+constexpr std::string_view sessionOnlyOption = "feel";
+
 /// Option name -> value; anything that is not a string is skipped.
 std::map<std::string, std::string> parseOptions(const json &options)
 {
     std::map<std::string, std::string> parsed;
     for (const auto &[name, value] : options.items()) {
-        if (value.is_string()) {
+        if (value.is_string() && name != sessionOnlyOption) {
             parsed[name] = value.get<std::string>();
         }
     }
     return parsed;
+}
+
+std::map<std::string, std::string> keptOptions(std::map<std::string, std::string> options)
+{
+    options.erase(std::string(sessionOnlyOption));
+    return options;
 }
 
 /// The 오늘 조정 fields (2026-12-06): the day, the mode per module, the scale mode per key; all optional.
@@ -130,12 +145,16 @@ Result<void> saveRoutineState(const std::filesystem::path &path, const RoutineSt
     for (const auto &[key, mode] : state.scaleModeByKey) {
         scaleModes[std::string(theory::flatName(key))] = mode;
     }
+    std::map<std::string, std::map<std::string, std::string>> modeOptions;
+    for (const auto &[modeId, options] : state.modeOptions) {
+        modeOptions[modeId] = keptOptions(options);
+    }
     const json document{
         {"schema_version", routineStateSchemaVersion},
         {"module", state.moduleId},
         {"mode", state.modeId},
-        {"options", state.options},
-        {"mode_options", state.modeOptions},
+        {"options", keptOptions(state.options)},
+        {"mode_options", modeOptions},
         {"keys", keys},
         {"current_key", std::string(theory::flatName(state.currentKey))},
         {"day", state.day},

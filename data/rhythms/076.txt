@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 네 번째, 세 번째, 두 번째 박 싱코페이션
 meter: 4/4
+feel: 623 both
 621: e >e~ h. | q. >e~ h | h~ e >q. | w
 622: e q' e q' q' | q' e >e~ h | e e q' e q' e | e e e >e~ h
 623: q. >e~ e e q' | e q' e h | h~ e >q e | q' e >e~ q rq

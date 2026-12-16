@@ -1,6 +1,7 @@
 chapter: 3/4박자에서 기본 리듬과 싱코페이션
 title: 스타카토 노테이션
 meter: 3/4
+feel: 1017 straight, 1018 straight
 1011: >e >e re >e rq | re >q' >e >q' | >e >e re >e rq | re >q' >e >q'
 1012: >q' rq rq | re >q' >q' e | >q' re >q' >e | >q' rq >q'
 1013: e. s 3(e e >e) re. s | e. s 3(e e >e) re. s | e. s 3(e e >e) 3(re e e) | 3(e e e) e. >s~ e re

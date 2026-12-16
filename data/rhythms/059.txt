@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 세 번째 박 싱코페이션, 점8분음표, 16분음표
 meter: 4/4
+feel: 451 swing
 451: q' e. s~ q q | q' e. s~ h | q' e. s~ q q | 3(e e e) e. s~ h
 452: e. s e. s e. s e. s | e. s e e~ h | e. s e. s e. s e. s | q' re. s~ h
 453: e. s e e~ 3(q q q) | e. s e e~ 3(q q q) | e. s e e~ e. s 3(e e e) | q. e~ q rq

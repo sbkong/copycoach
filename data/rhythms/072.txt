@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 스타카토 노테이션으로 나타낸 네 번째 박 싱코페이션
 meter: 4/4
+feel: 581 swing
 581: q' q' e >e rq | re e e e e >e rq | rq q' e >e rq | rh >e >e rq
 582: re e q' e e re e | q' rq >e re rq | re e q' e e re e | q' rq >e re rq
 583: q' re e >e >e rq | e e e e e >e rq | q' re e >e >e rq | rq re e >e >e rq

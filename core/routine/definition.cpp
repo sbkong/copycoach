@@ -201,7 +201,7 @@ ModuleDefinition lickModule()
 /// rhythm folder holds, like a lick.
 ModuleDefinition rhythmModule()
 {
-    const std::map<std::string, std::vector<std::string>> options{{"feel", {"straight", "swing"}}};
+    const std::map<std::string, std::vector<std::string>> options{{"feel", {"written", "straight", "swing"}}};
     return ModuleDefinition{"07",
                             "리듬",
                             10,

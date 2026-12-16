@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 스타카토 기호
 meter: 4/4
+feel: 21 straight
 21: rq q' rq q' | rq q' q' rq | rq q' rq q' | rq q' q' rq
 22: q' rq rq q' | q' rq rq q' | q' rq q' rq | q' q' rh
 23: q' rq rh | rq q' rh | rh q' rq | rh rq q'

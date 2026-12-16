@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 8분음표, 8분쉼표
 meter: 4/4
+feel: 77 both
 71: q e e e e q | q e e e e q | q e e e e q | q e e h
 72: rq e e e e q' | rq e e e e q' | rq e e e e q' | rq e e q' rq
 73: e e e e e e e e | e e e e e e e e | e e e e e e e e | e e e e q' rq

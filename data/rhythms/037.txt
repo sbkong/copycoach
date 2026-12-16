@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 8분 셋잇단음표의 변형
 meter: 4/4
+feel: 252 straight, 255 straight
 251: 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(e~ e e) 3(e~ e e) 3(e~ e e) 3(e~ e e) | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(e~ e e) 3(e~ e e) h
 252: 3(e e e) 3(e e e) 3(e e e) 3(e e e) | 3(q e) 3(q e) 3(q e) 3(q e) | 3(e e e) 3(e e e) h | 3(q e) 3(q e) h
 253: 3(e e e) 3(e e e) q q | 3(e re e) 3(e re e) q q | 3(e e e) 3(e e e) q q | 3(e re e) 3(e re e) q q

@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 점8분음표와 16분음표
 meter: 4/4
+feel: 141 straight, 146 swing
 141: e. s q h | e. s q h | e. s q q q | e. s q h
 142: e. s h q' | e. s h q' | q' q' e. s q' | q' q' e. s q'
 143: h e. s q' | h e. s q' | rq q e. s q' | rq e. s q' q'

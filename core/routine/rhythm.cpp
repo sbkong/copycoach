@@ -13,8 +13,6 @@ namespace cc::routine
 namespace
 {
 
-constexpr double tripletSwing = 2.0 / 3.0; // the first of a pair of eighths takes two thirds of the beat
-
 bool inVoice(const theory::ScaleNote &note, RhythmVoice voice)
 {
     const int degree = note.parentDegree;
@@ -79,7 +77,7 @@ std::vector<theory::StringFret> rhythmLine(theory::PitchClass major, RhythmVoice
 model::Score voicedPattern(const model::Score &pattern,
                            theory::PitchClass major,
                            RhythmVoice voice,
-                           bool swing,
+                           RhythmFeel feel,
                            const theory::Tuning &tuning)
 {
     model::Score score = pattern;
@@ -89,7 +87,10 @@ model::Score voicedPattern(const model::Score &pattern,
     }
     score.tracks.front().tuning = tuning;
     score.initialKeySig = model::KeySignature{fifthsOfMajor(major), false};
-    score.initialSwingRatio = swing ? tripletSwing : model::straightSwing;
+    const bool written = feel == RhythmFeel::Written;
+    if (!written) {
+        score.initialSwingRatio = feel == RhythmFeel::Swing ? tripletSwing : model::straightSwing;
+    }
     Walk walk{&line};
     std::size_t nextSection = 0;
     for (std::size_t m = 0; m < score.measures.size(); ++m) {
@@ -99,7 +100,9 @@ model::Score voicedPattern(const model::Score &pattern,
         }
         model::Measure &measure = score.measures[m];
         measure.keySig.reset();
-        measure.swingRatio.reset();
+        if (!written) {
+            measure.swingRatio.reset();
+        }
         measure.chords.clear(); // a pattern names no harmony
         for (model::Beat &beat : measure.beats) {
             walk.voice(beat);

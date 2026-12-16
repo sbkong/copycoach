@@ -1,6 +1,7 @@
 chapter: 이중, 삼중, 사중 싱코페이션
 title: 두 번째, 세 번째, 네 번째 박 싱코페이션
 meter: 4/4
+feel: 801 swing, 808 straight
 801: q' q' q' q' | e >q >e~ e >q e | q' q' q' >q~ | e >q >e~ e >q.
 802: e >q >e~ e >q e | 3(e e e) e >e~ e >q re | e >q >e~ e >q e | 3(e e e) e >e~ q rq
 803: re >q >e~ e >q e | e e e e e >e rq | re >q >e~ e >q e | e e e >e~ q rq

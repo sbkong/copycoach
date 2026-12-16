@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 8분음표, 16분음표, 8분 셋잇단음표
 meter: 4/4
+feel: 171 straight
 171: e s s e s s e s s e s s | q q q q | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | q q q q
 172: s s e s s e s s e s s e | q q q q | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | q q q q
 173: e s s e s s q q | 3(e e e) 3(e e e) q q | s s e s s e q q | 3(e e e) 3(e e e) q q

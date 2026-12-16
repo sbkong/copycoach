@@ -56,7 +56,8 @@ public:
     [[nodiscard]] bool onLick() const; // module 06 is on screen
     /// The same for either kind of registered content: a lick (module 06) or a rhythm pattern (module 07, kept in
     /// the lick's shape: rhythm.md section 14). A pattern is given notes in the current key by the mode (one note,
-    /// scale, chord tones) and played straight or swung by the feel option.
+    /// scale, chord tones) and played as it is marked, straight or swung by the feel option (the module's, shared
+    /// by its modes; not kept between runs).
     void setPhrase(routine::PhraseKind kind, std::optional<routine::Lick> phrase);
     [[nodiscard]] const routine::Lick *phrase(routine::PhraseKind kind) const;
     [[nodiscard]] bool onRhythm() const; // module 07 is on screen

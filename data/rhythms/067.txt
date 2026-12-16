@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 쉼표부터 시작되는 경우의 두 번째 박 또는 세 번째 박 싱코페이션
 meter: 4/4
+feel: 532 swing
 531: re q' e h | rq e >e~ h | re q' e h | rq re >e~ h
 532: re q' e q q' | re e e >e~ h | re q' e q q' | rq re >e~ q q'
 533: re q' e q' re e | q e e~ e e q' | re q' e 3(e e e) q' | rq e >e~ h

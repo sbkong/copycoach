@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 세 번째 박 싱코페이션
 meter: 4/4
+feel: 331 both
 331: q. e~ h | q. e~ h | q. e~ h | q. e~ h
 332: q' re e~ q rq | q' re e~ q rq | q' re e~ q rq | q' re e~ q rq
 333: q. e~ q q' | q. e~ q q' | q. e~ q q' | q. e~ q rq

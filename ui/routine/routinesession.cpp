@@ -174,10 +174,22 @@ routine::RhythmVoice voiceOf(const std::string &modeId)
     return modeId == "chord-tone" ? routine::RhythmVoice::ChordTone : routine::RhythmVoice::OneNote;
 }
 
+/// The rhythm module's feel belongs to the module, not to one of its modes: set under one, it holds under all.
+constexpr const char *feelOption = "feel";
+
+routine::RhythmFeel feelOf(const std::map<std::string, std::string> &options)
+{
+    const auto feel = options.find(feelOption);
+    if (feel == options.end() || feel->second == "written") {
+        return routine::RhythmFeel::Written;
+    }
+    return feel->second == "swing" ? routine::RhythmFeel::Swing : routine::RhythmFeel::Straight;
+}
+
 } // namespace
 
 /// The content on screen as it is played, one slot a bar (lick.md section 16.6): a lick moved to the key being
-/// practised, or a rhythm pattern given the mode's notes in that key and the feel option's swing. Nothing
+/// practised, or a rhythm pattern given the mode's notes in that key and the feel option's way of playing. Nothing
 /// registered: no slot, so the board and the strip are empty.
 std::vector<Slot> RoutineSession::lickSlots()
 {
@@ -188,10 +200,11 @@ std::vector<Slot> RoutineSession::lickSlots()
         return {};
     }
     if (onRhythm()) {
-        const auto feel = m_state.options.find("feel");
-        const bool swing = feel != m_state.options.end() && feel->second == "swing";
-        m_lickScore =
-            routine::voicedPattern(shown->score, m_state.currentKey, voiceOf(m_state.modeId), swing, m_tuning);
+        m_lickScore = routine::voicedPattern(shown->score,
+                                             m_state.currentKey,
+                                             voiceOf(m_state.modeId),
+                                             feelOf(m_state.options),
+                                             m_tuning);
     } else {
         m_lickScore = routine::transposedLick(*shown, m_state.currentKey);
     }
@@ -423,6 +436,11 @@ void RoutineSession::setOption(const std::string &name, const std::string &value
     }
     m_state.options[name] = value;
     m_state.modeOptions[m_state.modeId] = m_state.options;
+    if (const routine::ModuleDefinition *mod = module(); name == feelOption && mod != nullptr) {
+        for (const routine::ModeDefinition &other : mod->modes) {
+            m_state.modeOptions[other.id][name] = value;
+        }
+    }
     if (name == "mode" && m_state.modeId == scaleModeId && m_state.scaleModeByKey.contains(m_state.currentKey)) {
         m_state.scaleModeByKey[m_state.currentKey] = value; // the pairing follows a change made by hand
     }

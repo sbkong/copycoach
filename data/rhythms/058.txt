@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 셋잇단음표에 속한 음이 세 번째 박 싱코페이션으로 사용된 형태
 meter: 4/4
+feel: 442 both
 441: 3(q q q~) h~ | w | 3(q q q~) h~ | w
 442: 3(q q q~) q q' | e e e e~ h | 3(q q q~) q q' | q' e e~ h
 443: 3(q q q~) 3(q q q) | 3(q q q~) 3(q q q) | 3(q q q~) 3(q q q) | 3(e e e) 3(e e e) q' q'

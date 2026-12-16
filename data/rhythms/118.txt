@@ -1,6 +1,7 @@
 chapter: 3/4박자에서 기본 리듬과 싱코페이션
 title: 싱코페이션이 마디에 걸쳐 붙임줄로 연결된 형태
 meter: 3/4
+feel: 981 swing
 981: e q' e q' | q q' q' | e q' e q' | q q' rq
 982: q. e q' | re q' e q' | q. e q' | re q' e q'
 983: q. e e e | e q' e e e | q. e e e~ | e q' e q'

@@ -1,6 +1,7 @@
 chapter: 3/4박자에서 기본 리듬과 싱코페이션
 title: 쉼표로 시작되는 경우
 meter: 3/4
+feel: 992 swing
 991: re e e e e e | e q e q | re e e e e e | q. re rq
 992: rq e e e e | q' e q' re | rq e e e e | q' re e q'
 993: rq re e 3(e e e) | e q' e q | rq re e 3(e e e) | e q' e q'

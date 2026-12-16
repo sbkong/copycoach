@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 네 번째 박 싱코페이션 & 마디에 걸친 붙임줄
 meter: 4/4
+feel: 571 swing, 578 straight
 571: q' q' e >q.~ | q q' e >q.~ | q q' e >q.~ | e e q' >q' rq
 572: e e q' e >q.~ | q e e e >q.~ | e e e e e >q.~ | q >h >q'
 573: 3(e e e) e e e >q.~ | 3(e e e) 3(e e e) e >q.~ | 3(e e e) e e e >q.~ | 3(e e e) 3(e e e) q' rq

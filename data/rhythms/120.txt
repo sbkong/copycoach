@@ -1,6 +1,7 @@
 chapter: 3/4박자에서 기본 리듬과 싱코페이션
 title: 마디에 걸친 붙임줄
 meter: 3/4
+feel: 1001 swing
 1001: e e e e e >e~ | e >q e q~ | e e e e e >e~ | e >q e >q
 1002: h.~ | e >q' >q' >e~ | h.~ | e >q' >e >q'
 1003: rq >h~ | q. >e~ e >e~ | q >h~ | q re >q' re

@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 세 번째 박 싱코페이션과 다운비트에 위치한 쉼표를 조합한 형태
 meter: 4/4
+feel: 341 swing, 346 swing
 341: rq e e~ h | rq e e~ h | rq e e~ h | q' re e q' rq
 342: rq e e~ q q' | q' e e~ q rq | rq e e~ q q' | q' e e~ q rq
 343: rq e e~ e e q | rq e e~ e e q | rq e e~ e e q | q' rq q' rq

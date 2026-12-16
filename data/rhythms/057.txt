@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 셋잇단음표의 마지막 음이 세 번째 박 싱코페이션으로 사용된 형태
 meter: 4/4
+feel: 431 both
 431: e e 3(e e e~) h | e e 3(e e e~) h | e e 3(e e e~) h | e e 3(e e e~) h
 432: e e 3(e e e~) q q' | e e 3(e e e~) q e e | e e 3(e e e~) e e e e | w
 433: q' 3(e e e~) e e q' | q' e e~ h | q' 3(e e e~) e e q' | q re e~ q rq

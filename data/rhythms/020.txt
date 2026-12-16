@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 점4분음표와 8분음표
 meter: 4/4
+feel: 89 both
 81: q q q. e | q q q. e | q q q. e | h~ e re rq
 82: e e q q. e | q e e q. e | e e q q. e | q e e q. re
 83: q. e q q | q. e q q | q. e q q | q. e h

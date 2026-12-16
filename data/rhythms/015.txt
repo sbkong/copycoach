@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 8분음표
 meter: 4/4
+feel: 31 both
 31: q e e h | q e e h | q e e h | q e e h
 32: q e e q q | q e e q q | q e e q q | q' e e h
 33: rq e e h | rq e e h | rq e e h | rq e e h

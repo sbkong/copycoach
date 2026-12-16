@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 첫 번째, 두 번째, 세 번째, 네 번째 박 싱코페이션 & 마디에 걸친 붙임줄
 meter: 4/4
+feel: 722 swing
 721: h.~ e >e~ | h~ e >q e | e >e~ h.~ | q. >e~ q >q'
 722: >q' e >e~ h~ | e q' e q' q' | rq >e >e~ h~ | e q' e q' rq
 723: re e e e 3(e e e) e >e~ | q >h >q' | re e e e 3(e e e) e >e~ | h. rq

@@ -1,6 +1,7 @@
 chapter: 3/4박자에서 기본 리듬과 싱코페이션
 title: 헤미올라
 meter: 3/4
+feel: 972 straight, 980 straight
 971: q q q~ | q q q | h q~ | q h
 972: >q e e >q | e e >q e e | h q | h rq
 973: e. s q' e. s | q' e. s q' | q' re. s q' | q' rq rq

@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 스타카토 노테이션으로 나타낸 네 번째 또는 두 번째 박 싱코페이션
 meter: 4/4
+feel: 612 both
 611: >e >e rq rq >q' | rh >e >e rq | rq >q' rh | >e >e rq rh
 612: rq re e e >e rq | rh rq re e | e >e rq rh | rq re e e >e rq
 613: re >q' re >q' rq | >q' rq re >q' re | re >q' re rq >q' | rq >q' re >q' re

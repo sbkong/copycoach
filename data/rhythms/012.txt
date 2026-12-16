@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 온음표, 2분음표, 4분음표와 쉼표
 meter: 4/4
+feel: 4 straight
 1: w | rw | w | rw
 2: h h | rh h | h rh | h h
 3: h. rq | h. rq | rq h. | rq h.

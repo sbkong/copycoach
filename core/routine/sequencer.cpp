@@ -3,6 +3,7 @@
 #include "core/routine/sequencer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <map>
 #include <numeric>
@@ -86,26 +87,50 @@ MeasureSpec arpMeasure(const Voicing &voicing, const model::TimeSignature &timeS
     return measure;
 }
 
+/// Where a tick of a measure sounds under a swing ratio: the off-beat eighth of every quarter moves from the middle
+/// of the beat to `ratio` of it (2/3: the third note of a triplet). Every other place stays where it is written,
+/// so sixteenths and triplets are not bent.
+model::Tick swungTick(model::Tick tick, double ratio)
+{
+    constexpr model::Tick beat = theory::ticksPerQuarter;
+    const model::Tick inBeat = tick % beat;
+    if (inBeat != beat / 2) {
+        return tick;
+    }
+    return tick - inBeat + static_cast<model::Tick>(std::lround(static_cast<double>(beat) * ratio));
+}
+
+/// The measure a beat stands in, and how its eighths are played (straightSwing: as written).
+struct MeasurePlace {
+    model::Tick start = 0;
+    std::size_t index = 0;
+    double swing = model::straightSwing;
+};
+
 /// Tie handling: a note that ties to the next beat extends the open event on its string instead of starting one.
 class EventCollector
 {
 public:
-    void
-    addBeat(const model::Beat &beat, model::Tick measureStart, std::size_t measureIndex, const theory::Tuning &tuning)
+    void addBeat(const model::Beat &beat, const MeasurePlace &place, const theory::Tuning &tuning)
     {
         if (beat.rest) {
             return;
         }
-        const model::Tick on = measureStart + beat.tick;
-        // staccato: half the written value, the rest silence (a tied note keeps its length: the tie says so)
-        const model::Tick length = beat.staccato ? beat.ticks() / 2 : beat.ticks();
+        const bool swung = place.swing != model::straightSwing && !beat.tuplet; // a tuplet is its own division
+        const auto sounding = [&place, swung](model::Tick tick) {
+            return place.start + (swung ? swungTick(tick, place.swing) : tick);
+        };
+        const model::Tick on = sounding(beat.tick);
+        const model::Tick whole = sounding(beat.tick + beat.ticks()) - on;
+        // staccato: half the value, the rest silence (a tied note keeps its length: the tie says so)
+        const model::Tick length = beat.staccato ? whole / 2 : whole;
         for (const model::Note &note : beat.notes) {
             add(NoteEvent{on,
-                          on + (note.tieToNext ? beat.ticks() : length),
+                          on + (note.tieToNext ? whole : length),
                           note.string,
                           note.fret,
                           tuning.pitchAt({note.string, note.fret}),
-                          measureIndex,
+                          place.index,
                           beat.track},
                 note.tieToNext);
         }
@@ -205,9 +230,11 @@ std::vector<NoteEvent> noteEvents(const model::Score &score)
 {
     EventCollector collector;
     for (std::size_t m = 0; m < score.measures.size(); ++m) {
-        const model::Tick measureStart = score.measureStartTick(m);
+        // swing is a way of playing pairs of eighths inside a quarter-note beat: 6/8 and its kin have none
+        const double swing = score.timeSigAt(m).unit == 8 ? model::straightSwing : score.swingAt(m);
+        const MeasurePlace place{score.measureStartTick(m), m, swing};
         for (const model::Beat &beat : score.measures[m].beats) {
-            collector.addBeat(beat, measureStart, m, score.tracks.at(beat.track).tuning);
+            collector.addBeat(beat, place, score.tracks.at(beat.track).tuning);
         }
     }
     return collector.take();

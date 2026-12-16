@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 세 번째 박 싱코페이션 & 마디에 걸친 붙임줄
 meter: 4/4
+feel: 364 swing
 361: q q h~ | q e e~ h~ | q q h~ | q e e~ h
 362: q' e e~ h~ | e e e e h~ | e e e e q' q~ | q e e~ h
 363: q' e e~ q q | q' e e~ q q~ | q e e~ q q~ | q e e~ h

@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 4분 셋잇단음표, 8분음표
 meter: 4/4
+feel: 201 both
 201: e e e e 3(q q q) | e e e e 3(q q q) | e e e e 3(q q q) | e e e e h
 202: q e e 3(q q q) | q e re 3(q q q) | rq e e 3(q q q) | rh h
 203: e e q 3(q q q) | e re q 3(q q q) | e e rq 3(q q q) | rq h rq

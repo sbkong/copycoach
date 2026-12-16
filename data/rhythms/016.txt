@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 8분음표
 meter: 4/4
+feel: 41 both
 41: e e q' h | e e q' h | e e q' q q | e e q' h
 42: e e h q' | e e h q' | e e h q' | rq h rq
 43: q' q' e e q | q' q' e e q | q' q' e e q | rq q' h

@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 네 번째 박 싱코페이션 & 첫 박에 쉼표가 위치한 경우
 meter: 4/4
+feel: 562 both
 561: q' q' e >q. | rq q' e >q. | q' q' e >q. | rq >h rq
 562: e e q' e q re | rq e e e q re | re e e e e q re | rh e >q re
 563: 3(e e e) e e e >q re | rq e e e q re | 3(e e e) e e e >q re | rq re >e >e >e rq

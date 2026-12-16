@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 네 번째 또는 두 번째 박 싱코페이션
 meter: 4/4
+feel: 592 both
 591: q' q' e >q re | e >q. h | e e q' e >q. | e q' e h
 592: re e e e e q e | e q e q' rq | e e e e e q e | e q e q' rq
 593: re q' e >q rq | rh re q' e | >q rq rh | re q' e >q rq

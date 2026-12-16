@@ -149,21 +149,21 @@
           "id": "one-note",
           "name": "한 음",
           "options": {
-            "feel": ["straight", "swing"]
+            "feel": ["written", "straight", "swing"]
           }
         },
         {
           "id": "scale",
           "name": "스케일",
           "options": {
-            "feel": ["straight", "swing"]
+            "feel": ["written", "straight", "swing"]
           }
         },
         {
           "id": "chord-tone",
           "name": "코드톤",
           "options": {
-            "feel": ["straight", "swing"]
+            "feel": ["written", "straight", "swing"]
           }
         }
       ]

@@ -31,6 +31,7 @@ QString pickingWord(const std::string &value)
         {"both", QStringLiteral("왕복")},
         {"forward", QStringLiteral("포워드")},
         {"backward", QStringLiteral("백워드")},
+        {"written", QStringLiteral("기본")},
         {"straight", QStringLiteral("스트레이트")},
         {"swing", QStringLiteral("스윙")},
         {"low", QStringLiteral("낮은 줄")},

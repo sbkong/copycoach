@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 2분 셋잇단음표
 meter: 4/4
+feel: 278 straight, 279 straight
 271: 3(q q q) 3(q q q) | 3(q~ q q~) 3(q q~ q) | 3(h h h) | w
 272: 3(h h h) | 3(h h h) | w~ | q rq q' rq
 273: 3(rh h h) | 3(h h h) | 3(rh h h) | w

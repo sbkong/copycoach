@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 두 번째 박 또는 세 번째 박 싱코페이션
 meter: 4/4
+feel: 521 swing
 521: e q' e h | q' e >e~ h | e q' e h | q' e e~ q q'
 522: e q' e q q' | 3(e e e) e >e~ h | e q' e e e e e | q' e >e~ h
 523: e q' e 3(e e e) q' | e e e >e~ q rq | e q' e 3(e e e) q' | 3(e e e) e >e~ h

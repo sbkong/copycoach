@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 두 번째 박 싱코페이션
 meter: 4/4
+feel: 482 straight
 481: e q. h | e e~ q h | e q. 3(q q q) | w
 482: e q' re q' q' | e q' re q' 3(e e e) | e q' re q' q' | e q' re 3(e e e) q'
 483: e q. 3(e e e) 3(e e e) | e q. 3(e e e) 3(e e e) | e q' e q' q' | e q. q' rq

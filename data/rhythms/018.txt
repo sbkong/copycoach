@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 8분음표, 붙임줄
 meter: 4/4
+feel: 61 both
 61: q e e h~ | q e e h~ | q e e h~ | q e e h
 62: q e e q q~ | q e e q q~ | q e e q q | rq e e h
 63: q q~ q e e | q q~ q e e | q q~ q e e | h. rq

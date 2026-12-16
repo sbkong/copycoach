@@ -3,10 +3,12 @@
 // The rhythm pages the app ships (docs/features/rhythm.md section 16): the text they are written in, and the pages
 // under data/rhythms themselves.
 #include "core/model/duration.h"
+#include "core/routine/rhythm.h"
 #include "core/routine/rhythmtext.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <set>
 #include <string>
@@ -153,6 +155,35 @@ TEST_CASE("rhythm text: a page is one thing to practise, its patterns in section
     REQUIRE(alone.source == "7");
 }
 
+TEST_CASE("rhythm text: a feel mark holds until the next one, and the page carries it bar by bar")
+{
+    // user 2026-12-16: straight or swing as the patterns are marked; a mark stands at some patterns only
+    Result<RhythmPage> read = parsed("feel: 2 swing, 4 straight, 5 both\n1: w\n2: w | w\n3: w\n4: w\n5: w\n");
+    REQUIRE(read);
+    const auto swung = [&read](std::size_t pattern) {
+        return read->patterns[pattern].score.initialSwingRatio == tripletSwing;
+    };
+    REQUIRE(swung(0)); // before the first mark: the first mark's
+    REQUIRE(swung(1));
+    REQUIRE(swung(2)); // unmarked: still the mark before it
+    REQUIRE_FALSE(swung(3));
+    REQUIRE_FALSE(swung(4)); // both: straight, the first of the two
+    const Lick page = rhythmPageLick(std::move(*read));
+    REQUIRE(page.score.measures.size() == 6);
+    REQUIRE(page.score.initialSwingRatio == tripletSwing);
+    REQUIRE(page.score.swingAt(3) == tripletSwing); // pattern 3
+    REQUIRE(page.score.measures[4].swingRatio == model::straightSwing); // pattern 4: where it changes
+    REQUIRE_FALSE(page.score.measures[5].swingRatio.has_value());
+    REQUIRE(page.score.swingAt(5) == model::straightSwing);
+
+    const Result<RhythmPage> plain = parsed("1: w\n"); // no feel line: straight
+    REQUIRE(plain->patterns[0].score.initialSwingRatio == model::straightSwing);
+    REQUIRE_FALSE(parsed("feel: 9 swing\n1: w\n")); // a number the page does not have
+    REQUIRE_FALSE(parsed("feel: 1 shuffle\n1: w\n"));
+    REQUIRE_FALSE(parsed("feel: swing\n1: w\n"));
+    REQUIRE_FALSE(parsed("feel:\n1: w\n"));
+}
+
 TEST_CASE("rhythm text: every page the app ships is read, and no number comes twice")
 {
     const auto folder = std::filesystem::path(CC_DATA_DIR) / "rhythms";
@@ -185,5 +216,14 @@ TEST_CASE("rhythm text: every page the app ships is read, and no number comes tw
         }
     }
     REQUIRE(numbers.size() >= 1080);
+    // the feels came with the pages: one that is straight throughout, one that is swung, one that changes
+    const auto pageOf = [&shipped](const std::string &id) {
+        return *std::ranges::find(shipped.pages, id, &Lick::id);
+    };
+    REQUIRE(pageOf("builtin-1").score.initialSwingRatio == model::straightSwing);
+    REQUIRE(pageOf("builtin-341").score.initialSwingRatio == tripletSwing);
+    const Lick changing = pageOf("builtin-141");
+    REQUIRE(changing.score.initialSwingRatio == model::straightSwing);
+    REQUIRE(changing.score.swingAt(changing.score.measures.size() - 1) == tripletSwing);
     REQUIRE(loadBuiltInRhythms(folder / "no-such-folder").pages.empty());
 }

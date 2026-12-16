@@ -4,12 +4,14 @@
 
 #include "core/io/limits.h"
 #include "core/model/duration.h"
+#include "core/routine/rhythm.h"
 
 #include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <optional>
 #include <sstream>
+#include <utility>
 
 namespace cc::routine
 {
@@ -196,11 +198,57 @@ std::optional<model::TimeSignature> meterOf(std::string_view text)
     return usable ? std::optional(model::TimeSignature{*count, *unit}) : std::nullopt;
 }
 
+/// A pattern's number and whether it is marked to be swung.
+using FeelMark = std::pair<int, bool>;
+
+/// "31 both, 36 swing" as marks; an empty list when a part is not a number and one of the three words.
+std::vector<FeelMark> feelMarksOf(std::string_view value)
+{
+    std::vector<FeelMark> marks;
+    std::istringstream parts{std::string(value)};
+    for (std::string part; std::getline(parts, part, ',');) {
+        const std::string_view mark = trimmed(part);
+        const std::size_t space = mark.find(' ');
+        const std::optional<int> number = numberOf(mark.substr(0, space));
+        const std::string_view word =
+            space == std::string_view::npos ? std::string_view() : trimmed(mark.substr(space));
+        if (!number || (word != "straight" && word != "swing" && word != "both")) {
+            return {};
+        }
+        marks.emplace_back(*number, word == "swing"); // "both": either way, and straight is the first of the two
+    }
+    return marks;
+}
+
+/// Gives every pattern its feel as its score's swing ratio: a mark holds from its pattern to the next mark, the
+/// patterns before the first mark take the first one's. False when a mark names a number the page does not have.
+bool applyFeels(std::vector<Lick> &patterns, const std::vector<FeelMark> &marks)
+{
+    if (marks.empty()) {
+        return true;
+    }
+    for (const FeelMark &mark : marks) {
+        if (std::ranges::find(patterns, std::to_string(mark.first), &Lick::name) == patterns.end()) {
+            return false;
+        }
+    }
+    bool swing = marks.front().second;
+    for (Lick &pattern : patterns) {
+        const auto mark = std::ranges::find_if(marks, [&pattern](const FeelMark &candidate) {
+            return std::to_string(candidate.first) == pattern.name;
+        });
+        swing = mark == marks.end() ? swing : mark->second;
+        pattern.score.initialSwingRatio = swing ? tripletSwing : model::straightSwing;
+    }
+    return true;
+}
+
 /// The page as it is read, line by line.
 struct PageReader {
     RhythmPage page;
     model::TimeSignature meter{4, 4};
     model::IdGenerator ids;
+    std::vector<FeelMark> feels;
 
     /// False when the line is not a header the page knows.
     bool header(std::string_view key, std::string_view value)
@@ -213,6 +261,9 @@ struct PageReader {
             const std::optional<model::TimeSignature> parsed = meterOf(value);
             meter = parsed.value_or(meter);
             return parsed.has_value();
+        } else if (key == "feel") {
+            feels = feelMarksOf(value);
+            return !feels.empty();
         } else {
             return false;
         }
@@ -259,6 +310,9 @@ Result<RhythmPage> parseRhythmPage(std::string_view text, const std::filesystem:
             return fail(ErrorCode::FileCorrupt, path.string(), "line " + std::to_string(lineNumber) + " is not read");
         }
     }
+    if (!applyFeels(reader.page.patterns, reader.feels)) {
+        return fail(ErrorCode::FileCorrupt, path.string(), "feel names a pattern the page does not have");
+    }
     for (Lick &pattern : reader.page.patterns) { // the headers may stand anywhere on the page
         pattern.genre = reader.page.title;
         pattern.source = reader.page.chapter;
@@ -281,9 +335,15 @@ Lick rhythmPageLick(RhythmPage page)
     out.key = LickKey{0, false, false};
     out.score = page.patterns.front().score; // the track and the meter; the bars follow
     out.score.measures.clear();
+    double swing = out.score.initialSwingRatio; // the first pattern's
     for (Lick &pattern : page.patterns) {
-        out.score.sections.push_back(model::Section{"p-" + pattern.name, out.score.measures.size(), pattern.name, {}});
+        const std::size_t start = out.score.measures.size();
+        out.score.sections.push_back(model::Section{"p-" + pattern.name, start, pattern.name, {}});
         std::ranges::move(pattern.score.measures, std::back_inserter(out.score.measures));
+        if (pattern.score.initialSwingRatio != swing && start < out.score.measures.size()) {
+            swing = pattern.score.initialSwingRatio;
+            out.score.measures[start].swingRatio = swing; // from this pattern on, until the next change
+        }
     }
     return out;
 }

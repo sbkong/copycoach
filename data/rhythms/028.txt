@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 점8분음표, 16분음표, 8분 셋잇단음표
 meter: 4/4
+feel: 161 both
 161: e. s e. s e. s e. s | 3(e e e) 3(e e e) 3(e e e) 3(e e e) | e. s e. s e. s e. s | 3(e e e) 3(e e e) 3(e e e) 3(e e e)
 162: e. s e. s 3(e e e) 3(e e e) | e. s e. s 3(e e e) 3(e e e) | e. s e. s 3(e e e) 3(e e e) | e. s 3(e e e) h
 163: e. s 3(e e e) h | e. s 3(e e e) q q | e. s 3(e e e) h | e. s 3(e e e) rq q'

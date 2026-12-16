@@ -7,8 +7,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <nlohmann/json.hpp>
+
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -77,7 +81,7 @@ TEST_CASE("definition: data/routines/default.json loads and equals the built-in 
     REQUIRE(builtIn.modules[5].id == "07");
     REQUIRE(builtIn.modules[5].modes.size() == 3);
     REQUIRE(builtIn.modules[5].modes.front().id == "one-note");
-    REQUIRE(builtIn.modules[5].modes.front().options.at("feel").front() == "straight");
+    REQUIRE(builtIn.modules[5].modes.front().options.at("feel").front() == "written");
 }
 
 TEST_CASE("definition: broken files are reported as values, not crashes")
@@ -162,4 +166,35 @@ TEST_CASE("state: save is atomic with a backup and load round-trips every field"
 
     writeText(path, R"({"schema_version": 1, "tempo_bpm": 500})");
     REQUIRE(loadRoutineState(path).error().code == ErrorCode::FileCorrupt);
+}
+
+TEST_CASE("state: the rhythm module's feel is not kept between runs")
+{
+    // user 2026-12-16: back to "as marked" every time the program starts
+    const auto path = tempDir() / "routine-state-feel.json";
+    std::filesystem::remove(path);
+    RoutineState state;
+    state.moduleId = "07";
+    state.modeId = "scale";
+    state.keys = {0};
+    state.options = {{"feel", "swing"}};
+    state.modeOptions = {{"scale", state.options}, {"closed", {{"strings", "234"}, {"feel", "swing"}}}};
+    REQUIRE(saveRoutineState(path, state).has_value());
+    const auto loaded = loadRoutineState(path);
+    REQUIRE(loaded.has_value());
+    REQUIRE(loaded->options.empty());
+    REQUIRE(loaded->modeOptions.at("scale").empty());
+    REQUIRE(loaded->modeOptions.at("closed") == std::map<std::string, std::string>{{"strings", "234"}});
+    // a file written before the rule still holds one: it is not read back either
+    std::stringstream text;
+    text << std::ifstream(path).rdbuf();
+    nlohmann::json document = nlohmann::json::parse(text.str());
+    REQUIRE_FALSE(document["options"].contains("feel"));
+    document["options"]["feel"] = "swing";
+    document["mode_options"]["scale"]["feel"] = "swing";
+    writeText(path, document.dump());
+    const auto old = loadRoutineState(path);
+    REQUIRE(old.has_value());
+    REQUIRE_FALSE(old->options.contains("feel"));
+    REQUIRE_FALSE(old->modeOptions.at("scale").contains("feel"));
 }

@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 겹점4분음표와 16분음표
 meter: 4/4
+feel: 182 straight
 181: q~ e. s q~ e. s | q~ e. s q~ e. s | q~ e. s q~ e. s | q~ e. s h
 182: q.. s q.. s | q.. s q.. s | q.. s q.. s | q.. s h
 183: q q q.. s | q rq q.. s | e e q q.. s | q.. s q rq

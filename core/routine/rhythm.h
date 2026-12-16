@@ -15,6 +15,15 @@
 namespace cc::routine
 {
 
+/// What "swing" is here: the first of a pair of eighths takes two thirds of the beat (the triplet feel).
+constexpr double tripletSwing = 2.0 / 3.0;
+
+enum class RhythmFeel : std::uint8_t {
+    Written, // as the pattern itself is marked (a page of the app's: pattern by pattern)
+    Straight, // every pattern straight, whatever it is marked
+    Swing, // every pattern swung
+};
+
 enum class RhythmVoice : std::uint8_t {
     OneNote, // the key's tonic, every time
     Scale, // the major scale in one position, up from the tonic and back
@@ -28,12 +37,12 @@ std::vector<theory::StringFret> rhythmLine(theory::PitchClass major, RhythmVoice
 /// The pattern with a note on every beat that sounds: the voice's line, one step a note, turning at either end
 /// without repeating the turning note. A beat the one before ties into holds that beat's note. Rests, lengths,
 /// ties, staccato and accents are the pattern's own. A score in sections (a page of patterns) starts the line again
-/// at every section. The key signature is the major key's; `swing` plays a pair of eighths long-short (the triplet
-/// feel), the notation staying as written.
+/// at every section. The key signature is the major key's. `feel` Written keeps the swing the pattern's score
+/// carries; the other two play every bar straight or swung. The notation stays as written either way.
 model::Score voicedPattern(const model::Score &pattern,
                            theory::PitchClass major,
                            RhythmVoice voice,
-                           bool swing,
+                           RhythmFeel feel,
                            const theory::Tuning &tuning);
 
 } // namespace cc::routine

@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 여러 가지 음표가 마디에 걸쳐서 8분음표와 붙임줄로 연결된 형태
 meter: 4/4
+feel: 241 both
 241: q q q q~ | e e e e e e e e | q q q q~ | e e e e h
 242: h h~ | e e e e e e e e | h h~ | e e e e h
 243: w~ | e e e e e e e e | w~ | e e e e h

@@ -161,6 +161,66 @@ TEST_CASE("sequencer: a picking pattern is eighths with strokes, repeated until 
     CHECK(patternMeasures({}, {}, fourFour).empty());
 }
 
+TEST_CASE("sequencer: swing plays the off-beat eighth late and leaves triplets, sixteenths and 6/8 alone")
+{
+    // 2026-12-16: the swing ratio was kept in the score and never reached the sound.
+    using model::Dur;
+    const theory::StringFret a{3, 2};
+    const model::MeasureSpec eighths{{{Dur::Eighth, {a}}, {Dur::Eighth, {a}}, {Dur::Quarter, {a}}, {Dur::Half, {a}}}};
+    model::Score score = scoreOf({eighths, eighths}, {4, 4});
+    const auto onTicks = [](const model::Score &played) {
+        std::vector<model::Tick> ticks;
+        for (const NoteEvent &event : noteEvents(played)) {
+            ticks.push_back(event.onTick);
+        }
+        return ticks;
+    };
+    REQUIRE(onTicks(score) == std::vector<model::Tick>{0, 480, 960, 1920, 3840, 4320, 4800, 5760});
+    score.initialSwingRatio = 2.0 / 3.0;
+    score.measures[1].swingRatio = model::straightSwing; // bar 2 goes back to straight
+    REQUIRE(onTicks(score) == std::vector<model::Tick>{0, 640, 960, 1920, 3840, 4320, 4800, 5760});
+    const std::vector<NoteEvent> swung = noteEvents(score);
+    REQUIRE(swung[0].offTick == 640); // the first of the pair is long ...
+    REQUIRE(swung[1].offTick == 960); // ... the second short, and the beat after it on time
+
+    // an off-beat staccato eighth is half of what is left of the beat
+    model::Score staccato = scoreOf({eighths}, {4, 4});
+    staccato.initialSwingRatio = 2.0 / 3.0;
+    staccato.measures[0].beats[1].staccato = true;
+    REQUIRE(noteEvents(staccato)[1].offTick == 800);
+
+    // sixteenths stay where they are written; only the eighth in the middle of the beat moves
+    const model::MeasureSpec sixteenths{{{Dur::Sixteenth, {a}},
+                                         {Dur::Sixteenth, {a}},
+                                         {Dur::Sixteenth, {a}},
+                                         {Dur::Sixteenth, {a}},
+                                         {Dur::Quarter, {a}},
+                                         {Dur::Half, {a}}}};
+    model::Score fine = scoreOf({sixteenths}, {4, 4});
+    fine.initialSwingRatio = 2.0 / 3.0;
+    REQUIRE(onTicks(fine) == std::vector<model::Tick>{0, 240, 640, 720, 960, 1920});
+
+    // a triplet is its own division of the beat
+    const model::MeasureSpec three{{{Dur::Eighth, {a}}, {Dur::Eighth, {a}}, {Dur::Eighth, {a}}}};
+    model::Score triplet = scoreOf({three}, {3, 8}); // room for the written values; the ratio makes it a beat
+    triplet.initialTimeSig = {1, 4};
+    model::Tick tick = 0;
+    for (model::Beat &beat : triplet.measures[0].beats) {
+        beat.tuplet = model::Tuplet{3, 2};
+        beat.tick = tick;
+        tick += beat.ticks();
+    }
+    triplet.initialSwingRatio = 2.0 / 3.0;
+    REQUIRE(onTicks(triplet) == std::vector<model::Tick>{0, 320, 640});
+
+    // 6/8: the eighth is the beat, there is no pair to swing
+    const model::MeasureSpec six{
+        {{Dur::Eighth, {a}}, {Dur::Eighth, {a}}, {Dur::Eighth, {a}}, {Dur::Quarter, {a}, false}, {Dur::Eighth, {a}}}};
+    model::Score compound = scoreOf({six}, {6, 8});
+    compound.initialSwingRatio = 2.0 / 3.0;
+    REQUIRE(onTicks(compound) == std::vector<model::Tick>{0, 480, 960, 1440, 2400});
+}
+
 TEST_CASE("sequence: a second-track note plays on the sustained drone channel, the melody on its own")
 {
     // User 2026-12-09: the drone must ring (a sustained pad channel), not decay like the melody's guitar.

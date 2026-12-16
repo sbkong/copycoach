@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 네 번째, 세 번째, 두 번째 박 싱코페이션 & 쉼표로 시작되는 경우
 meter: 4/4
+feel: 631 swing
 631: rq re >e~ h | re >e~ h. | rh re q' e | >h~ e re rq
 632: re >e~ q 3(q q q) | q. >e~ h | rq re >e~ e e q' | rh re >q' re
 633: rh re >q e | >q' re >e~ q rq | re >q e >q' rq | rq re >e~ q rq

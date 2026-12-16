@@ -1,6 +1,7 @@
 chapter: 단일 싱코페이션
 title: 스타카토 노테이션으로 나타낸 네 번째, 세 번째, 두 번째 박 싱코페이션
 meter: 4/4
+feel: 651 swing
 651: re >q re >q rq | >q re >e rh | re >q re >q rq | rq >q re >q re
 652: >e >e rq rh | >q' re >e' rq >q' | >e >e rq rh | rq >e >e' rh
 653: rq re e e q' e | e q' e e e e e | e e rq rq re e | e q' e q' rq

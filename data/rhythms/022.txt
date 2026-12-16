@@ -1,6 +1,7 @@
 chapter: 기본 리듬
 title: 16분음표 네 개 한 묶음
 meter: 4/4
+feel: 101 straight
 101: q q q q | s s s s s s s s s s s s s s s s | q q q q | s s s s s s s s q rq
 102: e e e e e e e e | s s s s s s s s s s s s s s s s | e e e e e e e e | s s s s e e s s s s q
 103: h h | s s s s s s s s s s s s s s s s | h h | s s s s s s s s h

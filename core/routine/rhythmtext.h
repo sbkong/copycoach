@@ -17,7 +17,12 @@
 //     chapter: 기본 리듬
 //     title: 8분음표
 //     meter: 4/4
+//     feel: 31 both, 36 swing
 //     31: q e e h | q e e h | q e e h | q e e h
+//
+// "feel" names the patterns marked with a feel: straight, swing, or both (played either way; straight here). A
+// mark holds from its pattern to the next mark, and the patterns before the first mark take the first one's.
+// Without the line every pattern is straight.
 //
 // Tokens: w h q e s = whole, half, quarter, eighth, sixteenth; "." after = dotted; "r" before = rest; "'" after =
 // staccato; ">" before = accent; "~" after = tied to the next note; 3(e e e) = that many in the time of the next
@@ -31,7 +36,9 @@ constexpr std::string_view builtInRhythmPrefix = "builtin-";
 struct RhythmPage { // NOLINT(bugprone-exception-escape) plain aggregate
     std::string chapter;
     std::string title;
-    std::vector<Lick> patterns; // name = the number, genre = the title, source = the chapter; all on one pitch
+    // name = the number, genre = the title, source = the chapter; all on one pitch, and the score's swing ratio is
+    // the pattern's feel
+    std::vector<Lick> patterns;
 };
 
 /// Parses one page. A line that is neither a header nor a pattern, a token it does not know, or a bar that does
@@ -40,8 +47,9 @@ Result<RhythmPage> parseRhythmPage(std::string_view text, const std::filesystem:
 
 /// The page as one thing to practise: its patterns one after the other, each starting a section that carries the
 /// pattern's number (the score then shows the number and a pattern stands on a line of its own). id = the prefix
-/// and the first number, name = the topic, genre = the chapter, source = the numbers ("31~40"). A page without
-/// patterns gives a lick without bars.
+/// and the first number, name = the topic, genre = the chapter, source = the numbers ("31~40"). The feel of each
+/// pattern is in the score: the first one's as the score's swing ratio, a change at the bar where it changes. A page
+/// without patterns gives a lick without bars.
 Lick rhythmPageLick(RhythmPage page);
 
 struct BuiltInRhythms { // NOLINT(bugprone-exception-escape) plain aggregate

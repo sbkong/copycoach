@@ -5,6 +5,7 @@
 // "Lick 1" (two bars, G major, G7) and "CopyCoach fixture 2" (one bar).
 #include "core/model/scorebuilder.h"
 #include "core/routine/definition.h"
+#include "core/routine/rhythm.h"
 #include "core/routine/sequencer.h"
 #include "core/routine/state.h"
 #include "generated/settingkeys.h"
@@ -327,7 +328,11 @@ TEST_CASE("rhythm library: a registered page is patterns; the mode gives the not
     };
     REQUIRE(pitchClasses() == std::set<theory::PitchClass>{pitchG}); // one note: the tonic of the key practised
     const model::Score oneNote = session.buildScore();
-    REQUIRE(oneNote.initialSwingRatio == model::straightSwing);
+    // the feel starts as the file wrote it (the fixture has a triplet feel) and is the user's to overrule
+    REQUIRE(oneNote.initialSwingRatio == routine::tripletSwing);
+    session.setOption("feel", "straight");
+    REQUIRE(session.buildScore().initialSwingRatio == model::straightSwing);
+    session.setOption("feel", "written");
     REQUIRE(oneNote.initialTempoBpm == session.state().tempoBpm);
 
     session.setMode("scale");
@@ -341,8 +346,12 @@ TEST_CASE("rhythm library: a registered page is patterns; the mode gives the not
         const int above = theory::wrapPitchClass(pitch - pitchG);
         REQUIRE((above == 0 || above == 4 || above == 7 || above == 11));
     }
+    REQUIRE(session.state().options.at("feel") == "written"); // as the pattern is marked, until the user says
     session.setOption("feel", "swing");
     REQUIRE(session.buildScore().initialSwingRatio > model::straightSwing);
+    session.setMode("one-note"); // the feel is the module's: another mode has it too
+    REQUIRE(session.state().options.at("feel") == "swing");
+    session.setMode("chord-tone");
     session.setCurrentKey(pitchA);
     REQUIRE(pitchClasses().contains(pitchA));
 
@@ -373,7 +382,7 @@ TEST_CASE("rhythm library: the app's own pages are there without registering, an
     std::filesystem::create_directories(shipped);
     std::ofstream(shipped / "001.txt") << "chapter: Basics\ntitle: Quarters\n2: q q q q | h h\n10: w | w\n";
     std::ofstream(shipped / "002.txt") << "title: Broken\n3: q q q\n"; // does not add up: left out, reported
-    std::ofstream(shipped / "003.txt") << "chapter: Basics\ntitle: Halves\n11: h h\n";
+    std::ofstream(shipped / "003.txt") << "chapter: Basics\ntitle: Halves\nfeel: 11 swing\n11: h h\n";
     routine::RoutineState state;
     state.moduleId = "07";
     state.modeId = "scale";
@@ -411,6 +420,17 @@ TEST_CASE("rhythm library: the app's own pages are there without registering, an
     REQUIRE(rhythms.licks().size() == 2);
     REQUIRE(rhythms.current()->name == "Quarters");
     REQUIRE_FALSE(std::filesystem::exists(f.folder / "user")); // nothing of the app's is written to the user's folder
+
+    // a page marked swing is swung until the user says otherwise, and the choice goes with them to the next page
+    rhythms.select("builtin-11");
+    REQUIRE(session.buildScore().initialSwingRatio > model::straightSwing);
+    session.setOption("feel", "straight");
+    REQUIRE(session.buildScore().initialSwingRatio == model::straightSwing);
+    rhythms.select("builtin-2");
+    REQUIRE(session.state().options.at("feel") == "straight");
+    session.setOption("feel", "written");
+    REQUIRE(session.buildScore().initialSwingRatio == model::straightSwing); // page 2 has no mark: straight
+    REQUIRE(rhythms.licks().size() == 2);
 
     // the user's own registered patterns stand beside them and stay editable
     REQUIRE(rhythms.registerFiles({gpFixture()}) == 1);
