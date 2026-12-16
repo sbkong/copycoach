@@ -335,6 +335,7 @@ Lick rhythmPageLick(RhythmPage page)
     out.key = LickKey{0, false, false};
     out.score = page.patterns.front().score; // the track and the meter; the bars follow
     out.score.measures.clear();
+    out.score.sections.clear(); // a pattern taken out of a page still carries its own: the page names them anew
     double swing = out.score.initialSwingRatio; // the first pattern's
     for (Lick &pattern : page.patterns) {
         const std::size_t start = out.score.measures.size();

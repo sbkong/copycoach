@@ -736,6 +736,14 @@
       "v1": true
     },
     {
+      "id": "routine.rhythm.picked-view",
+      "ctx": "routine",
+      "label": "고른 패턴 모아 보기",
+      "keys": [],
+      "source": "자체",
+      "v1": true
+    },
+    {
       "id": "routine.rhythm.unpick",
       "ctx": "routine",
       "label": "고른 패턴 비우기",

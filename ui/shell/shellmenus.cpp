@@ -766,6 +766,12 @@ void Shell::wireRoutineActions()
     connect(m_actions->action(action::Id::RoutineRhythmUnpick), &QAction::triggered, m_session, [this] {
         m_session->clearPickedPatterns();
     });
+    connect(m_actions->action(action::Id::RoutineRhythmPickedView), &QAction::triggered, m_session, [this] {
+        m_session->setShowingPicked(!m_session->showingPicked());
+    });
+    connect(m_session, &RoutineSession::pickRefused, this, [this] {
+        showStatus(tr("박자가 다른 패턴은 함께 고를 수 없습니다."));
+    });
     const auto pushRootDisplay = [this] {
         m_session->setRootDisplay(rootDisplayOf(m_settings->stringValue(setting::Key::ViewFretboardRoot)));
     };

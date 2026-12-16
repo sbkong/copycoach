@@ -220,7 +220,8 @@ void Shell::buildWorkspaces()
                                          m_actions->action(action::Id::RoutineLickRemove)};
     const LickPanel::Actions rhythmActions{m_actions->action(action::Id::RoutineRhythmImport),
                                            m_actions->action(action::Id::RoutineRhythmRemove),
-                                           m_actions->action(action::Id::RoutineRhythmUnpick)};
+                                           m_actions->action(action::Id::RoutineRhythmUnpick),
+                                           m_actions->action(action::Id::RoutineRhythmPickedView)};
     inspector->addModulePanel("06", new LickPanel(*m_theme, *m_licks, lickActions, inspector));
     auto *rhythmPanel = new LickPanel(*m_theme, *m_rhythms, rhythmActions, inspector);
     inspector->addModulePanel("07", rhythmPanel);
@@ -229,7 +230,7 @@ void Shell::buildWorkspaces()
         for (const std::string &number : m_session->pickedPatterns()) {
             numbers.push_back(QString::fromStdString(number));
         }
-        rhythmPanel->setPickedPatterns(numbers);
+        rhythmPanel->setPickedPatterns(numbers, m_session->showingPicked());
     });
     connect(inspector, &InspectorPanel::helpRequested, this, &Shell::showHelp);
     routine.panels[panel::Id::DockInspector] = scrollable(inspector, this); // the dock stacks both

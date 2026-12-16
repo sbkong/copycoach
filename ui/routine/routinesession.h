@@ -106,13 +106,19 @@ public:
     /// none during a lick's rest. nullopt when stopped or not on a run, which is when nothing is dimmed.
     [[nodiscard]] const std::optional<routine::Voicing> &playingPositions() const;
 
-    /// Rhythm module: the patterns of the page on screen picked to be played alone (rhythm.md section 19), by
-    /// number, in the order picked. Picked: only they are played, joined in the page's order and repeated; none:
-    /// the page. They last while their page is the one practised and are not kept between runs.
-    [[nodiscard]] const std::vector<std::string> &pickedPatterns() const;
-    void togglePattern(const std::string &number);
-    void pickPatternsThrough(const std::string &number); // from the one picked last to this one, as the page has them
+    /// Rhythm module: patterns picked to be played alone (rhythm.md sections 19 to 21), from any page, kept in
+    /// the order of their numbers. Two views. The page: it stays on screen, and of it only its picked patterns
+    /// are played, joined and repeated (none of its own picked: all of it). The picked together
+    /// (setShowingPicked): they are the page on screen, whichever pages they came from. Patterns in different
+    /// meters are not picked together (pickRefused). Not kept between runs.
+    [[nodiscard]] std::vector<std::string> pickedPatterns() const; // every picked number, in play order
+    [[nodiscard]] std::vector<std::string> pickedOnPage() const; // those of the page on screen; none in the other view
+    void togglePattern(const std::string &number); // of the page being practised
+    void pickPatternsThrough(const std::string &number); // from the one picked last on this page to this one
+    void pickSection(std::size_t section, bool extend); // a click on the score's n-th number, in either view
     void clearPickedPatterns();
+    [[nodiscard]] bool showingPicked() const;
+    void setShowingPicked(bool on); // nothing picked: stays off
     /// What the engine plays: buildScore(), or only its picked patterns. Its ticks are the engine's; the score on
     /// screen keeps the page's, and these two go between them (a page tick in a pattern that is not played answers
     /// the next one that is).
@@ -124,7 +130,8 @@ public:
     [[nodiscard]] std::optional<model::Tick> playTickOfSlot(int slot) const;
 
 signals:
-    void pickedPatternsChanged();
+    void pickedPatternsChanged(); // what is picked, or which of the two views is up
+    void pickRefused(); // the pattern is in another meter than the ones picked
     void slotsChanged(); // module, mode, option or key changed: everything derived is new
     void selectionChanged(int slot);
     void playingSlotChanged(int slot);
@@ -133,7 +140,15 @@ signals:
 
 private:
     void rebuild();
-    void updatePlay(); // the picked patterns that the page still has, and what they play
+    struct PickedPattern { // NOLINT(bugprone-exception-escape) plain aggregate
+        std::string page; // the id of the page it came from
+        std::string number;
+        model::Score bars; // the pattern alone, on one pitch, with its own feel
+    };
+    void updatePlay(); // what the page's picked patterns play
+    bool addPick(const std::string &number); // from the page being practised; false when refused
+    void picksChanged(); // after m_picks changed
+    void refreshPickedPage();
     [[nodiscard]] std::vector<Slot> lickSlots(); // moves the lick to the current key
     [[nodiscard]] routine::Voicing lickPositionsAt(model::Tick tick) const;
     [[nodiscard]] std::optional<routine::Voicing> runPositionAt(model::Tick tick) const;
@@ -159,8 +174,11 @@ private:
     std::optional<routine::Lick> m_rhythm; // module 07's content
     model::Score m_lickScore; // the content on screen as it is played: the lick in the current key, the pattern voiced
     std::vector<routine::NoteEvent> m_lickEvents; // its notes by tick, for the lit dots
-    std::vector<std::string> m_picked; // module 07: pattern numbers picked on the page, in the order picked
-    routine::PickedPlay m_play; // what they play and where it stands in the page; empty when none is picked
+    std::vector<PickedPattern> m_picks; // module 07: the picked patterns, by number
+    std::string m_pickAnchor; // the number picked last on the page being practised: where Shift starts from
+    bool m_showPicked = false; // the picked together are on screen instead of the page
+    routine::Lick m_pickedPage; // the picked as one page, while they are shown
+    routine::PickedPlay m_play; // the page view: what its picked patterns play; empty = all of what is on screen
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;
     RootDisplay m_rootDisplay = RootDisplay::Show;
     bool m_drone = true; // the scale drone, on by default (practice.scale-drone)

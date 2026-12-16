@@ -1949,6 +1949,17 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     f.session.setMode("scale"); // the same page in another mode: the picks stay
     REQUIRE(f.session.pickedPatterns().size() == 2);
     f.session.setMode("one-note");
+    // the picked together: the score is theirs alone, and the head line says how many
+    f.actions.action(action::Id::RoutineRhythmPickedView)->trigger();
+    REQUIRE(f.session.showingPicked());
+    REQUIRE(f.session.slotList().size() == 8);
+    REQUIRE(head->moduleText().contains(QStringLiteral("고른 패턴 2개")));
+    REQUIRE(audio.lengthTicks() == 2 * patternTicks);
+    QTest::qWait(900); // the docks settle and the score is engraved again at the pane's width
+    saveShot(shell, QStringLiteral("rhythm-picked-together.png"));
+    f.actions.action(action::Id::RoutineRhythmPickedView)->trigger();
+    REQUIRE_FALSE(f.session.showingPicked());
+    REQUIRE(f.session.slotList().size() == 40);
     unpick->trigger();
     REQUIRE(f.session.pickedPatterns().empty());
     REQUIRE(audio.lengthTicks() == pageTicks);

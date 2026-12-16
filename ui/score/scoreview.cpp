@@ -367,7 +367,9 @@ void ScoreView::resizeEvent(QResizeEvent *event)
 {
     QAbstractScrollArea::resizeEvent(event);
     if (m_document.hasScore()) {
-        m_document.setPageWidth(static_cast<int>(viewport()->width() / m_zoom));
+        // the page is the viewport less the gap on each side, as when the score is set: at the full width the
+        // paper's right edge fell outside after any resize (2026-12-16)
+        m_document.setPageWidth(pageWidthForViewport());
     }
     relayout();
 }

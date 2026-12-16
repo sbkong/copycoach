@@ -5,6 +5,7 @@
 #include "core/model/duration.h"
 #include "core/model/scorebuilder.h"
 #include "core/routine/rhythm.h"
+#include "core/routine/rhythmtext.h"
 
 #include <QDate>
 
@@ -145,8 +146,16 @@ void RoutineSession::setPhrase(routine::PhraseKind kind, std::optional<routine::
     std::optional<routine::Lick> &held = rhythm ? m_rhythm : m_lick;
     held = std::move(phrase);
     (rhythm ? m_state.rhythmId : m_state.lickId) = held ? held->id : std::string();
+    const bool leftPicked = rhythm && m_showPicked; // a page was chosen: it is what the user wants to see
+    if (rhythm) {
+        m_showPicked = false;
+        m_pickAnchor.clear();
+    }
     if (rhythm ? onRhythm() : onLick()) {
         rebuild();
+    }
+    if (leftPicked) {
+        emit pickedPatternsChanged();
     }
 }
 
@@ -160,6 +169,9 @@ const routine::Lick *RoutineSession::shownPhrase() const
 {
     if (!onPhrase()) {
         return nullptr;
+    }
+    if (onRhythm() && showingPicked()) {
+        return &m_pickedPage; // the picked patterns together, as one page
     }
     return phrase(onRhythm() ? routine::PhraseKind::Rhythm : routine::PhraseKind::Lick);
 }
@@ -387,13 +399,12 @@ void RoutineSession::applyModeDefaults()
 
 void RoutineSession::rebuild()
 {
+    if (m_showPicked) {
+        refreshPickedPage(); // what lickSlots puts on screen
+    }
     m_slots = onPhrase() ? lickSlots() : buildSlots(m_state, m_tuning);
     m_selected = m_slots.empty() ? -1 : std::clamp(m_selected, 0, static_cast<int>(m_slots.size()) - 1);
-    const std::size_t pickedBefore = m_picked.size();
     updatePlay();
-    if (m_picked.size() != pickedBefore) {
-        emit pickedPatternsChanged(); // another page: its numbers are not this one's
-    }
     emit slotsChanged();
     emit selectionChanged(m_selected);
 }
@@ -609,64 +620,173 @@ void RoutineSession::setPlayingMeasure(int measure)
         slotOfMeasure(played ? static_cast<int>(m_play.measures[static_cast<std::size_t>(measure)]) : measure));
 }
 
-const std::vector<std::string> &RoutineSession::pickedPatterns() const
+std::vector<std::string> RoutineSession::pickedPatterns() const
 {
-    return m_picked;
+    std::vector<std::string> numbers;
+    numbers.reserve(m_picks.size());
+    for (const PickedPattern &pick : m_picks) {
+        numbers.push_back(pick.number);
+    }
+    return numbers;
 }
 
-/// Away from the rhythm module nothing is played from the picks, but they wait for it; on it, a number the page
-/// does not have (another page was chosen) is dropped.
+std::vector<std::string> RoutineSession::pickedOnPage() const
+{
+    std::vector<std::string> numbers;
+    for (const PickedPattern &pick : m_picks) {
+        if (!m_showPicked && m_rhythm && pick.page == m_rhythm->id) {
+            numbers.push_back(pick.number);
+        }
+    }
+    return numbers;
+}
+
+bool RoutineSession::showingPicked() const
+{
+    return m_showPicked && !m_picks.empty();
+}
+
+/// The page view plays the page's own picked patterns, or all of it when it has none picked; the other view
+/// plays everything it shows.
 void RoutineSession::updatePlay()
 {
     m_play = {};
-    if (!onRhythm()) {
-        return;
+    const std::vector<std::string> here = onRhythm() ? pickedOnPage() : std::vector<std::string>{};
+    if (!here.empty()) {
+        m_play = routine::pickedPlay(m_lickScore, std::set<std::string>(here.begin(), here.end()));
     }
-    const std::vector<model::Section> &patterns = m_lickScore.sections;
-    std::erase_if(m_picked, [&patterns](const std::string &number) {
-        return std::ranges::find(patterns, number, &model::Section::letter) == patterns.end();
+}
+
+/// The picked as one page of patterns in number order, each still under its number.
+void RoutineSession::refreshPickedPage()
+{
+    routine::RhythmPage page;
+    for (const PickedPattern &pick : m_picks) {
+        routine::Lick pattern;
+        pattern.name = pick.number;
+        pattern.score = pick.bars;
+        page.patterns.push_back(std::move(pattern));
+    }
+    m_pickedPage = routine::rhythmPageLick(std::move(page));
+    m_pickedPage.id = "picked";
+    m_pickedPage.name = tr("고른 패턴").toStdString();
+    for (std::size_t i = 0; i < m_pickedPage.score.sections.size(); ++i) {
+        m_pickedPage.score.sections[i].id = "pk-" + std::to_string(i); // two pages may both have a pattern 1
+    }
+}
+
+bool RoutineSession::addPick(const std::string &number)
+{
+    if (!m_rhythm) {
+        return false;
+    }
+    const std::string page = m_rhythm->id;
+    routine::PickedPlay one = routine::pickedPlay(m_rhythm->score, {number});
+    if (one.score.measures.empty()) {
+        return false;
+    }
+    if (!m_picks.empty() && m_picks.front().bars.initialTimeSig != one.score.initialTimeSig) {
+        emit pickRefused(); // one metronome, one meter (rhythm.md section 21)
+        return false;
+    }
+    m_picks.push_back(PickedPattern{page, number, std::move(one.score)});
+    std::ranges::stable_sort(m_picks, [](const PickedPattern &a, const PickedPattern &b) {
+        const int left = QString::fromStdString(a.number).toInt();
+        const int right = QString::fromStdString(b.number).toInt();
+        return left != right ? left < right : a.page < b.page;
     });
-    if (!m_picked.empty()) {
-        m_play = routine::pickedPlay(m_lickScore, std::set<std::string>(m_picked.begin(), m_picked.end()));
+    return true;
+}
+
+/// Nothing left: the page comes back. The view of the picked is built from them, so it is built again; the page
+/// view only plays something else.
+void RoutineSession::picksChanged()
+{
+    const bool shown = m_showPicked;
+    m_showPicked = m_showPicked && !m_picks.empty();
+    if (shown) {
+        rebuild();
+    } else {
+        updatePlay();
     }
+    emit pickedPatternsChanged();
 }
 
 void RoutineSession::togglePattern(const std::string &number)
 {
-    const auto at = std::ranges::find(m_picked, number);
-    if (at != m_picked.end()) {
-        m_picked.erase(at);
-    } else {
-        m_picked.push_back(number);
+    if (!m_rhythm) {
+        return;
     }
-    updatePlay();
-    emit pickedPatternsChanged();
+    const auto at = std::ranges::find_if(m_picks, [this, &number](const PickedPattern &pick) {
+        return pick.page == m_rhythm->id && pick.number == number;
+    });
+    if (at != m_picks.end()) {
+        m_picks.erase(at);
+    } else if (!addPick(number)) {
+        return;
+    }
+    m_pickAnchor = number;
+    picksChanged();
 }
 
 void RoutineSession::pickPatternsThrough(const std::string &number)
 {
-    const std::vector<model::Section> &patterns = m_lickScore.sections;
-    const auto to = std::ranges::find(patterns, number, &model::Section::letter);
-    const auto from = m_picked.empty() ? to : std::ranges::find(patterns, m_picked.back(), &model::Section::letter);
-    if (to == patterns.end() || from == patterns.end()) {
+    if (!m_rhythm) {
         return;
     }
+    const std::vector<model::Section> &patterns = m_rhythm->score.sections;
+    const auto to = std::ranges::find(patterns, number, &model::Section::letter);
+    const auto anchor = std::ranges::find(patterns, m_pickAnchor, &model::Section::letter);
+    const auto from = anchor == patterns.end() ? to : anchor;
+    if (to == patterns.end()) {
+        return;
+    }
+    const std::vector<std::string> here = pickedOnPage();
     for (auto pattern = std::min(from, to); pattern <= std::max(from, to); ++pattern) {
-        if (std::ranges::find(m_picked, pattern->letter) == m_picked.end()) {
-            m_picked.push_back(pattern->letter);
+        if (std::ranges::find(here, pattern->letter) == here.end() && !addPick(pattern->letter)) {
+            return; // refused: another meter is picked
         }
     }
-    updatePlay();
-    emit pickedPatternsChanged();
+    m_pickAnchor = number;
+    picksChanged();
+}
+
+/// In the page view the n-th number is the page's n-th pattern: on, off, or with Shift through to it. Among the
+/// picked shown together it is the n-th of them, and a click takes it out.
+void RoutineSession::pickSection(std::size_t section, bool extend)
+{
+    if (m_showPicked) {
+        if (section < m_picks.size()) {
+            m_picks.erase(m_picks.begin() + static_cast<std::ptrdiff_t>(section));
+            picksChanged();
+        }
+        return;
+    }
+    if (section >= m_lickScore.sections.size()) {
+        return;
+    }
+    const std::string number = m_lickScore.sections[section].letter;
+    extend ? pickPatternsThrough(number) : togglePattern(number);
 }
 
 void RoutineSession::clearPickedPatterns()
 {
-    if (m_picked.empty()) {
+    if (m_picks.empty()) {
         return;
     }
-    m_picked.clear();
-    updatePlay();
+    m_picks.clear();
+    m_pickAnchor.clear();
+    picksChanged();
+}
+
+void RoutineSession::setShowingPicked(bool on)
+{
+    const bool wanted = on && !m_picks.empty();
+    if (wanted == m_showPicked) {
+        return;
+    }
+    m_showPicked = wanted;
+    rebuild();
     emit pickedPatternsChanged();
 }
 
@@ -676,7 +796,8 @@ model::Score RoutineSession::playScore() const
     if (m_play.spans.empty()) {
         return shown;
     }
-    return routine::pickedPlay(shown, std::set<std::string>(m_picked.begin(), m_picked.end())).score;
+    const std::vector<std::string> here = pickedOnPage();
+    return routine::pickedPlay(shown, std::set<std::string>(here.begin(), here.end())).score;
 }
 
 model::Tick RoutineSession::shownTick(model::Tick playTick) const

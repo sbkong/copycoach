@@ -26,6 +26,8 @@ namespace
 {
 
 constexpr int keysPerMode = 12;
+constexpr const char *viewLink = "view"; // the two links of the picked-patterns line
+constexpr const char *clearLink = "clear";
 constexpr int listRows = 6; // the list's height: this many licks, then it scrolls
 constexpr int rhythmListRows = 10; // a page of the book is one row; there are a hundred of them
 
@@ -123,20 +125,35 @@ void LickPanel::buildPicked(const Actions &actions)
     }
     m_picked = secondary(QString(), *m_theme, this);
     m_picked->setTextFormat(Qt::RichText);
+    // a rich-text label asks for the width of its longest line: it must wrap inside the inspector, not widen it
+    m_picked->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_picked->setAccessibleName(tr("고른 패턴"));
-    connect(m_picked, &QLabel::linkActivated, actions.unpick, &QAction::trigger);
+    connect(m_picked, &QLabel::linkActivated, this, [actions](const QString &link) {
+        QAction *action = link == QLatin1String(viewLink) ? actions.pickedView : actions.unpick;
+        if (action != nullptr) {
+            action->trigger();
+        }
+    });
     qobject_cast<QVBoxLayout *>(layout())->addWidget(m_picked);
     setPickedPatterns({});
 }
 
-void LickPanel::setPickedPatterns(const QStringList &numbers)
+/// "고른 패턴 2 · 4 · 모아 보기 · 비우기": the numbers, the word that shows them together (or goes back to the page)
+/// and the word that forgets them.
+void LickPanel::setPickedPatterns(const QStringList &numbers, bool shownTogether)
 {
     if (m_picked == nullptr) {
         return;
     }
     m_pickedNumbers = numbers;
-    m_picked->setText(numbers.isEmpty() ? tr("악보의 패턴 번호 선택 시 해당 패턴만 반복합니다.")
-                                        : tr("고른 패턴 %1 · <a href=\"#\">비우기</a>").arg(numbers.join(tr(" · "))));
+    if (numbers.isEmpty()) {
+        m_picked->setText(
+            tr("악보의 패턴 번호 선택 시 해당 패턴만 반복합니다. 다른 쪽의 패턴도 함께 고를 수 있습니다."));
+        return;
+    }
+    const QString view = shownTogether ? tr("쪽 보기") : tr("모아 보기");
+    m_picked->setText(tr("고른 패턴 %1 · <a href=\"%2\">%3</a> · <a href=\"%4\">비우기</a>")
+                          .arg(numbers.join(tr(" · ")), QLatin1String(viewLink), view, QLatin1String(clearLink)));
 }
 
 QStringList LickPanel::pickedPatterns() const

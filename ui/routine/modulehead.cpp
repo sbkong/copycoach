@@ -77,6 +77,9 @@ QString rhythmLine(const RoutineSession &session)
         return ModuleHead::tr("등록한 리듬 없음");
     }
     const QString mode = session.mode() != nullptr ? QString::fromStdString(session.mode()->name) : QString();
+    if (session.showingPicked()) { // "고른 패턴 5개 · 스케일"
+        return ModuleHead::tr("고른 패턴 %1개 · %2").arg(session.pickedPatterns().size()).arg(mode);
+    }
     if (routine::isBuiltInRhythm(*pattern)) {
         return ModuleHead::tr("%1 · %2 · %3")
             .arg(QString::fromStdString(pattern->name), QString::fromStdString(pattern->source), mode);

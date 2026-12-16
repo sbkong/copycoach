@@ -98,8 +98,7 @@ void RoutineScoreStrip::wireClicks()
         emit seekRequested(m_view->score().measureStartTick(measure));
     });
     connect(m_view, &ScoreView::sectionClicked, this, [this](std::size_t section, bool extend) {
-        const std::string &number = m_view->score().sections[section].letter;
-        extend ? m_session->pickPatternsThrough(number) : m_session->togglePattern(number);
+        m_session->pickSection(section, extend);
     });
 }
 
@@ -222,7 +221,7 @@ void RoutineScoreStrip::rebuild()
 void RoutineScoreStrip::showPicked()
 {
     std::set<std::string> ids;
-    const std::vector<std::string> &picked = m_session->pickedPatterns();
+    const std::vector<std::string> picked = m_session->pickedOnPage(); // none while the picked are shown together
     for (const model::Section &section : m_view->score().sections) {
         if (m_session->onRhythm() && std::ranges::find(picked, section.letter) != picked.end()) {
             ids.insert(section.id);

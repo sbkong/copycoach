@@ -34,13 +34,14 @@ public:
         QAction *import = nullptr;
         QAction *remove = nullptr;
         QAction *unpick = nullptr; // rhythm only: forget the picked patterns (routine.rhythm.unpick); null = no row
+        QAction *pickedView = nullptr; // rhythm only: the picked together, or back to the page
     };
 
     LickPanel(const Theme &theme, LickLibrary &library, Actions actions, QWidget *parent = nullptr);
 
     /// Rhythm: the pattern numbers picked on the score to be played alone (rhythm.md section 19); the row under the
     /// list names them and ends in 비우기, or says how to pick when there are none.
-    void setPickedPatterns(const QStringList &numbers);
+    void setPickedPatterns(const QStringList &numbers, bool shownTogether = false);
     [[nodiscard]] QStringList pickedPatterns() const;
     [[nodiscard]] QLabel *pickedNote() const;
 

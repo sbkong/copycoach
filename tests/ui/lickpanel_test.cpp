@@ -373,6 +373,38 @@ TEST_CASE("rhythm library: a registered page is patterns; the mode gives the not
     REQUIRE(later.slotList().size() == 4);
 }
 
+TEST_CASE("rhythm picks: a pattern in another meter is not picked with the others")
+{
+    // user 2026-12-16 "제안대로": patterns are mixed across pages only within one meter (rhythm.md section 21)
+    Fixture f("rhythm-picks-meter");
+    const auto shipped = f.folder / "shipped";
+    std::filesystem::create_directories(shipped);
+    std::ofstream(shipped / "001.txt") << "chapter: A\ntitle: Four\n1: w\n2: h h\n";
+    std::ofstream(shipped / "002.txt") << "chapter: A\ntitle: Three\nmeter: 3/4\n3: h.\n4: q q q\n";
+    routine::RoutineState state;
+    state.moduleId = "07";
+    state.modeId = "one-note";
+    RoutineSession session{routine::builtInRoutineDefinition(), state};
+    LickLibrary rhythms(f.folder / "user", session, routine::PhraseKind::Rhythm);
+    rhythms.addBuiltIn(shipped);
+    QSignalSpy refused(&session, &RoutineSession::pickRefused);
+    session.togglePattern("1");
+    rhythms.select("builtin-3");
+    session.togglePattern("3"); // 3/4 beside a 4/4 pattern
+    REQUIRE(refused.count() == 1);
+    REQUIRE(session.pickedPatterns() == std::vector<std::string>{"1"});
+    session.pickPatternsThrough("4"); // Shift is refused the same way
+    REQUIRE(refused.count() == 2);
+    REQUIRE(session.pickedPatterns() == std::vector<std::string>{"1"});
+    session.clearPickedPatterns();
+    session.togglePattern("3"); // alone, or with its own kind, it is picked
+    session.pickPatternsThrough("4");
+    REQUIRE(session.pickedPatterns() == std::vector<std::string>{"3", "4"});
+    REQUIRE(refused.count() == 2);
+    session.setShowingPicked(true);
+    REQUIRE(session.buildScore().initialTimeSig == model::TimeSignature{3, 4});
+}
+
 TEST_CASE("rhythm library: the app's own pages are there without registering, and are not the user's to change")
 {
     // user 2026-12-15: the rhythms come with the program (rhythm.md section 16); 2026-12-16: a page at a time,
@@ -424,8 +456,11 @@ TEST_CASE("rhythm library: the app's own pages are there without registering, an
     picking.setPickedPatterns({QStringLiteral("2"), QStringLiteral("10")});
     REQUIRE(picking.pickedPatterns() == QStringList{QStringLiteral("2"), QStringLiteral("10")});
     REQUIRE(picking.pickedNote()->text().startsWith(QStringLiteral("고른 패턴 2 · 10")));
+    REQUIRE(picking.pickedNote()->text().contains(QStringLiteral("모아 보기")));
+    picking.setPickedPatterns({QStringLiteral("2")}, true);
+    REQUIRE(picking.pickedNote()->text().contains(QStringLiteral("쪽 보기")));
     QSignalSpy cleared(&unpick, &QAction::triggered);
-    emit picking.pickedNote()->linkActivated(QStringLiteral("#")); // 비우기, the link the line ends in
+    emit picking.pickedNote()->linkActivated(QStringLiteral("clear")); // 비우기, the link the line ends in
     REQUIRE(cleared.count() == 1);
     QSignalSpy picked(&session, &RoutineSession::pickedPatternsChanged);
     session.togglePattern("10");
@@ -435,14 +470,41 @@ TEST_CASE("rhythm library: the app's own pages are there without registering, an
     REQUIRE(session.playingSlot() == 3);
     session.setPlayingMeasure(-1);
     REQUIRE(session.playTickOfSlot(2) == std::optional<model::Tick>(0));
-    session.pickPatternsThrough("2"); // back to the first: both, in the order picked
-    REQUIRE(session.pickedPatterns() == std::vector<std::string>{"10", "2"});
+    session.pickPatternsThrough("2"); // back to the first: both, by number
+    REQUIRE(session.pickedPatterns() == std::vector<std::string>{"2", "10"});
     REQUIRE(session.playScore().measures.size() == 4);
-    rhythms.select("builtin-11"); // another page has none of these numbers
-    REQUIRE(session.pickedPatterns().empty());
-    REQUIRE(picked.count() == 3);
+    REQUIRE(picked.count() == 2);
+
+    // another page: the picks stay, and that page, with none of its own picked, is played whole
+    rhythms.select("builtin-11");
+    REQUIRE(session.pickedPatterns().size() == 2);
+    REQUIRE(session.pickedOnPage().empty());
     REQUIRE_FALSE(session.playTickOfSlot(0).has_value());
-    rhythms.select("builtin-2");
+    REQUIRE(session.playScore().measures.size() == 1);
+    session.togglePattern("11"); // one of this page too
+    REQUIRE(session.pickedPatterns() == std::vector<std::string>{"2", "10", "11"});
+    REQUIRE(session.pickedOnPage() == std::vector<std::string>{"11"});
+    // the picked together: one page of three patterns from two pages, each with its own feel
+    session.setShowingPicked(true);
+    REQUIRE(session.showingPicked());
+    const model::Score together = session.buildScore();
+    REQUIRE(together.measures.size() == 5);
+    REQUIRE(together.sections.size() == 3);
+    REQUIRE(together.sections[2].letter == "11");
+    REQUIRE(together.swingAt(0) == model::straightSwing);
+    REQUIRE(together.swingAt(4) == routine::tripletSwing); // pattern 11 is marked swing on its page
+    REQUIRE(session.playScore().measures.size() == 5); // all of what is shown is played
+    REQUIRE(session.pickedOnPage().empty()); // nothing to mark: every line is a picked one
+    session.pickSection(0, false); // a click on the first number takes it out
+    REQUIRE(session.pickedPatterns() == std::vector<std::string>{"10", "11"});
+    REQUIRE(session.buildScore().measures.size() == 3);
+    rhythms.select("builtin-2"); // choosing a page shows that page
+    REQUIRE_FALSE(session.showingPicked());
+    REQUIRE(session.buildScore().measures.size() == 4);
+    REQUIRE(session.pickedOnPage() == std::vector<std::string>{"10"});
+    session.clearPickedPatterns();
+    session.setShowingPicked(true); // nothing picked: stays the page
+    REQUIRE_FALSE(session.showingPicked());
     rhythms.removeCurrent();
     rhythms.setName(QStringLiteral("mine"));
     REQUIRE(rhythms.licks().size() == 2);
