@@ -403,6 +403,7 @@ void RoutineSession::rebuild()
     if (m_showPicked) {
         refreshPickedPage(); // what lickSlots puts on screen
     }
+    m_block.reset(); // it was dragged on the score that is being replaced
     m_slots = onPhrase() ? lickSlots() : buildSlots(m_state, m_tuning);
     m_selected = m_slots.empty() ? -1 : std::clamp(m_selected, 0, static_cast<int>(m_slots.size()) - 1);
     updatePlay();
@@ -679,15 +680,38 @@ bool RoutineSession::showingPicked() const
     return m_showPicked && !m_picks.empty();
 }
 
-/// The page view plays the page's own picked patterns, or all of it when it has none picked; the other view
-/// plays everything it shows.
+/// A block of bars comes first: it was dragged on what is on screen. Else the page view plays the page's own
+/// picked patterns, or all of it when it has none picked; the view of the picked plays everything it shows.
 void RoutineSession::updatePlay()
 {
     m_play = {};
+    m_shownStarts.clear();
     const std::vector<std::string> here = onRhythm() ? pickedOnPage() : std::vector<std::string>{};
-    if (!here.empty()) {
-        m_play = routine::pickedPlay(m_lickScore, std::set<std::string>(here.begin(), here.end()));
+    if (!m_block && here.empty()) {
+        return;
     }
+    const model::Score shown = buildScore();
+    m_play = m_block ? routine::blockPlay(shown, m_block->first, m_block->second)
+                     : routine::pickedPlay(shown, std::set<std::string>(here.begin(), here.end()));
+    m_shownStarts.reserve(shown.measures.size());
+    for (std::size_t m = 0; m < shown.measures.size(); ++m) {
+        m_shownStarts.push_back(shown.measureStartTick(m));
+    }
+}
+
+void RoutineSession::setPlayBlock(std::optional<std::pair<std::size_t, std::size_t>> measures)
+{
+    if (measures == m_block) {
+        return;
+    }
+    m_block = std::move(measures);
+    updatePlay();
+    emit playBlockChanged();
+}
+
+std::optional<std::pair<std::size_t, std::size_t>> RoutineSession::playBlock() const
+{
+    return m_block;
 }
 
 /// The picked as one page of patterns in number order, each still under its number.
@@ -833,6 +857,9 @@ model::Score RoutineSession::playScore() const
     if (m_play.spans.empty()) {
         return shown;
     }
+    if (m_block) {
+        return routine::blockPlay(shown, m_block->first, m_block->second).score;
+    }
     const std::vector<std::string> here = pickedOnPage();
     return routine::pickedPlay(shown, std::set<std::string>(here.begin(), here.end())).score;
 }
@@ -850,10 +877,10 @@ model::Tick RoutineSession::playTick(model::Tick shownTick) const
 std::optional<model::Tick> RoutineSession::playTickOfSlot(int slot) const
 {
     const int measure = measureOfSlot(slot);
-    if (m_play.spans.empty() || measure < 0) {
+    if (m_play.spans.empty() || measure < 0 || std::cmp_greater_equal(measure, m_shownStarts.size())) {
         return std::nullopt;
     }
-    return playTick(m_lickScore.measureStartTick(static_cast<std::size_t>(measure)));
+    return playTick(m_shownStarts[static_cast<std::size_t>(measure)]);
 }
 
 /// The scale slot's played positions in run order: up the form, then back down (the top note once), as the

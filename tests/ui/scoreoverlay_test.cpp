@@ -140,21 +140,21 @@ TEST_CASE("scoreview: the playhead slides between two beats and the overlays lan
     const QRectF firstRect = rectOf(view, "b-" + first.id);
     const QColor playhead = f.theme.color(theme::Token::PlayheadColor);
 
-    // Uniform speed across the measure (user 2026-12-07): the line starts on the first beat and moves at a
-    // constant rate, so equal tick steps give equal pixel steps.
-    view.setPlayheadTick(first.tick); // on the first beat
+    // The line stands just before a beat when the beat starts and moves evenly to the next beat (user
+    // 2026-12-16; until then it crossed the bar at one speed and drifted off the notes).
+    const QRectF secondRect = rectOf(view, "b-" + second.id);
+    view.setPlayheadTick(first.tick);
     const int atStart = columnOfColor(view.grab().toImage(), playhead);
     REQUIRE(atStart >= 0);
-    REQUIRE(std::abs(atStart - static_cast<int>(firstRect.center().x())) <= 3);
-
-    const model::Tick barTicks = model::measureTicks(f.score.timeSigAt(0));
-    view.setPlayheadTick(first.tick + (barTicks / 4));
-    const int quarter = columnOfColor(view.grab().toImage(), playhead);
-    view.setPlayheadTick(first.tick + (barTicks / 2));
-    const int half = columnOfColor(view.grab().toImage(), playhead);
-    REQUIRE(quarter > atStart); // moves forward
-    REQUIRE(half > quarter);
-    REQUIRE(std::abs((half - quarter) - (quarter - atStart)) <= 3); // the two quarter-measure steps are equal
+    REQUIRE(atStart < static_cast<int>(firstRect.left())); // before the beat, not on it
+    REQUIRE(atStart > static_cast<int>(firstRect.left()) - 9);
+    view.setPlayheadTick(second.tick);
+    const int atSecond = columnOfColor(view.grab().toImage(), playhead);
+    REQUIRE(atSecond < static_cast<int>(secondRect.left()));
+    REQUIRE(atSecond > static_cast<int>(secondRect.left()) - 9);
+    view.setPlayheadTick(first.tick + ((second.tick - first.tick) / 2)); // half way in time: half way between
+    const int between = columnOfColor(view.grab().toImage(), playhead);
+    REQUIRE(std::abs(between - ((atStart + atSecond) / 2)) <= 2);
 
     view.setPlayheadTick(std::nullopt);
     REQUIRE(columnOfColor(view.grab().toImage(), playhead) == -1);

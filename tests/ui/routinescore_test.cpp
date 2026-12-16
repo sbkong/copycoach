@@ -5,6 +5,7 @@
 // click selecting the slot and a double click asking to seek. A screenshot lands in <build>/shots/.
 #include "core/model/locate.h"
 #include "core/routine/definition.h"
+#include "core/routine/rhythmtext.h"
 #include "core/routine/state.h"
 #include "core/theory/pitch.h"
 #include "generated/settingkeys.h"
@@ -387,6 +388,59 @@ TEST_CASE("routine score strip: the playhead slides across barlines without stal
         REQUIRE(plateau <= 3); // 160-tick steps: a whole-beat freeze would plateau far more than three samples
         prev = col;
     }
+}
+
+// User 2026-12-16 "첫 음은 정확히 음표 위에 있는데 가면 갈수록 틀어짐 · 음표 바로 앞에 위치시키고": at the moment a
+// note starts the line stands just before that note, whatever the note values of the bar (the line used to cross
+// the bar at one speed, and engraved spacing is not proportional to time).
+TEST_CASE("routine score strip: the playhead stands just before each note as the note starts")
+{
+    Fixture f;
+    Result<routine::RhythmPage> page =
+        routine::parseRhythmPage("title: Uneven\n1: h e e q | s s s s q h | q. e h | w\n", "test");
+    REQUIRE(page);
+    f.session.setModule("07");
+    f.session.setPhrase(routine::PhraseKind::Rhythm, routine::rhythmPageLick(std::move(*page)));
+    RoutineScoreStrip strip(f.theme, f.settings, f.session, f.paths.verovioDir());
+    strip.setFreeHeight(true);
+    strip.resize(stripWidth, 300);
+    strip.show();
+    QTest::qWait(80);
+    ScoreView &view = *strip.view();
+    const model::Score &score = view.score();
+    REQUIRE(score.measures.size() == 4);
+    const QColor playhead = f.theme.color(theme::Token::PlayheadColor);
+    const auto columnOf = [&playhead](const QImage &img) {
+        for (int x = 0; x < img.width(); ++x) {
+            int hits = 0;
+            for (int y = 0; y < img.height(); ++y) {
+                const QColor p = img.pixelColor(x, y);
+                const bool near = std::abs(p.red() - playhead.red()) <= 64
+                    && std::abs(p.green() - playhead.green()) <= 64 && std::abs(p.blue() - playhead.blue()) <= 64;
+                hits += near ? 1 : 0;
+            }
+            if (hits > 20) {
+                return x;
+            }
+        }
+        return -1;
+    };
+    int checked = 0;
+    for (std::size_t m = 0; m < score.measures.size(); ++m) {
+        for (const model::Beat &beat : score.measures[m].beats) {
+            const std::optional<QRectF> note = view.rectFor("ns-" + beat.notes.front().id);
+            REQUIRE(note.has_value());
+            strip.setPlayheadTick(score.measureStartTick(m) + beat.tick);
+            QTest::qWait(3);
+            const int column = columnOf(view.grab().toImage());
+            INFO("bar " << m << " tick " << beat.tick << " note at " << note->left() << " line at " << column);
+            REQUIRE(column >= 0);
+            REQUIRE(column < note->left()); // before the note, not on it
+            REQUIRE(column > note->left() - 9.0); // and right before it
+            ++checked;
+        }
+    }
+    REQUIRE(checked == 14); // 4 + 6 + 3 + 1 notes, every one of them
 }
 
 TEST_CASE("routine score: each chord name stands on a band in its function's colour, bar by bar")

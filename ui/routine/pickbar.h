@@ -29,6 +29,9 @@ public:
     [[nodiscard]] QToolButton *clearButton() const;
     [[nodiscard]] QLabel *note() const;
 
+signals:
+    void nothingPicked(); // 고른 것 was pressed with nothing picked: the shell says how to pick
+
 private:
     void sync();
 

@@ -108,6 +108,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
     void focusOutEvent(QFocusEvent *event) override;
@@ -125,6 +126,7 @@ private:
     void paintPaper(QPainter &painter, const QRectF &page) const;
     void paintChordBands(QPainter &painter);
     void paintPickedSections(QPainter &painter);
+    void pressInStrip(const QMouseEvent *event);
     [[nodiscard]] std::optional<QRectF> sectionBarsRect(std::size_t section);
     void paintOverlays(QPainter &painter);
 
@@ -138,6 +140,7 @@ private:
     ChordColors m_chordColors;
     std::set<std::string> m_pickedSections;
     bool m_sectionPicking = false;
+    std::optional<std::size_t> m_blockAnchor; // strip mode: the bar a press landed on, where a dragged block starts
     bool m_strip = false;
     double m_zoom = 1.0;
     int m_gap = 0; // between pages, from the theme

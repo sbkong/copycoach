@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The routine workspace's one model (components.md section 1): the definition, the user's state, the derived
@@ -120,9 +121,14 @@ public:
     void clearPickedPatterns();
     [[nodiscard]] bool showingPicked() const;
     void setShowingPicked(bool on); // nothing picked: stays off
-    /// What the engine plays: buildScore(), or only its picked patterns. Its ticks are the engine's; the score on
-    /// screen keeps the page's, and these two go between them (a page tick in a pattern that is not played answers
-    /// the next one that is).
+    /// A block of bars of the score on screen, dragged like in Guitar Pro (user 2026-12-16): while it stands only
+    /// those bars are played, repeated. Any module. It goes with the score it was dragged on (a change of module,
+    /// mode, key or page drops it).
+    void setPlayBlock(std::optional<std::pair<std::size_t, std::size_t>> measures); // first and last, inclusive
+    [[nodiscard]] std::optional<std::pair<std::size_t, std::size_t>> playBlock() const;
+    /// What the engine plays: buildScore(), or only its block of bars or its picked patterns. Its ticks are the
+    /// engine's; the score on screen keeps the page's, and these two go between them (a page tick in a pattern that is
+    /// not played answers the next one that is).
     [[nodiscard]] model::Score playScore() const;
     [[nodiscard]] model::Tick shownTick(model::Tick playTick) const;
     [[nodiscard]] model::Tick playTick(model::Tick shownTick) const;
@@ -133,6 +139,7 @@ public:
 signals:
     void pickedPatternsChanged(); // what is picked, or which of the two views is up
     void pickRefused(); // the pattern is in another meter than the ones picked
+    void playBlockChanged();
     void slotsChanged(); // module, mode, option or key changed: everything derived is new
     void selectionChanged(int slot);
     void playingSlotChanged(int slot);
@@ -182,7 +189,10 @@ private:
     bool m_showPicked = false; // the picked together are on screen instead of the page
     bool m_feelFollows = true; // module 07: the feel option shows what the page is marked with; false once chosen
     routine::Lick m_pickedPage; // the picked as one page, while they are shown
-    routine::PickedPlay m_play; // the page view: what its picked patterns play; empty = all of what is on screen
+    std::optional<std::pair<std::size_t, std::size_t>> m_block; // bars of the score on screen to play alone
+    // what the block, or the page view's picked patterns, play; empty = all of what is on screen
+    routine::PickedPlay m_play;
+    std::vector<model::Tick> m_shownStarts; // while m_play holds something: where each bar on screen starts
     routine::PlaybackStyle m_style = routine::PlaybackStyle::Chord;
     RootDisplay m_rootDisplay = RootDisplay::Show;
     bool m_drone = true; // the scale drone, on by default (practice.scale-drone)

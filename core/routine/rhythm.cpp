@@ -160,6 +160,33 @@ PickedPlay pickedPlay(const model::Score &page, const std::set<std::string> &pic
     return play;
 }
 
+PickedPlay blockPlay(const model::Score &score, std::size_t first, std::size_t last)
+{
+    PickedPlay play;
+    if (first > last || last >= score.measures.size()) {
+        return play;
+    }
+    play.score = score;
+    play.score.measures.clear();
+    play.score.sections.clear();
+    play.score.initialTimeSig = score.timeSigAt(first);
+    play.score.initialKeySig = score.keySigAt(first);
+    play.score.initialTempoBpm = score.tempoAt(first);
+    play.score.initialSwingRatio = score.swingAt(first);
+    for (std::size_t m = first; m <= last; ++m) {
+        model::Measure measure = score.measures[m];
+        if (m == first) { // what holds here is the block's start; a change further in stays on its bar
+            measure.timeSig.reset();
+            measure.keySig.reset();
+            measure.tempoBpm.reset();
+            measure.swingRatio.reset();
+        }
+        addPlayedBar(play, m, score.measureStartTick(m), model::measureTicks(score.timeSigAt(m)));
+        play.score.measures.push_back(std::move(measure));
+    }
+    return play;
+}
+
 model::Tick shownTickOf(const std::vector<PlaySpan> &spans, model::Tick playTick)
 {
     if (spans.empty()) {

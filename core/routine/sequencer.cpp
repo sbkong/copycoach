@@ -2,11 +2,14 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "core/routine/sequencer.h"
 
+#include "core/model/locate.h"
+
 #include <algorithm>
 #include <cmath>
 #include <functional>
 #include <map>
 #include <numeric>
+#include <optional>
 #include <utility>
 
 namespace cc::routine
@@ -98,6 +101,12 @@ model::Tick swungTick(model::Tick tick, double ratio)
         return tick;
     }
     return tick - inBeat + static_cast<model::Tick>(std::lround(static_cast<double>(beat) * ratio));
+}
+
+/// Swing is a way of playing pairs of eighths inside a quarter-note beat: 6/8 and its kin have none.
+double swingOfMeasure(const model::Score &score, std::size_t measure)
+{
+    return score.timeSigAt(measure).unit == 8 ? model::straightSwing : score.swingAt(measure);
 }
 
 /// The measure a beat stands in, and how its eighths are played (straightSwing: as written).
@@ -230,14 +239,48 @@ std::vector<NoteEvent> noteEvents(const model::Score &score)
 {
     EventCollector collector;
     for (std::size_t m = 0; m < score.measures.size(); ++m) {
-        // swing is a way of playing pairs of eighths inside a quarter-note beat: 6/8 and its kin have none
-        const double swing = score.timeSigAt(m).unit == 8 ? model::straightSwing : score.swingAt(m);
-        const MeasurePlace place{score.measureStartTick(m), m, swing};
+        const MeasurePlace place{score.measureStartTick(m), m, swingOfMeasure(score, m)};
         for (const model::Beat &beat : score.measures[m].beats) {
             collector.addBeat(beat, place, score.tracks.at(beat.track).tuning);
         }
     }
     return collector.take();
+}
+
+namespace
+{
+
+/// The bar a tick falls in with that bar's swing; nullopt outside the score or where the bar is straight.
+std::optional<MeasurePlace> swungBarAt(const model::Score &score, model::Tick tick)
+{
+    const std::optional<std::size_t> measure = model::measureAtTick(score, tick);
+    if (!measure || swingOfMeasure(score, *measure) == model::straightSwing) {
+        return std::nullopt;
+    }
+    return MeasurePlace{score.measureStartTick(*measure), *measure, swingOfMeasure(score, *measure)};
+}
+
+} // namespace
+
+model::Tick soundingTick(const model::Score &score, model::Tick writtenTick)
+{
+    const std::optional<MeasurePlace> bar = swungBarAt(score, writtenTick);
+    return bar ? bar->start + swungTick(writtenTick - bar->start, bar->swing) : writtenTick;
+}
+
+model::Tick writtenTick(const model::Score &score, model::Tick soundingTick)
+{
+    const std::optional<MeasurePlace> bar = swungBarAt(score, soundingTick);
+    if (!bar) {
+        return soundingTick;
+    }
+    constexpr model::Tick beat = theory::ticksPerQuarter;
+    constexpr model::Tick half = beat / 2;
+    const model::Tick inBar = soundingTick - bar->start;
+    const model::Tick inBeat = inBar % beat;
+    const auto late = static_cast<model::Tick>(std::lround(static_cast<double>(beat) * bar->swing)); // the off-beat
+    const model::Tick written = inBeat < late ? inBeat * half / late : half + ((inBeat - late) * half / (beat - late));
+    return bar->start + (inBar - inBeat) + written;
 }
 
 } // namespace cc::routine

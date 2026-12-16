@@ -14,6 +14,7 @@
 #include "ui/jobs/jobservice.h"
 #include "ui/prefs/preferencesdialog.h"
 #include "ui/routine/instrumentpanel.h"
+#include "ui/routine/pickbar.h"
 #include "ui/routine/routinepanes.h"
 #include "ui/routine/routinescore.h"
 #include "ui/routine/routinesession.h"
@@ -762,7 +763,19 @@ void Shell::wireRoutineActions()
     // rhythm: the picked patterns are what is played (rhythm.md section 19). The unpick action stays available
     // like the rest of its context (the registry re-enables a context's actions whenever the context changes);
     // with nothing picked it does nothing, and its button in the panel is only there while something is.
-    connect(m_session, &RoutineSession::pickedPatternsChanged, this, pushScore);
+    // a new stretch to play: the engine takes it and stands at its start (it stood wherever the old one left it,
+    // which may lie past the new one's end; user 2026-12-16 "안된다")
+    const auto pushStretch = [this, pushScore] {
+        pushScore();
+        if (m_active == workspace::Id::Routine) {
+            m_audio->seekToTick(0);
+        }
+    };
+    connect(m_session, &RoutineSession::pickedPatternsChanged, this, pushStretch);
+    connect(m_session, &RoutineSession::playBlockChanged, this, pushStretch);
+    connect(m_routineScore->pickBar(), &PickBar::nothingPicked, this, [this] {
+        showStatus(tr("고른 패턴이 없습니다. 줄 머리의 음자리표를 눌러 패턴을 고릅니다."));
+    });
     connect(m_actions->action(action::Id::RoutineRhythmUnpick), &QAction::triggered, m_session, [this] {
         m_session->clearPickedPatterns();
     });

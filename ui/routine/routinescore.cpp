@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 sbkong
 #include "ui/routine/routinescore.h"
 
+#include "core/routine/sequencer.h"
 #include "core/score/meiwriter.h"
 #include "generated/settingkeys.h"
 #include "ui/routine/chordballoon.h"
@@ -94,7 +95,8 @@ void RoutineScoreStrip::wireClicks()
 {
     connect(m_view, &ScoreView::beatClicked, this, [this](std::size_t measure, model::Tick tick) {
         m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
-        emit seekRequested(tick); // playing or not, the line goes to that note (user 2026-12-06)
+        // playing or not, the line goes to that note (user 2026-12-06): to where it is heard, when it is swung
+        emit seekRequested(routine::soundingTick(m_view->score(), tick));
     });
     connect(m_view, &ScoreView::measureClicked, this, [this](std::size_t measure) {
         m_session->setSelectedSlot(m_session->slotOfMeasure(static_cast<int>(measure)));
@@ -102,6 +104,10 @@ void RoutineScoreStrip::wireClicks()
     });
     connect(m_view, &ScoreView::sectionClicked, this, [this](std::size_t section, bool extend) {
         m_session->pickSection(section, extend);
+    });
+    // a block of bars dragged on the score is what is played, like in Guitar Pro (user 2026-12-16)
+    connect(m_view, &ScoreView::selectionChanged, this, [this] {
+        m_session->setPlayBlock(m_view->selectedMeasures());
     });
 }
 
@@ -171,7 +177,8 @@ int RoutineScoreStrip::slotOfChord(const std::string &elementId) const
 
 void RoutineScoreStrip::setPlayheadTick(std::optional<model::Tick> tick)
 {
-    m_playhead = tick;
+    // the engine says when; the line stands where that moment is written (a swung eighth sounds late)
+    m_playhead = tick ? std::optional(routine::writtenTick(m_view->score(), *tick)) : std::nullopt;
     showPosition();
 }
 
@@ -214,6 +221,7 @@ void RoutineScoreStrip::rebuild()
                                             .tabScalePercent = tabScalePercent,
                                             .tabRhythm = false});
     m_view->setScore(score);
+    m_view->setSelectedMeasures(std::nullopt); // a block belongs to the score it was dragged on
     m_view->setSectionPicking(m_session->onRhythm());
     showPicked();
     colorChords();

@@ -41,6 +41,11 @@ PickBar::PickBar(const Theme &theme, RoutineSession &session, QWidget *parent)
         m_session->setShowingPicked(false);
     });
     connect(m_pickedView, &QToolButton::clicked, this, [this] {
+        if (m_session->pickedPatterns().empty()) {
+            emit nothingPicked(); // a button that does nothing explains itself (user 2026-12-16 "안된다")
+            sync(); // back on 쪽
+            return;
+        }
         m_session->setShowingPicked(true);
     });
     connect(m_clear, &QToolButton::clicked, m_session, &RoutineSession::clearPickedPatterns);
@@ -55,9 +60,9 @@ void PickBar::sync()
     const auto count = static_cast<int>(m_session->pickedPatterns().size());
     const QSignalBlocker blockPage(m_page);
     const QSignalBlocker blockPicked(m_pickedView);
-    m_pickedView->setEnabled(count > 0);
     (m_session->showingPicked() ? m_pickedView : m_page)->setChecked(true);
-    m_note->setText(count > 0 ? tr("고른 패턴 %1개").arg(count) : tr("음자리표 선택 시 해당 패턴만 반복합니다."));
+    m_note->setText(count > 0 ? tr("고른 패턴 %1개").arg(count)
+                              : tr("음자리표 클릭 시 해당 패턴만, 마디를 끌면 해당 구간만 반복합니다."));
     m_clear->setVisible(count > 0);
     m_views->update(); // the oval follows the checked button
 }

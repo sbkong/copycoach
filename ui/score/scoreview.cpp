@@ -375,27 +375,43 @@ void ScoreView::resizeEvent(QResizeEvent *event)
     relayout();
 }
 
+/// Strip mode. On the head of a section's line: that section is clicked. On a bar: a block of bars like Guitar
+/// Pro's (user 2026-12-16) with Shift, from the bar clicked before to this one; plainly, the block is dropped and
+/// the line goes to the clicked note, or the nearest one of the bar (user 2026-12-06). A drag makes the block
+/// (mouseMoveEvent).
+void ScoreView::pressInStrip(const QMouseEvent *event)
+{
+    const bool shift = (event->modifiers() & Qt::ShiftModifier) != 0;
+    if (const auto head = m_sectionPicking ? sectionHeadAt(event->pos()) : std::nullopt) {
+        emit sectionClicked(*head, shift);
+        return;
+    }
+    const auto beat = beatAt(event->pos());
+    const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos());
+    if (shift && m_blockAnchor && measure) {
+        setSelectedMeasures(std::pair{std::min(*m_blockAnchor, *measure), std::max(*m_blockAnchor, *measure)});
+        return;
+    }
+    m_blockAnchor = measure;
+    if (m_session.selectedMeasures) {
+        setSelectedMeasures(std::nullopt);
+    }
+    const auto target = beat || !measure ? beat : nearestBeatIn(*measure, event->pos());
+    if (target) {
+        emit beatClicked(target->measure, m_score.measureStartTick(target->measure) + target->tick);
+    } else if (measure) {
+        emit measureClicked(*measure);
+    }
+}
+
 /// Click puts the cursor on the beat; with Shift the measure selection grows from the cursor's measure.
 void ScoreView::mousePressEvent(QMouseEvent *event)
 {
-    const auto beat = beatAt(event->pos());
-    if (const auto label = m_strip && m_sectionPicking ? sectionHeadAt(event->pos()) : std::nullopt) {
-        emit sectionClicked(*label, (event->modifiers() & Qt::ShiftModifier) != 0);
-        return;
-    }
     if (m_strip) {
-        const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos());
-        std::optional<BeatLocation> target = beat;
-        if (!target && measure) {
-            target = nearestBeatIn(*measure, event->pos());
-        }
-        if (target) { // the clicked note, or the nearest one of the bar (user 2026-12-06)
-            emit beatClicked(target->measure, m_score.measureStartTick(target->measure) + target->tick);
-        } else if (measure) {
-            emit measureClicked(*measure);
-        }
+        pressInStrip(event);
         return;
     }
+    const auto beat = beatAt(event->pos());
     setFocus(Qt::MouseFocusReason);
     if (!beat) {
         return;
@@ -407,6 +423,21 @@ void ScoreView::mousePressEvent(QMouseEvent *event)
     }
     setSelectedMeasures(std::nullopt);
     setBeatCursor(beat);
+}
+
+/// Strip mode: with the button held, the bars from the one pressed to the one under the pointer are the block.
+void ScoreView::mouseMoveEvent(QMouseEvent *event)
+{
+    const bool held = m_strip && (event->buttons() & Qt::LeftButton) != 0;
+    const auto measure = held && m_blockAnchor ? measureAt(event->pos()) : std::nullopt;
+    if (!measure || !m_blockAnchor || (*measure == *m_blockAnchor && !m_session.selectedMeasures)) {
+        QAbstractScrollArea::mouseMoveEvent(event);
+        return; // not a drag, or still inside the bar it started in
+    }
+    const std::pair range{std::min(*m_blockAnchor, *measure), std::max(*m_blockAnchor, *measure)};
+    if (m_session.selectedMeasures != std::optional(range)) {
+        setSelectedMeasures(range);
+    }
 }
 
 void ScoreView::mouseDoubleClickEvent(QMouseEvent *event)

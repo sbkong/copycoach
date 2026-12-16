@@ -67,6 +67,11 @@ struct PickedPlay { // NOLINT(bugprone-exception-escape) plain aggregate
 /// page. Nothing picked that the page has: no bars.
 PickedPlay pickedPlay(const model::Score &page, const std::set<std::string> &picked);
 
+/// A block of bars as what is played: bars `first` to `last` of any score (a selection dragged on the score, like
+/// Guitar Pro's; user 2026-12-16), starting with the meter, key, tempo and swing in force at `first`. An empty
+/// play when the range is not in the score.
+PickedPlay blockPlay(const model::Score &score, std::size_t first, std::size_t last);
+
 /// Where a tick of the played score stands in the page, and the other way round. A page tick inside a pattern that
 /// is not played answers the start of the next one that is (the first one after the last). No spans: the tick.
 model::Tick shownTickOf(const std::vector<PlaySpan> &spans, model::Tick playTick);

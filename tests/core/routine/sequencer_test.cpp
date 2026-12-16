@@ -183,6 +183,18 @@ TEST_CASE("sequencer: swing plays the off-beat eighth late and leaves triplets, 
     REQUIRE(swung[0].offTick == 640); // the first of the pair is long ...
     REQUIRE(swung[1].offTick == 960); // ... the second short, and the beat after it on time
 
+    // the two ways between the notation and the sound: a click on the written off-beat goes where it is heard,
+    // and a line drawn at the written place of the moment heard reaches that note as it sounds
+    REQUIRE(soundingTick(score, 480) == 640);
+    REQUIRE(soundingTick(score, 240) == 240);
+    REQUIRE(writtenTick(score, 640) == 480);
+    REQUIRE(writtenTick(score, 320) == 240); // half way through the long first eighth
+    REQUIRE(writtenTick(score, 800) == 720);
+    REQUIRE(writtenTick(score, 960) == 960);
+    REQUIRE(writtenTick(score, 3840 + 480) == 3840 + 480); // bar 2 is straight
+    REQUIRE(soundingTick(score, 3840 + 480) == 3840 + 480);
+    REQUIRE(writtenTick(score, 99999) == 99999); // outside the score
+
     // an off-beat staccato eighth is half of what is left of the beat
     model::Score staccato = scoreOf({eighths}, {4, 4});
     staccato.initialSwingRatio = 2.0 / 3.0;

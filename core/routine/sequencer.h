@@ -51,4 +51,11 @@ struct NoteEvent {
 /// and never played).
 std::vector<NoteEvent> noteEvents(const model::Score &score);
 
+/// The score's swing as the sound has it, both ways. soundingTick: when the note written at a tick is heard (only
+/// the off-beat eighth of a beat moves). writtenTick: where in the notation the moment heard at a tick stands,
+/// the beat stretched evenly either side of that eighth, so a line drawn there reaches a swung note as it sounds.
+/// Outside the score, or in a bar that is not swung: the tick itself.
+model::Tick soundingTick(const model::Score &score, model::Tick writtenTick);
+model::Tick writtenTick(const model::Score &score, model::Tick soundingTick);
+
 } // namespace cc::routine

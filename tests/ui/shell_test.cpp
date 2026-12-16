@@ -58,6 +58,7 @@
 #include <QListWidget>
 #include <QMenuBar>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPointer>
 #include <QPrinter>
 #include <QStatusBar>
@@ -1934,9 +1935,43 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     PickBar *bar = page->pickBar();
     REQUIRE(bar->isVisible());
     REQUIRE(bar->pageButton()->isChecked());
-    REQUIRE_FALSE(bar->pickedButton()->isEnabled());
     REQUIRE(bar->clearButton()->isHidden());
     REQUIRE(bar->note()->text().contains(QStringLiteral("음자리표")));
+    bar->pickedButton()->click(); // nothing picked yet: it says how, and 쪽 stays up
+    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("음자리표를 눌러")));
+    REQUIRE(bar->pageButton()->isChecked());
+    REQUIRE_FALSE(f.session.showingPicked());
+
+    // a block of bars like Guitar Pro's (user 2026-12-16): press on a bar, drag to another, and only those bars
+    // are played; the engine stands at the block's start; a plain click drops it
+    const auto barPoint = [sheet](std::size_t measure) {
+        const std::optional<QRectF> box = sheet->rectFor("m-" + sheet->score().measures[measure].id);
+        REQUIRE(box.has_value());
+        return QPoint(static_cast<int>(box->right()) - 12, static_cast<int>(box->center().y()));
+    };
+    const std::int64_t wholeTicks = audio.lengthTicks();
+    const std::int64_t barTicks = wholeTicks / 40;
+    QTest::mousePress(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, barPoint(1));
+    const QPoint dragTo = barPoint(2);
+    QMouseEvent drag(QEvent::MouseMove,
+                     QPointF(dragTo),
+                     QPointF(sheet->viewport()->mapToGlobal(dragTo)),
+                     Qt::NoButton,
+                     Qt::LeftButton, // held
+                     Qt::NoModifier);
+    QApplication::sendEvent(sheet->viewport(), &drag);
+    QTest::mouseRelease(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, barPoint(2));
+    REQUIRE(f.session.playBlock() == std::optional(std::pair<std::size_t, std::size_t>{1, 2}));
+    REQUIRE(audio.lengthTicks() == 2 * barTicks);
+    REQUIRE(f.session.shownTick(0) == barTicks); // tick 0 of what is played is the block's first bar
+    QTest::qWait(50);
+    saveShot(shell, QStringLiteral("rhythm-block.png"));
+    QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::ShiftModifier, barPoint(5)); // Shift: on to bar 6
+    REQUIRE(f.session.playBlock() == std::optional(std::pair<std::size_t, std::size_t>{1, 5}));
+    REQUIRE(audio.lengthTicks() == 5 * barTicks);
+    QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, barPoint(8));
+    REQUIRE_FALSE(f.session.playBlock().has_value());
+    REQUIRE(audio.lengthTicks() == wholeTicks);
     QAction *unpick = f.actions.action(action::Id::RoutineRhythmUnpick);
     const std::int64_t pageTicks = audio.lengthTicks();
     QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, labelOf(1));

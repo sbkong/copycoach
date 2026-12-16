@@ -20,7 +20,8 @@ namespace
 {
 
 constexpr int playheadWidthPx = 3; // score-data-path.md section 6
-constexpr float playheadAlpha = 0.75F; // the line crosses the glyph it marks (user 2026-12-06 "정확히 음표 위에")
+constexpr float playheadAlpha = 0.75F;
+constexpr double playheadLeadPx = 4.0; // the line stands this far before the note it marks (user 2026-12-16)
 constexpr int cursorWidthPx = 2;
 constexpr double selectionAlpha = 0.25;
 constexpr double chordRisePx = 4.0; // the predicted symbol's baseline above the measure box
@@ -47,7 +48,24 @@ const model::Beat *beatAt(const model::Score &score, const BeatLocation &at)
     return nullptr;
 }
 
-/// Selection: the measures' boxes, filled with the selection color.
+/// A measure's box widened to the height of its whole row: the union of the boxes of the measures on the same row
+/// (a single measure's box is only as tall as its own notes). The playhead keeps one height past every barline
+/// with it, and a selected block is one even band.
+QRectF rowExtent(const OverlayContext &ctx, const QRectF &system)
+{
+    QRectF extent = system;
+    for (const model::Measure &measure : ctx.score->measures) {
+        const auto box = ctx.rectFor("m-" + measure.id);
+        if (box && box->top() < system.bottom() && box->bottom() > system.top()) { // same row
+            extent.setTop(std::min(extent.top(), box->top()));
+            extent.setBottom(std::max(extent.bottom(), box->bottom()));
+        }
+    }
+    return extent;
+}
+
+/// Selection: the measures' boxes at their row's height, filled with the selection color: a block like Guitar
+/// Pro's, even along each line (user 2026-12-16).
 class SelectionOverlay final : public IScoreOverlay
 {
 public:
@@ -63,7 +81,7 @@ public:
         const auto [from, to] = *ctx.session->selectedMeasures;
         for (std::size_t m = from; m <= to && m < ctx.score->measures.size(); ++m) {
             if (const auto rect = measureRect(ctx, m)) {
-                painter.drawRect(*rect);
+                painter.drawRect(rowExtent(ctx, *rect));
             }
         }
     }
@@ -193,9 +211,11 @@ public:
     }
 };
 
-/// Playhead: a vertical line through the system, sweeping each measure at a uniform speed from its first beat to
-/// the next measure's first beat in proportion to the ticks elapsed (user 2026-12-07: standing exactly on each
-/// note made the line jump at every barline, where Verovio's spacing is not tick-proportional).
+/// Playhead: a vertical line through the system that stands just before each note at the moment the note starts and
+/// moves evenly from there to the next note (user 2026-12-16: sweeping the bar at one speed, the line was on the
+/// first note and further off every note after it, since engraved spacing is not proportional to time; and the
+/// line is to stand in front of the note, not on it). From a bar's last note it runs on to the next bar's first
+/// note, so it does not jump at a barline (the trouble of 2026-12-07).
 class PlayheadOverlay final : public IScoreOverlay
 {
 public:
@@ -211,7 +231,7 @@ public:
         }
         const auto [x, system] = *line;
         QColor ink = ctx.theme->color(theme::Token::PlayheadColor);
-        ink.setAlphaF(playheadAlpha); // through the notehead or fret number, which stays readable under it
+        ink.setAlphaF(playheadAlpha);
         painter.setPen(QPen(ink, playheadWidthPx));
         painter.drawLine(QPointF(x, system.top()), QPointF(x, system.bottom()));
     }
@@ -244,64 +264,64 @@ private:
         }
     }
 
+    /// Where the line stands for a beat: just before its engraving.
+    static std::optional<double> beatX(const OverlayContext &ctx, const model::Beat &beat)
+    {
+        const auto box = beatBox(ctx, beat);
+        return box ? std::optional(box->left() - playheadLeadPx) : std::nullopt;
+    }
+
     /// The x of a measure's first beat (where its notes begin, past the clef), or the measure's left when it has
     /// no beat of the track.
     static double measureStartX(const OverlayContext &ctx, std::size_t measure, const QRectF &system)
     {
         const auto located =
             model::locateBeat(*ctx.score, ctx.score->measureStartTick(measure), ctx.session->playheadTrack);
-        if (located && located->measure == measure) {
-            if (const auto box = beatBox(ctx, *located->beat)) {
-                return box->center().x();
-            }
-        }
-        return system.left();
+        const auto x = located && located->measure == measure ? beatX(ctx, *located->beat) : std::nullopt;
+        return x.value_or(system.left());
     }
 
-    /// Uniform speed across the measure (user 2026-12-07: sitting exactly on each note made the line jump at every
-    /// barline, where Verovio's spacing is not proportional to ticks). The line runs from this measure's first beat
-    /// to the next measure's first beat (its right edge when the next measure is on another system or there is none)
-    /// in proportion to the ticks elapsed in the measure.
+    /// Where the line is heading from the beat it stands at: the next beat of the bar, else the next bar's first
+    /// beat when that bar is on the same row, else the bar's right end.
+    static double nextX(const OverlayContext &ctx, const model::LocatedBeat &at, const QRectF &system)
+    {
+        const model::Tick barEnd =
+            ctx.score->measureStartTick(at.measure) + model::measureTicks(ctx.score->timeSigAt(at.measure));
+        if (at.nextTick < barEnd) {
+            const auto next = model::locateBeat(*ctx.score, at.nextTick, ctx.session->playheadTrack);
+            const auto x = next ? beatX(ctx, *next->beat) : std::nullopt;
+            return x.value_or(system.right());
+        }
+        const std::size_t after = at.measure + 1;
+        if (after < ctx.score->measures.size()) {
+            // "same row" is a vertical overlap, not an equal top: a measure box's top is its tallest note
+            if (const auto row = measureRect(ctx, after);
+                row && row->top() < system.bottom() && row->bottom() > system.top()) {
+                return measureStartX(ctx, after, *row);
+            }
+        }
+        return system.right();
+    }
+
     static std::optional<Line> playheadLine(const OverlayContext &ctx, model::Tick playhead)
     {
         const auto measure = model::measureAtTick(*ctx.score, playhead);
-        if (!measure) {
-            return std::nullopt;
-        }
-        const auto system = measureRect(ctx, *measure);
+        const auto system = measure ? measureRect(ctx, *measure) : std::nullopt;
         if (!system) {
             return std::nullopt;
         }
-        const double from = measureStartX(ctx, *measure, *system);
-        double to = system->right(); // the barline, when the next measure is on another line or there is none
-        const std::size_t next = *measure + 1;
-        if (next < ctx.score->measures.size()) {
-            // "same line" is a vertical overlap, not an equal top: a measure box's top is its tallest note, so it
-            // differs measure to measure even on one system (the bug that jumped the line at every barline).
-            if (const auto nextRow = measureRect(ctx, next);
-                nextRow && nextRow->top() < system->bottom() && nextRow->bottom() > system->top()) {
-                to = measureStartX(ctx, next, *nextRow);
-            }
+        const auto at = model::locateBeat(*ctx.score, playhead, ctx.session->playheadTrack);
+        const auto from = at && at->measure == *measure ? beatX(ctx, *at->beat) : std::nullopt;
+        if (!from) { // a bar with nothing of the track in it: across its box in proportion to the time
+            const auto barTicks = static_cast<double>(model::measureTicks(ctx.score->timeSigAt(*measure)));
+            const auto into = static_cast<double>(playhead - ctx.score->measureStartTick(*measure));
+            const double part = barTicks > 0.0 ? std::clamp(into / barTicks, 0.0, 1.0) : 0.0;
+            return Line{system->left() + (system->width() * part), rowExtent(ctx, *system)};
         }
-        const auto length = static_cast<double>(model::measureTicks(ctx.score->timeSigAt(*measure)));
-        const auto offset = static_cast<double>(playhead - ctx.score->measureStartTick(*measure));
+        const auto length = static_cast<double>(at->nextTick - at->startTick);
+        const auto offset = static_cast<double>(playhead - at->startTick);
         const double fraction = length > 0.0 ? std::clamp(offset / length, 0.0, 1.0) : 0.0;
-        return Line{from + ((to - from) * fraction), rowExtent(ctx, *system)};
-    }
-
-    /// The vertical extent of the whole line, so the playhead keeps the same height past every barline: the union
-    /// of the boxes of the measures on the same row (a single measure's box is only as tall as its own notes).
-    static QRectF rowExtent(const OverlayContext &ctx, const QRectF &system)
-    {
-        QRectF extent = system;
-        for (const model::Measure &measure : ctx.score->measures) {
-            const auto box = ctx.rectFor("m-" + measure.id);
-            if (box && box->top() < system.bottom() && box->bottom() > system.top()) { // same row
-                extent.setTop(std::min(extent.top(), box->top()));
-                extent.setBottom(std::max(extent.bottom(), box->bottom()));
-            }
-        }
-        return extent;
+        return Line{*from + ((nextX(ctx, *at, *system) - *from) * fraction), rowExtent(ctx, *system)};
     }
 };
 

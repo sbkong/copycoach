@@ -315,6 +315,19 @@ TEST_CASE("rhythm: picked patterns are played alone, in the page's order, and ti
     REQUIRE(playTickOf(apart.spans, 3 * barTicks) == 2 * barTicks); // a bar of pattern 2: on to pattern 4
     REQUIRE(pickedPlay(page, {"3"}).score.initialSwingRatio == tripletSwing);
 
+    // a block of bars, whatever the sections: bars 3 to 5 (0-based), the swing that holds at its start with it
+    const PickedPlay block = blockPlay(page, 3, 5);
+    REQUIRE(block.score.measures.size() == 3);
+    REQUIRE(block.measures == std::vector<std::size_t>{3, 4, 5});
+    REQUIRE(block.spans.size() == 1);
+    REQUIRE(block.spans[0].shownStart == 3 * barTicks);
+    REQUIRE(block.score.initialSwingRatio == model::straightSwing);
+    REQUIRE(block.score.swingAt(1) == tripletSwing); // the change at the page's bar 4 is still on that bar
+    REQUIRE(blockPlay(page, 5, 6).score.initialSwingRatio == tripletSwing);
+    REQUIRE(blockPlay(page, 5, 6).score.measures.front().swingRatio == std::nullopt);
+    REQUIRE(blockPlay(page, 6, 99).score.measures.empty());
+    REQUIRE(blockPlay(page, 5, 4).score.measures.empty());
+
     REQUIRE(pickedPlay(page, {"9"}).score.measures.empty());
     REQUIRE(shownTickOf({}, 77) == 77);
     REQUIRE(playTickOf({}, 77) == 77);
