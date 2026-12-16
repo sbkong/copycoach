@@ -59,6 +59,10 @@ public:
     void setCursorString(int string);
     void setSelectedMeasures(std::optional<std::pair<std::size_t, std::size_t>> range);
     [[nodiscard]] std::optional<std::pair<std::size_t, std::size_t>> selectedMeasures() const;
+    /// Strip mode: a block of beats, from the start of its first beat to the end of its last (absolute ticks). A
+    /// drag over notes, or Shift + click, makes one; a plain click drops it. Emits selectionChanged.
+    void setSelectedTicks(std::optional<std::pair<model::Tick, model::Tick>> range);
+    [[nodiscard]] std::optional<std::pair<model::Tick, model::Tick>> selectedTicks() const;
     /// Absolute tick while playing, nullopt hides the playhead.
     void setPlayheadTick(std::optional<model::Tick> tick);
     /// The grey chord layer (absolute ticks, text = symbol); empty hides it.
@@ -127,6 +131,8 @@ private:
     void paintChordBands(QPainter &painter);
     void paintPickedSections(QPainter &painter);
     void pressInStrip(const QMouseEvent *event);
+    [[nodiscard]] std::optional<std::pair<model::Tick, model::Tick>> beatSpanAt(QPoint viewportPoint);
+    void blockTo(const std::pair<model::Tick, model::Tick> &beat);
     [[nodiscard]] std::optional<QRectF> sectionBarsRect(std::size_t section);
     void paintOverlays(QPainter &painter);
 
@@ -140,7 +146,8 @@ private:
     ChordColors m_chordColors;
     std::set<std::string> m_pickedSections;
     bool m_sectionPicking = false;
-    std::optional<std::size_t> m_blockAnchor; // strip mode: the bar a press landed on, where a dragged block starts
+    // strip mode: the beat a press landed on, as its start and end ticks: where a dragged block starts
+    std::optional<std::pair<model::Tick, model::Tick>> m_blockAnchor;
     bool m_strip = false;
     double m_zoom = 1.0;
     int m_gap = 0; // between pages, from the theme

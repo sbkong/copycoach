@@ -21,7 +21,7 @@ namespace
 
 constexpr int playheadWidthPx = 3; // score-data-path.md section 6
 constexpr float playheadAlpha = 0.75F;
-constexpr double playheadLeadPx = 4.0; // the line stands this far before the note it marks (user 2026-12-16)
+constexpr double blockPadPx = 3.0; // a block of beats starts and ends this far before a note's left edge
 constexpr int cursorWidthPx = 2;
 constexpr double selectionAlpha = 0.25;
 constexpr double chordRisePx = 4.0; // the predicted symbol's baseline above the measure box
@@ -48,6 +48,39 @@ const model::Beat *beatAt(const model::Score &score, const BeatLocation &at)
     return nullptr;
 }
 
+void unite(std::optional<QRectF> &box, const std::optional<QRectF> &rect)
+{
+    if (rect) {
+        box = box ? box->united(*rect) : *rect;
+    }
+}
+
+/// The beat as engraved: its tabGrp or chord/rest element, else the union of its notes (a TAB tabGrp draws nothing
+/// itself; the strip's notation has no beat element). User 2026-12-06: the TAB line slid across the bar in
+/// proportion instead of standing on the fret numbers.
+std::optional<QRectF> beatBox(const OverlayContext &ctx, const model::Beat &beat)
+{
+    for (const char *prefix : {"b-", "bs-"}) {
+        if (const auto rect = ctx.rectFor(prefix + beat.id)) {
+            return rect;
+        }
+    }
+    std::optional<QRectF> box;
+    for (const model::Note &note : beat.notes) {
+        unite(box, ctx.rectFor("ns-" + note.id));
+        unite(box, ctx.rectFor("n-" + note.id));
+    }
+    return box;
+}
+
+/// The left edge of the beat that starts at an absolute tick, if it is drawn.
+std::optional<double> beatLeftAt(const OverlayContext &ctx, model::Tick tick)
+{
+    const auto at = model::locateBeat(*ctx.score, tick, ctx.session->playheadTrack);
+    const auto box = at && at->startTick == tick ? beatBox(ctx, *at->beat) : std::nullopt;
+    return box ? std::optional(box->left()) : std::nullopt;
+}
+
 /// A measure's box widened to the height of its whole row: the union of the boxes of the measures on the same row
 /// (a single measure's box is only as tall as its own notes). The playhead keeps one height past every barline
 /// with it, and a selected block is one even band.
@@ -71,18 +104,49 @@ class SelectionOverlay final : public IScoreOverlay
 public:
     void paint(QPainter &painter, const OverlayContext &ctx) override
     {
-        if (!ctx.session->selectedMeasures) {
+        if (!ctx.session->selectedMeasures && !ctx.session->selectedTicks) {
             return;
         }
         QColor fill = ctx.theme->color(theme::Token::SelectionColor);
         fill.setAlphaF(selectionAlpha);
         painter.setPen(Qt::NoPen);
         painter.setBrush(fill);
-        const auto [from, to] = *ctx.session->selectedMeasures;
+        if (ctx.session->selectedMeasures) {
+            paintMeasures(painter, ctx, ctx.session->selectedMeasures->first, ctx.session->selectedMeasures->second);
+        }
+        if (ctx.session->selectedTicks) {
+            paintBeats(painter, ctx, ctx.session->selectedTicks->first, ctx.session->selectedTicks->second);
+        }
+    }
+
+private:
+    static void paintMeasures(QPainter &painter, const OverlayContext &ctx, std::size_t from, std::size_t to)
+    {
         for (std::size_t m = from; m <= to && m < ctx.score->measures.size(); ++m) {
             if (const auto rect = measureRect(ctx, m)) {
                 painter.drawRect(rowExtent(ctx, *rect));
             }
+        }
+    }
+
+    /// A block of beats, bar by bar: within a bar from the beat the block starts on (the bar's left when it started
+    /// earlier) to the beat it ends before (the bar's right when it runs on), a little clear of the note it starts
+    /// with.
+    static void paintBeats(QPainter &painter, const OverlayContext &ctx, model::Tick from, model::Tick to)
+    {
+        for (std::size_t m = 0; m < ctx.score->measures.size(); ++m) {
+            const model::Tick start = ctx.score->measureStartTick(m);
+            const model::Tick end = start + model::measureTicks(ctx.score->timeSigAt(m));
+            const auto bar = start < to && end > from ? measureRect(ctx, m) : std::nullopt;
+            if (!bar) {
+                continue;
+            }
+            const auto first = from > start ? beatLeftAt(ctx, from) : std::nullopt;
+            const auto last = to < end ? beatLeftAt(ctx, to) : std::nullopt;
+            const double left = first ? *first - blockPadPx : bar->left();
+            const double right = last ? *last - blockPadPx : bar->right();
+            const QRectF row = rowExtent(ctx, *bar);
+            painter.drawRect(QRectF(left, row.top(), right - left, row.height()));
         }
     }
 };
@@ -211,7 +275,8 @@ public:
     }
 };
 
-/// Playhead: a vertical line through the system that stands just before each note at the moment the note starts and
+/// Playhead: a vertical line through the system that stands against the left of each note at the moment the note
+/// starts (touching the notehead, not on it) and
 /// moves evenly from there to the next note (user 2026-12-16: sweeping the bar at one speed, the line was on the
 /// first note and further off every note after it, since engraved spacing is not proportional to time; and the
 /// line is to stand in front of the note, not on it). From a bar's last note it runs on to the next bar's first
@@ -239,36 +304,12 @@ public:
 private:
     using Line = std::pair<double, QRectF>; // x and the system box it crosses
 
-    /// The beat as engraved: its tabGrp or chord/rest element, else the union of its notes (a TAB tabGrp
-    /// draws nothing itself; the strip's notation has no beat element). User 2026-12-06: the TAB line slid
-    /// across the bar in proportion instead of standing on the fret numbers.
-    static std::optional<QRectF> beatBox(const OverlayContext &ctx, const model::Beat &beat)
-    {
-        for (const char *prefix : {"b-", "bs-"}) {
-            if (const auto rect = ctx.rectFor(prefix + beat.id)) {
-                return rect;
-            }
-        }
-        std::optional<QRectF> box;
-        for (const model::Note &note : beat.notes) {
-            unite(box, ctx.rectFor("ns-" + note.id));
-            unite(box, ctx.rectFor("n-" + note.id));
-        }
-        return box;
-    }
-
-    static void unite(std::optional<QRectF> &box, const std::optional<QRectF> &rect)
-    {
-        if (rect) {
-            box = box ? box->united(*rect) : *rect;
-        }
-    }
-
-    /// Where the line stands for a beat: just before its engraving.
+    /// Where the line stands for a beat: against the left of its engraving, its own width outside it, so it touches
+    /// the notehead and covers none of it (user 2026-12-16).
     static std::optional<double> beatX(const OverlayContext &ctx, const model::Beat &beat)
     {
         const auto box = beatBox(ctx, beat);
-        return box ? std::optional(box->left() - playheadLeadPx) : std::nullopt;
+        return box ? std::optional(box->left() - (playheadWidthPx / 2.0)) : std::nullopt;
     }
 
     /// The x of a measure's first beat (where its notes begin, past the clef), or the measure's left when it has

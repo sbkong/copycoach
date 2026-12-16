@@ -78,6 +78,11 @@ public:
     void seekToSlot(int slot);
     void setTempo(double bpm);
     void setLoopCount(int count); // 0 = loop forever, N = play the routine N times then stop
+    /// The routine loops this stretch of its score instead of all of it (a block dragged on the score); end <=
+    /// start = all of it again. A new score (setScore) starts with all of it.
+    void setLoopRange(std::int64_t startTick, std::int64_t endTick);
+    [[nodiscard]] std::int64_t loopStartTick() const; // 0 without a stretch
+    [[nodiscard]] std::int64_t loopEndTick() const; // the score's length without one
     void setMetronomeEnabled(bool enabled);
     void setInstrument(int channel);
     void setTimeSignature(int count, int unit);
@@ -196,6 +201,8 @@ private:
     std::vector<int> m_previewSounding;
     int m_channel = audio::guitarChannel;
     int m_loopCount = 0; // 0 = loop forever (default), N = stop after N passes
+    std::int64_t m_loopFrom = 0; // the routine's stretch to loop; to <= from = the whole score
+    std::int64_t m_loopTo = 0;
     bool m_metronome = false;
     double m_tempoBpm = theory::tempoMinBpm;
     std::int64_t m_measureTicks = 4 * theory::ticksPerQuarter; // 4/4 until setTimeSignature

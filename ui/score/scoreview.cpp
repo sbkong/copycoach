@@ -216,6 +216,18 @@ std::optional<std::pair<std::size_t, std::size_t>> ScoreView::selectedMeasures()
     return m_session.selectedMeasures;
 }
 
+void ScoreView::setSelectedTicks(std::optional<std::pair<model::Tick, model::Tick>> range)
+{
+    m_session.selectedTicks = std::move(range);
+    viewport()->update();
+    emit selectionChanged();
+}
+
+std::optional<std::pair<model::Tick, model::Tick>> ScoreView::selectedTicks() const
+{
+    return m_session.selectedTicks;
+}
+
 void ScoreView::setPredictedChords(std::vector<model::PredictedItem> chords)
 {
     m_session.predictedChords = std::move(chords);
@@ -375,9 +387,37 @@ void ScoreView::resizeEvent(QResizeEvent *event)
     relayout();
 }
 
-/// Strip mode. On the head of a section's line: that section is clicked. On a bar: a block of bars like Guitar
-/// Pro's (user 2026-12-16) with Shift, from the bar clicked before to this one; plainly, the block is dropped and
-/// the line goes to the clicked note, or the nearest one of the bar (user 2026-12-06). A drag makes the block
+/// The beat at the point as its start and end ticks: the note or rest under it, else the nearest one of the bar
+/// the point is in.
+std::optional<std::pair<model::Tick, model::Tick>> ScoreView::beatSpanAt(QPoint viewportPoint)
+{
+    std::optional<BeatLocation> at = beatAt(viewportPoint);
+    if (const auto measure = at ? std::nullopt : measureAt(viewportPoint)) {
+        at = nearestBeatIn(*measure, viewportPoint);
+    }
+    if (!at) {
+        return std::nullopt;
+    }
+    const model::Tick start = m_score.measureStartTick(at->measure) + at->tick;
+    const auto located = model::locateBeat(m_score, start, at->track, at->voice);
+    return located ? std::optional(std::pair{located->startTick, located->nextTick}) : std::nullopt;
+}
+
+/// The block from the beat a press landed on to this one, whichever comes first.
+void ScoreView::blockTo(const std::pair<model::Tick, model::Tick> &beat)
+{
+    if (!m_blockAnchor) {
+        return;
+    }
+    const std::pair range{std::min(m_blockAnchor->first, beat.first), std::max(m_blockAnchor->second, beat.second)};
+    if (m_session.selectedTicks != std::optional(range)) {
+        setSelectedTicks(range);
+    }
+}
+
+/// Strip mode. On the head of a section's line: that section is clicked. On a note: a block of beats like Guitar
+/// Pro's (user 2026-12-16) with Shift, from the beat clicked before to this one; plainly, the block is dropped
+/// and the line goes to the clicked note, or the nearest one of the bar (user 2026-12-06). A drag makes the block
 /// (mouseMoveEvent).
 void ScoreView::pressInStrip(const QMouseEvent *event)
 {
@@ -386,16 +426,17 @@ void ScoreView::pressInStrip(const QMouseEvent *event)
         emit sectionClicked(*head, shift);
         return;
     }
-    const auto beat = beatAt(event->pos());
-    const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos());
-    if (shift && m_blockAnchor && measure) {
-        setSelectedMeasures(std::pair{std::min(*m_blockAnchor, *measure), std::max(*m_blockAnchor, *measure)});
+    const auto span = beatSpanAt(event->pos());
+    if (shift && m_blockAnchor && span) {
+        blockTo(*span);
         return;
     }
-    m_blockAnchor = measure;
-    if (m_session.selectedMeasures) {
-        setSelectedMeasures(std::nullopt);
+    m_blockAnchor = span;
+    if (m_session.selectedTicks) {
+        setSelectedTicks(std::nullopt);
     }
+    const auto beat = beatAt(event->pos());
+    const auto measure = beat ? std::optional(beat->measure) : measureAt(event->pos());
     const auto target = beat || !measure ? beat : nearestBeatIn(*measure, event->pos());
     if (target) {
         emit beatClicked(target->measure, m_score.measureStartTick(target->measure) + target->tick);
@@ -425,19 +466,16 @@ void ScoreView::mousePressEvent(QMouseEvent *event)
     setBeatCursor(beat);
 }
 
-/// Strip mode: with the button held, the bars from the one pressed to the one under the pointer are the block.
+/// Strip mode: with the button held, the beats from the one pressed to the one under the pointer are the block.
 void ScoreView::mouseMoveEvent(QMouseEvent *event)
 {
-    const bool held = m_strip && (event->buttons() & Qt::LeftButton) != 0;
-    const auto measure = held && m_blockAnchor ? measureAt(event->pos()) : std::nullopt;
-    if (!measure || !m_blockAnchor || (*measure == *m_blockAnchor && !m_session.selectedMeasures)) {
+    const bool held = m_strip && m_blockAnchor && (event->buttons() & Qt::LeftButton) != 0;
+    const auto span = held ? beatSpanAt(event->pos()) : std::nullopt;
+    if (!span || (*span == m_blockAnchor && !m_session.selectedTicks)) {
         QAbstractScrollArea::mouseMoveEvent(event);
-        return; // not a drag, or still inside the bar it started in
+        return; // not a drag, or still on the beat it started on
     }
-    const std::pair range{std::min(*m_blockAnchor, *measure), std::max(*m_blockAnchor, *measure)};
-    if (m_session.selectedMeasures != std::optional(range)) {
-        setSelectedMeasures(range);
-    }
+    blockTo(*span);
 }
 
 void ScoreView::mouseDoubleClickEvent(QMouseEvent *event)

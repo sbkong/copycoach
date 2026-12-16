@@ -341,7 +341,26 @@ void AudioService::setScore(const model::Score &score)
         m_retired.push_back(std::move(m_sequence));
     }
     m_sequence = std::move(sequence);
+    m_loopFrom = 0; // a stretch belongs to the score it was set on
+    m_loopTo = 0;
     applyLoop();
+}
+
+void AudioService::setLoopRange(std::int64_t startTick, std::int64_t endTick)
+{
+    m_loopFrom = endTick > startTick ? startTick : 0;
+    m_loopTo = endTick > startTick ? endTick : 0;
+    applyLoop();
+}
+
+std::int64_t AudioService::loopStartTick() const
+{
+    return m_loopFrom;
+}
+
+std::int64_t AudioService::loopEndTick() const
+{
+    return m_loopTo > m_loopFrom ? std::min(m_loopTo, lengthTicks()) : lengthTicks();
 }
 
 void AudioService::applyLoop()
@@ -352,7 +371,8 @@ void AudioService::applyLoop()
     }
     // Always bound the routine at its length; the loop count decides how many passes play before it stops and
     // rewinds (0 = forever) — before, loop off ran on past the end forever (user 2026-12-08).
-    static_cast<void>(post(command(CommandType::SetLoop, 0, lengthTicks(), static_cast<double>(m_loopCount))));
+    static_cast<void>(
+        post(command(CommandType::SetLoop, loopStartTick(), loopEndTick(), static_cast<double>(m_loopCount))));
 }
 
 void AudioService::play(bool countIn)

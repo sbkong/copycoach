@@ -34,6 +34,9 @@ struct ScoreSession {
     std::optional<BeatLocation> cursor;
     int cursorString = 1; // the string the next typed fret lands on
     std::optional<std::pair<std::size_t, std::size_t>> selectedMeasures; // inclusive
+    // a block of beats: absolute ticks from the first beat's start to the last beat's end (the routine strip,
+    // like Guitar Pro's selection; user 2026-12-16)
+    std::optional<std::pair<model::Tick, model::Tick>> selectedTicks;
     std::optional<model::Tick> playheadTick; // absolute, while playing
     std::size_t playheadTrack = 0;
     std::vector<model::PredictedItem> predictedChords; // the grey layer: absolute ticks, text = symbol

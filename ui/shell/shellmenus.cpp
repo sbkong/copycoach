@@ -648,7 +648,7 @@ void Shell::importScore(const std::filesystem::path &file)
 void Shell::goToStart()
 {
     m_audio->stop();
-    m_audio->seekToTick(0);
+    m_audio->seekToTick(m_audio->loopStartTick()); // a block's start, else the first bar
     if (m_active == workspace::Id::Routine) {
         m_session->setSelectedSlot(0);
     }
@@ -767,8 +767,10 @@ void Shell::wireRoutineActions()
     // which may lie past the new one's end; user 2026-12-16 "안된다")
     const auto pushStretch = [this, pushScore] {
         pushScore();
+        const auto block = m_session->playBlockSounding(); // a block: the engine loops that stretch of the score
+        m_audio->setLoopRange(block ? block->first : 0, block ? block->second : 0);
         if (m_active == workspace::Id::Routine) {
-            m_audio->seekToTick(0);
+            m_audio->seekToTick(m_audio->loopStartTick());
         }
     };
     connect(m_session, &RoutineSession::pickedPatternsChanged, this, pushStretch);

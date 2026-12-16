@@ -680,38 +680,47 @@ bool RoutineSession::showingPicked() const
     return m_showPicked && !m_picks.empty();
 }
 
-/// A block of bars comes first: it was dragged on what is on screen. Else the page view plays the page's own
-/// picked patterns, or all of it when it has none picked; the view of the picked plays everything it shows.
+/// With a block the engine gets all of what is on screen and loops the block's stretch of it. Else the page view
+/// plays the page's own picked patterns, or all of it when it has none picked; the view of the picked plays
+/// everything it shows.
 void RoutineSession::updatePlay()
 {
     m_play = {};
     m_shownStarts.clear();
-    const std::vector<std::string> here = onRhythm() ? pickedOnPage() : std::vector<std::string>{};
-    if (!m_block && here.empty()) {
+    const std::vector<std::string> here = onRhythm() && !m_block ? pickedOnPage() : std::vector<std::string>{};
+    if (here.empty()) {
         return;
     }
     const model::Score shown = buildScore();
-    m_play = m_block ? routine::blockPlay(shown, m_block->first, m_block->second)
-                     : routine::pickedPlay(shown, std::set<std::string>(here.begin(), here.end()));
+    m_play = routine::pickedPlay(shown, std::set<std::string>(here.begin(), here.end()));
     m_shownStarts.reserve(shown.measures.size());
     for (std::size_t m = 0; m < shown.measures.size(); ++m) {
         m_shownStarts.push_back(shown.measureStartTick(m));
     }
 }
 
-void RoutineSession::setPlayBlock(std::optional<std::pair<std::size_t, std::size_t>> measures)
+void RoutineSession::setPlayBlock(std::optional<std::pair<model::Tick, model::Tick>> ticks)
 {
-    if (measures == m_block) {
+    if (ticks == m_block) {
         return;
     }
-    m_block = std::move(measures);
+    m_block = std::move(ticks);
     updatePlay();
     emit playBlockChanged();
 }
 
-std::optional<std::pair<std::size_t, std::size_t>> RoutineSession::playBlock() const
+std::optional<std::pair<model::Tick, model::Tick>> RoutineSession::playBlock() const
 {
     return m_block;
+}
+
+std::optional<std::pair<model::Tick, model::Tick>> RoutineSession::playBlockSounding() const
+{
+    if (!m_block) {
+        return std::nullopt;
+    }
+    const model::Score shown = buildScore();
+    return std::pair{routine::soundingTick(shown, m_block->first), routine::soundingTick(shown, m_block->second)};
 }
 
 /// The picked as one page of patterns in number order, each still under its number.
@@ -856,9 +865,6 @@ model::Score RoutineSession::playScore() const
     model::Score shown = buildScore();
     if (m_play.spans.empty()) {
         return shown;
-    }
-    if (m_block) {
-        return routine::blockPlay(shown, m_block->first, m_block->second).score;
     }
     const std::vector<std::string> here = pickedOnPage();
     return routine::pickedPlay(shown, std::set<std::string>(here.begin(), here.end())).score;

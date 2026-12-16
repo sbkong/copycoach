@@ -105,9 +105,9 @@ void RoutineScoreStrip::wireClicks()
     connect(m_view, &ScoreView::sectionClicked, this, [this](std::size_t section, bool extend) {
         m_session->pickSection(section, extend);
     });
-    // a block of bars dragged on the score is what is played, like in Guitar Pro (user 2026-12-16)
+    // a block of beats dragged on the score is what is played, like in Guitar Pro (user 2026-12-16)
     connect(m_view, &ScoreView::selectionChanged, this, [this] {
-        m_session->setPlayBlock(m_view->selectedMeasures());
+        m_session->setPlayBlock(m_view->selectedTicks());
     });
 }
 
@@ -221,7 +221,7 @@ void RoutineScoreStrip::rebuild()
                                             .tabScalePercent = tabScalePercent,
                                             .tabRhythm = false});
     m_view->setScore(score);
-    m_view->setSelectedMeasures(std::nullopt); // a block belongs to the score it was dragged on
+    m_view->setSelectedTicks(std::nullopt); // a block belongs to the score it was dragged on
     m_view->setSectionPicking(m_session->onRhythm());
     showPicked();
     colorChords();
