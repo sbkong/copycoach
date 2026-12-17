@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <map>
 #include <string_view>
 #include <utility>
 
@@ -29,10 +30,33 @@ LickLibrary::LickLibrary(std::filesystem::path folder,
     reload(m_startId); // the one last practised, if it is among the user's own
 }
 
+namespace
+{
+
+/// Pages that share a topic are told apart by their place among them: "8분음표 1", "8분음표 2", "8분음표 3", in
+/// the order they come (user 2026-12-17). A topic that stands once keeps its name.
+void numberSameNames(std::vector<routine::Lick> &pages)
+{
+    std::map<std::string, int> total;
+    for (const routine::Lick &page : pages) {
+        ++total[page.name];
+    }
+    std::map<std::string, int> seen;
+    for (routine::Lick &page : pages) {
+        if (total[page.name] > 1) {
+            const int place = ++seen[page.name];
+            page.name += " " + std::to_string(place);
+        }
+    }
+}
+
+} // namespace
+
 void LickLibrary::addBuiltIn(const std::filesystem::path &folder)
 {
     routine::BuiltInRhythms shipped = routine::loadBuiltInRhythms(folder);
     m_builtIn = std::move(shipped.pages);
+    numberSameNames(m_builtIn);
     for (const Error &error : shipped.errors) {
         emit failed(errorText(error));
     }
@@ -100,7 +124,9 @@ QStringList LickLibrary::genres() const
             genres.push_back(genre);
         }
     }
-    genres.sort();
+    if (m_kind != routine::PhraseKind::Rhythm) {
+        genres.sort(); // a lick's genre is the user's word: by the alphabet
+    } // a rhythm's is its chapter: in the order the chapters come (user 2026-12-17), which is the list's own
     return genres;
 }
 

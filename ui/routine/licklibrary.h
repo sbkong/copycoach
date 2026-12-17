@@ -40,7 +40,9 @@ public:
 
     [[nodiscard]] const std::vector<routine::Lick> &licks() const;
     [[nodiscard]] const routine::Lick *current() const;
-    [[nodiscard]] QStringList genres() const; // the genres in use, sorted, without the empty one
+    /// The genres in use, without the empty one: a lick's sorted by the alphabet, a rhythm's chapters in the order
+    /// the list has them.
+    [[nodiscard]] QStringList genres() const;
     [[nodiscard]] const std::filesystem::path &folder() const;
 
     void select(const std::string &id);

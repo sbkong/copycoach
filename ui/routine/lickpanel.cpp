@@ -194,8 +194,10 @@ void LickPanel::syncList()
     m_list->clear();
     for (const routine::Lick &lick : m_library->licks()) {
         const bool listed = genre.isEmpty() || QString::fromStdString(lick.genre) == genre;
-        if (!listed && &lick != current) {
-            continue; // the current lick stays in sight whatever the genre shown
+        // the current lick stays in sight whatever the genre shown; a rhythm page of another chapter does not: it
+        // stood at its own place among this chapter's pages and the list read as out of order (user 2026-12-17)
+        if (!listed && (rhythm() || &lick != current)) {
+            continue;
         }
         auto *item = new QListWidgetItem(rowText(lick), m_list);
         item->setToolTip(item->text());

@@ -374,6 +374,53 @@ TEST_CASE("rhythm library: a registered page is patterns; the mode gives the not
     REQUIRE(later.slotList().size() == 4);
 }
 
+TEST_CASE("rhythm list: chapters and pages come in the book's order, and pages of one name are numbered")
+{
+    // user 2026-12-17: "같은 이름이면 1 2 3 이렇게 순서대로", in the whole list and under a chapter alike
+    Fixture f("rhythm-order");
+    const auto shipped = f.folder / "shipped";
+    std::filesystem::create_directories(shipped);
+    std::ofstream(shipped / "001.txt") << "chapter: Zeta\ntitle: Eighths\n1: w\n";
+    std::ofstream(shipped / "002.txt") << "chapter: Zeta\ntitle: Rests\n2: w\n";
+    std::ofstream(shipped / "003.txt") << "chapter: Zeta\ntitle: Eighths\n3: w\n";
+    std::ofstream(shipped / "004.txt") << "chapter: Alpha\ntitle: Eighths\n10: w\n";
+    std::ofstream(shipped / "005.txt") << "chapter: Alpha\ntitle: Ties\n11: w\n";
+    routine::RoutineState state;
+    state.moduleId = "07";
+    state.modeId = "one-note";
+    RoutineSession session{routine::builtInRoutineDefinition(), state};
+    LickLibrary rhythms(f.folder / "user", session, routine::PhraseKind::Rhythm);
+    rhythms.addBuiltIn(shipped);
+    QAction import(nullptr);
+    QAction remove(nullptr);
+    const LickPanel panel(f.theme, rhythms, LickPanel::Actions{&import, &remove});
+    const auto rows = [&panel] {
+        QStringList texts;
+        for (int row = 0; row < panel.list()->count(); ++row) {
+            texts.push_back(panel.list()->item(row)->text());
+        }
+        return texts;
+    };
+    // the whole list: the book's order, the three pages called Eighths told apart by 1 2 3
+    REQUIRE(rows()
+            == QStringList{QStringLiteral("Eighths 1"),
+                           QStringLiteral("Rests"),
+                           QStringLiteral("Eighths 2"),
+                           QStringLiteral("Eighths 3"),
+                           QStringLiteral("Ties")});
+    // the chapters to choose from: as they come, not by the alphabet
+    REQUIRE(panel.genreFilter()->itemText(1) == QStringLiteral("Zeta"));
+    REQUIRE(panel.genreFilter()->itemText(2) == QStringLiteral("Alpha"));
+    // under a chapter: its pages only, in order; the page being practised (of the other chapter) is not put in
+    panel.genreFilter()->setCurrentIndex(2);
+    emit panel.genreFilter()->activated(2);
+    REQUIRE(rows() == QStringList{QStringLiteral("Eighths 3"), QStringLiteral("Ties")});
+    panel.genreFilter()->setCurrentIndex(1);
+    emit panel.genreFilter()->activated(1);
+    REQUIRE(rows() == QStringList{QStringLiteral("Eighths 1"), QStringLiteral("Rests"), QStringLiteral("Eighths 2")});
+    REQUIRE(session.phrase(routine::PhraseKind::Rhythm)->name == "Eighths 1"); // the head line says the same
+}
+
 TEST_CASE("rhythm picks: a pattern in another meter is not picked with the others")
 {
     // user 2026-12-16 "제안대로": patterns are mixed across pages only within one meter (rhythm.md section 21)
