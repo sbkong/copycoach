@@ -42,6 +42,7 @@ public:
     void updateScore(const model::Score &score);
     /// How the next setScore / updateScore writes the MEI (TAB only for the routine strip).
     void setMeiOptions(const score::MeiOptions &options);
+    [[nodiscard]] const score::MeiOptions &meiOptions() const;
     /// The routine strip (2026-11-29): no focus, no scroll bars; a click only reports its measure
     /// (measureClicked / measureDoubleClicked) instead of moving the editor cursor.
     void setStripMode(bool on);
@@ -73,11 +74,11 @@ public:
     /// Colour behind the chord names, by chord id (chordbands.h): a band from each chord to the next. Empty = none.
     void setChordColors(ChordColors colors);
     [[nodiscard]] std::vector<ChordBand> chordBands(); // where they are drawn now, in viewport pixels
-    /// Sections picked, by section id: a marker oval round the handle of each one's line and a veil over the bars
-    /// of the others, so what is picked stands out (rhythm.md section 19). Empty = nothing marked.
+    /// Sections picked, by section id: a check in the box before each one's line and a veil over the bars of the
+    /// others, so what is picked stands out (rhythm.md section 19). Empty = nothing checked.
     void setPickedSections(std::set<std::string> ids);
-    /// Strip mode: every section's line gets a handle (a small ring in the margin before it), and a click there
-    /// says sectionClicked instead of moving the playhead.
+    /// Strip mode: every section's line gets a handle (a small check box in the margin before it), and a click
+    /// there says sectionClicked instead of moving the playhead.
     void setSectionPicking(bool on);
     /// The margin before a section's line that takes the click, in viewport pixels, if the line is drawn.
     [[nodiscard]] std::optional<QRectF> sectionHeadRect(std::size_t section);
@@ -131,6 +132,7 @@ private:
     void paintPaper(QPainter &painter, const QRectF &page) const;
     void paintChordBands(QPainter &painter);
     void paintPickedSections(QPainter &painter);
+    void paintSectionCheck(QPainter &painter, QPointF centre, bool picked) const;
     void pressInStrip(const QMouseEvent *event);
     [[nodiscard]] std::optional<std::pair<model::Tick, model::Tick>> beatSpanAt(QPoint viewportPoint);
     void blockTo(const std::pair<model::Tick, model::Tick> &beat);

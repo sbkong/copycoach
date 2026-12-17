@@ -3,13 +3,13 @@
 #include "ui/score/scoreview.h"
 
 #include "core/model/locate.h"
-#include "ui/theme/segmentframe.h"
 #include "ui/theme/theme.h"
 
 #include <QFocusEvent>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QPainterPath>
 #include <QScrollBar>
 
 #include <algorithm>
@@ -23,16 +23,17 @@ namespace cc::ui
 namespace
 {
 
-// The handle of a section's line: a small ring in the margin before the line's first bar, at the staff's height.
-// A click anywhere in that margin beside the bar counts. A line no longer starts with a clef to click on (the clef
-// and the key stand on the first line only, user 2026-12-17).
-constexpr double handleGapPx = 14.0; // from the ring's centre to the bar's left edge
-constexpr double handleRadiusPx = 4.5;
+// The handle of a section's line: a small check box in the margin before the line's first bar, at the staff's
+// height. A click anywhere in that margin beside the bar counts. A line no longer starts with a clef to click on
+// (the clef and the key stand on the first line only, user 2026-12-17).
+constexpr double handleGapPx = 14.0; // from the box's centre to the bar's left edge
+constexpr double handleHalfPx = 5.5; // half the box's side
+constexpr double handleCornerPx = 2.0;
+constexpr double handleBoxPenPx = 1.2;
+constexpr double handleCheckPenPx = 1.8;
 constexpr double handleZonePx = 26.0; // the margin that takes the click
 constexpr double handleReachYPx = 6.0;
-constexpr double handleOvalXPx = 10.0; // the marker oval round the ring of a picked line
-constexpr double handleOvalYPx = 8.0;
-constexpr float handleRingAlpha = 0.5F;
+constexpr float handleIdleAlpha = 0.5F; // a box that is not checked stays quiet
 constexpr double veilReachYPx = 14.0; // the veil over a section that is not picked: its stems too, not its label
 constexpr float unpickedVeilAlpha = 0.62F;
 constexpr double paperRadiusPx = 4.0; // when the theme has no control radius
@@ -98,6 +99,11 @@ void ScoreView::updateScore(const model::Score &score)
     indexBeats();
     m_document.setScore(score, m_meiOptions);
     relayout();
+}
+
+const score::MeiOptions &ScoreView::meiOptions() const
+{
+    return m_meiOptions;
 }
 
 void ScoreView::setMeiOptions(const score::MeiOptions &options)
@@ -619,8 +625,29 @@ std::optional<QRectF> ScoreView::sectionBarsRect(std::size_t section)
     return box;
 }
 
-/// With picking on, every section's line has its handle: a small ring before the line. A picked one has the marker
-/// oval round the ring; and once something is picked, the bars of the others go pale under a veil of paper.
+/// A section's handle: a small box, with a check in it when the section is picked (user 2026-12-17: a check, not
+/// an oval drawn on the score).
+void ScoreView::paintSectionCheck(QPainter &painter, QPointF centre, bool picked) const
+{
+    QColor ink = m_theme->color(theme::Token::ScoreNotationColor);
+    ink.setAlphaF(picked ? 1.0F : handleIdleAlpha);
+    const QRectF box(centre.x() - handleHalfPx, centre.y() - handleHalfPx, 2 * handleHalfPx, 2 * handleHalfPx);
+    painter.setPen(QPen(ink, handleBoxPenPx));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(box, handleCornerPx, handleCornerPx);
+    if (!picked) {
+        return;
+    }
+    QPainterPath check;
+    check.moveTo(centre.x() - 3.2, centre.y() + 0.2);
+    check.lineTo(centre.x() - 0.9, centre.y() + 2.6);
+    check.lineTo(centre.x() + 3.4, centre.y() - 2.8);
+    painter.setPen(QPen(ink, handleCheckPenPx, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.drawPath(check);
+}
+
+/// With picking on, every section's line has its handle before it: a check box. Once something is picked, the bars
+/// of the others go pale under a veil of paper.
 void ScoreView::paintPickedSections(QPainter &painter)
 {
     if (!m_sectionPicking) {
@@ -628,30 +655,16 @@ void ScoreView::paintPickedSections(QPainter &painter)
     }
     QColor veil = m_theme->color(theme::Token::ScorePaperColor);
     veil.setAlphaF(unpickedVeilAlpha);
-    QColor ring = m_theme->color(theme::Token::ScoreNotationColor);
-    ring.setAlphaF(handleRingAlpha);
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
     for (std::size_t i = 0; i < m_score.sections.size(); ++i) {
         const bool picked = m_pickedSections.contains(m_score.sections[i].id);
         const std::optional<QRectF> bars = sectionBarsRect(i);
-        const std::optional<QRectF> head = sectionHeadRect(i);
         if (bars && !picked && !m_pickedSections.empty()) {
             painter.fillRect(bars->adjusted(0.0, -veilReachYPx, 0.0, veilReachYPx), veil);
         }
-        if (!head) {
-            continue;
-        }
-        const QPointF centre(head->right() - handleGapPx, head->center().y());
-        painter.setPen(QPen(ring, 1.2));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawEllipse(centre, handleRadiusPx, handleRadiusPx);
-        if (picked) {
-            const QRectF round(centre.x() - handleOvalXPx,
-                               centre.y() - handleOvalYPx,
-                               2 * handleOvalXPx,
-                               2 * handleOvalYPx);
-            paintChalkOval(painter, round, *m_theme);
+        if (const std::optional<QRectF> head = sectionHeadRect(i)) {
+            paintSectionCheck(painter, QPointF(head->right() - handleGapPx, head->center().y()), picked);
         }
     }
     painter.restore();

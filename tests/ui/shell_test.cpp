@@ -1923,6 +1923,14 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     REQUIRE(page->wantedHeight() > page->height()); // ten lines of music: the pane scrolls
     saveShot(shell, QStringLiteral("rhythm-page.png"));
 
+    // the clef and the key stand on the first line only, in the routine's score and in the copy view's alike
+    // (user 2026-12-17 "카피도 그렇게 해")
+    const QList<ScoreView *> scoreViews = shell.findChildren<ScoreView *>();
+    REQUIRE(scoreViews.size() == 2);
+    for (const ScoreView *view : scoreViews) {
+        REQUIRE(view->meiOptions().signaturesOnFirstSystemOnly);
+    }
+
     // a click on a pattern's number picks it: only the picked are played, the rest of the page goes pale
     // (user 2026-12-16 "A ㄱㄱ", rhythm.md section 19)
     ScoreView *sheet = page->view();
@@ -1936,9 +1944,9 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     REQUIRE(bar->isVisible());
     REQUIRE(bar->pageButton()->isChecked());
     REQUIRE(bar->clearButton()->isHidden());
-    REQUIRE(bar->note()->text().contains(QStringLiteral("동그라미")));
+    REQUIRE(bar->note()->text().contains(QStringLiteral("체크 칸")));
     bar->pickedButton()->click(); // nothing picked yet: it says how, and 쪽 stays up
-    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("동그라미를 눌러")));
+    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("체크 칸을 눌러")));
     REQUIRE(bar->pageButton()->isChecked());
     REQUIRE_FALSE(f.session.showingPicked());
 

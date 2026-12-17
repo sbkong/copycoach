@@ -395,15 +395,4 @@ void SegmentFrame::paintChecked(QPainter &painter) const
     }
 }
 
-void paintChalkOval(QPainter &painter, const QRectF &rect, const Theme &theme)
-{
-    painter.save();
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(
-        QPen(theme.color(theme::Token::MarkerColor), ovalPenWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawPath(chalkOval(rect));
-    painter.restore();
-}
-
 } // namespace cc::ui

@@ -62,7 +62,7 @@ void PickBar::sync()
     const QSignalBlocker blockPicked(m_pickedView);
     (m_session->showingPicked() ? m_pickedView : m_page)->setChecked(true);
     m_note->setText(count > 0 ? tr("고른 패턴 %1개").arg(count)
-                              : tr("줄 앞의 동그라미 클릭 시 해당 패턴만, 음표를 끌면 해당 구간만 반복합니다."));
+                              : tr("줄 앞의 체크 칸 클릭 시 해당 패턴만, 음표를 끌면 해당 구간만 반복합니다."));
     m_clear->setVisible(count > 0);
     m_views->update(); // the oval follows the checked button
 }

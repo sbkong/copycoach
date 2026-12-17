@@ -249,6 +249,8 @@ void Shell::buildCopyWorkspace()
     m_editor = new ScoreEditor(this); // before the views that show it
     m_project = new ProjectSession(*m_editor, *m_settings, this);
     m_scoreView = new ScoreView(*m_theme, m_paths->verovioDir(), this);
+    // the clef and the key on the first line only, again where one changes (user 2026-12-17 "카피도 그렇게 해")
+    m_scoreView->setMeiOptions(score::MeiOptions{.signaturesOnFirstSystemOnly = true});
     m_copyMessage = new InlineMessage(*m_theme, this);
     auto *copyCentral = new QWidget(this);
     auto *copyLayout = new QVBoxLayout(copyCentral);
