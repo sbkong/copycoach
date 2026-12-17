@@ -55,7 +55,8 @@ void Shell::printScoreTo(QPrinter &printer)
     ScoreDocument document(m_paths->verovioDir());
     document.setInk(Qt::black, m_theme->fontFamilies(theme::FontKey::FontFamilyScoreText).value(0));
     document.setPageWidth(printPageWidthPx);
-    if (!document.setScore(m_scoreView->score())) {
+    // as the copy view shows it: the clef and the key on the first line only (user 2026-12-17 "인쇄도 그렇게 해")
+    if (!document.setScore(m_scoreView->score(), m_scoreView->meiOptions())) {
         showStatus(tr("악보를 조판하지 못해 인쇄할 수 없습니다"));
         return;
     }
