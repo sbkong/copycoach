@@ -27,6 +27,10 @@ struct MeiOptions {
     // Off: a section's letter is not drawn, only its name when it has one. The rhythm page: a pattern's number is
     // what the program knows it by, and the user asked for no numbers on the score (2026-12-16).
     bool sectionLetters = true;
+    // The clef and the key signature on the first system only; a later system starts without them unless one of
+    // them changes there (user 2026-12-17). Written as a type on the scoreDef that our build of Verovio reads
+    // (third_party/verovio-patches); upstream Verovio would ignore it and draw both on every system.
+    bool signaturesOnFirstSystemOnly = false;
     // TAB staff size as a percent of Verovio's own (whose lines sit 1.75 notation spaces apart so the fret
     // numbers fit; 0 = unchanged), and whether the TAB carries rhythm stems (tabDurSym + beams). The routine
     // strip: 75 and none, like Guitar Pro's plain TAB (user 2026-12-03).

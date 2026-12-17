@@ -17,6 +17,10 @@ licence texts live in `licenses/`; each item below names its file. Versions were
    GNU Lesser General Public License v3.0 — `licenses/LGPL-3.0.txt`
    정적으로 링크했고, 빌드 스크립트와 서브모듈 소스를 공개 저장소에서 그대로 쓸 수 있습니다.
    Linked statically; the build script and the submodule source are in the public repository.
+   고친 파일 / modified file: `third_party/verovio-patches/setscoredeffunctor.cpp`는 Verovio 6.3.0의
+   `src/setscoredeffunctor.cpp`에 한 군데를 고친 사본이며 원본 대신 컴파일됩니다(무엇을 고쳤는지는 그 폴더의
+   `README.md`). LGPL-3.0 그대로입니다. / a copy of Verovio 6.3.0's file with one change, compiled in place of
+   the original (the folder's `README.md` says what); still LGPL-3.0.
    Verovio 안에 함께 컴파일된 것 / bundled inside Verovio:
    - pugixml — Copyright © 2006-2026 Arseny Kapoulkine — MIT
    - jsonxx — Copyright © 2010 Hong Jiang — MIT

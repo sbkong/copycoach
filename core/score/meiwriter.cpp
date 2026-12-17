@@ -96,12 +96,18 @@ void appendStaffDefs(pugi::xml_node group, const model::Score &score, std::size_
     appendMeterAndKey(tab, score.initialTimeSig, score.initialKeySig);
 }
 
+/// What third_party/verovio-patches/setscoredeffunctor.cpp looks for on a scoreDef.
+constexpr const char *firstSystemSignaturesType = "cc-first-system-signatures";
+
 void appendScoreDef(pugi::xml_node scoreNode, const model::Score &score, const MeiOptions &options)
 {
     pugi::xml_node scoreDef = scoreNode.append_child("scoreDef");
     if (options.breakAtSections) {
         // every system starts a section and stands under its label: a bar number beside it reads as a second label
         scoreDef.append_attribute("mnum.visible") = "false";
+    }
+    if (options.signaturesOnFirstSystemOnly) {
+        scoreDef.append_attribute("type") = firstSystemSignaturesType;
     }
     pugi::xml_node outer = scoreDef.append_child("staffGrp");
     for (std::size_t track = 0; track < score.tracks.size(); ++track) {

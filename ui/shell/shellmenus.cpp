@@ -776,7 +776,7 @@ void Shell::wireRoutineActions()
     connect(m_session, &RoutineSession::pickedPatternsChanged, this, pushStretch);
     connect(m_session, &RoutineSession::playBlockChanged, this, pushStretch);
     connect(m_routineScore->pickBar(), &PickBar::nothingPicked, this, [this] {
-        showStatus(tr("고른 패턴이 없습니다. 줄 머리의 음자리표를 눌러 패턴을 고릅니다."));
+        showStatus(tr("고른 패턴이 없습니다. 줄 앞의 동그라미를 눌러 패턴을 고릅니다."));
     });
     connect(m_actions->action(action::Id::RoutineRhythmUnpick), &QAction::triggered, m_session, [this] {
         m_session->clearPickedPatterns();

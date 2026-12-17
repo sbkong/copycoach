@@ -14,8 +14,16 @@ file(GLOB _verovio_src
     "${CC_VEROVIO_SOURCE}/libmei/addons/*.cpp"
     "${CC_VEROVIO_SOURCE}/src/midi/*.cpp"
     "${CC_VEROVIO_SOURCE}/src/crc/*.cpp")
+# Files of third_party/verovio-patches take the place of the upstream files of the same name (README.md there says
+# what each one changes).
+file(GLOB _verovio_patched "${CMAKE_SOURCE_DIR}/third_party/verovio-patches/*.cpp")
+foreach(_patched ${_verovio_patched})
+    get_filename_component(_name "${_patched}" NAME)
+    list(REMOVE_ITEM _verovio_src "${CC_VEROVIO_SOURCE}/src/${_name}")
+endforeach()
 add_library(cc_verovio STATIC
     ${_verovio_src}
+    ${_verovio_patched}
     "${CC_VEROVIO_SOURCE}/src/json/jsonxx.cc"
     "${CC_VEROVIO_SOURCE}/src/pugi/pugixml.cpp")
 # SYSTEM: toolkit.h pulls pugixml, Tunings.h and friends in, and they do not pass /W4.

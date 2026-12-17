@@ -23,11 +23,16 @@ namespace cc::ui
 namespace
 {
 
-// The head of a section's line, taken from its first bar's box: the clef stands at the bar's left end. The oval
-// round a picked one is this box, and a click inside it picks.
-constexpr double headLeftPx = 6.0; // left of the bar's box
-constexpr double headWidthPx = 40.0;
-constexpr double headReachYPx = 12.0; // the clef is taller than the staff
+// The handle of a section's line: a small ring in the margin before the line's first bar, at the staff's height.
+// A click anywhere in that margin beside the bar counts. A line no longer starts with a clef to click on (the clef
+// and the key stand on the first line only, user 2026-12-17).
+constexpr double handleGapPx = 14.0; // from the ring's centre to the bar's left edge
+constexpr double handleRadiusPx = 4.5;
+constexpr double handleZonePx = 26.0; // the margin that takes the click
+constexpr double handleReachYPx = 6.0;
+constexpr double handleOvalXPx = 10.0; // the marker oval round the ring of a picked line
+constexpr double handleOvalYPx = 8.0;
+constexpr float handleRingAlpha = 0.5F;
 constexpr double veilReachYPx = 14.0; // the veil over a section that is not picked: its stems too, not its label
 constexpr float unpickedVeilAlpha = 0.62F;
 constexpr double paperRadiusPx = 4.0; // when the theme has no control radius
@@ -569,6 +574,7 @@ void ScoreView::setPickedSections(std::set<std::string> ids)
 void ScoreView::setSectionPicking(bool on)
 {
     m_sectionPicking = on;
+    viewport()->update();
 }
 
 std::optional<QRectF> ScoreView::sectionHeadRect(std::size_t section)
@@ -581,7 +587,10 @@ std::optional<QRectF> ScoreView::sectionHeadRect(std::size_t section)
     if (!bar) {
         return std::nullopt;
     }
-    return QRectF(bar->left() - headLeftPx, bar->top() - headReachYPx, headWidthPx, bar->height() + (2 * headReachYPx));
+    return QRectF(bar->left() - handleZonePx,
+                  bar->top() - handleReachYPx,
+                  handleZonePx,
+                  bar->height() + (2 * handleReachYPx));
 }
 
 std::optional<std::size_t> ScoreView::sectionHeadAt(QPoint viewportPoint)
@@ -610,24 +619,42 @@ std::optional<QRectF> ScoreView::sectionBarsRect(std::size_t section)
     return box;
 }
 
-/// With something picked: the picked sections keep their ink and get the marker oval round the head of their
-/// line; the bars of the others go pale under a veil of paper.
+/// With picking on, every section's line has its handle: a small ring before the line. A picked one has the marker
+/// oval round the ring; and once something is picked, the bars of the others go pale under a veil of paper.
 void ScoreView::paintPickedSections(QPainter &painter)
 {
-    if (m_pickedSections.empty()) {
+    if (!m_sectionPicking) {
         return;
     }
     QColor veil = m_theme->color(theme::Token::ScorePaperColor);
     veil.setAlphaF(unpickedVeilAlpha);
+    QColor ring = m_theme->color(theme::Token::ScoreNotationColor);
+    ring.setAlphaF(handleRingAlpha);
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
     for (std::size_t i = 0; i < m_score.sections.size(); ++i) {
         const bool picked = m_pickedSections.contains(m_score.sections[i].id);
-        const std::optional<QRectF> mark = picked ? sectionHeadRect(i) : sectionBarsRect(i);
-        if (mark && picked) {
-            paintChalkOval(painter, *mark, *m_theme);
-        } else if (mark) {
-            painter.fillRect(mark->adjusted(0.0, -veilReachYPx, 0.0, veilReachYPx), veil);
+        const std::optional<QRectF> bars = sectionBarsRect(i);
+        const std::optional<QRectF> head = sectionHeadRect(i);
+        if (bars && !picked && !m_pickedSections.empty()) {
+            painter.fillRect(bars->adjusted(0.0, -veilReachYPx, 0.0, veilReachYPx), veil);
+        }
+        if (!head) {
+            continue;
+        }
+        const QPointF centre(head->right() - handleGapPx, head->center().y());
+        painter.setPen(QPen(ring, 1.2));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawEllipse(centre, handleRadiusPx, handleRadiusPx);
+        if (picked) {
+            const QRectF round(centre.x() - handleOvalXPx,
+                               centre.y() - handleOvalYPx,
+                               2 * handleOvalXPx,
+                               2 * handleOvalYPx);
+            paintChalkOval(painter, round, *m_theme);
         }
     }
+    painter.restore();
 }
 
 std::vector<ChordBand> ScoreView::chordBands()

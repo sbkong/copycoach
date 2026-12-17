@@ -384,6 +384,41 @@ TEST_CASE("mei: a break before each section puts every section on a system of it
     REQUIRE(countOf(toolkit.RenderToSVG(1), "class=\"system\"") == 3);
 }
 
+TEST_CASE("mei: clef and key signature stand on the first system only when asked")
+{
+    // User 2026-12-17: a line need not start with the clef and the key again unless one of them changes. Upstream
+    // Verovio redraws both on every system; our build reads a type on the scoreDef (third_party/verovio-patches).
+    model::ScoreSpec spec;
+    const model::MeasureSpec bar{{{model::Dur::Whole, {{2, 5}}}}};
+    spec.measures = {bar, bar, bar, bar, bar, bar};
+    model::IdGenerator ids = model::IdGenerator::seeded(1);
+    model::Score score = model::buildScore(spec, ids);
+    score.initialKeySig = model::KeySignature{2, false};
+    score.sections = {model::Section{"p-1", 0, "1", {}},
+                      model::Section{"p-2", 2, "2", {}},
+                      model::Section{"p-3", 4, "3", {}}};
+    const auto drawn = [](const model::Score &what, bool firstOnly, const char *cls) {
+        const MeiOptions options{.notationOnly = true,
+                                 .oneSystem = true,
+                                 .breakAtSections = true,
+                                 .signaturesOnFirstSystemOnly = firstOnly};
+        vrv::Toolkit toolkit(false);
+        REQUIRE(toolkit.SetResourcePath(CC_VEROVIO_DATA_DIR));
+        toolkit.SetOptions(R"({"breaks": "encoded", "pageWidth": 2100, "adjustPageHeight": true})");
+        REQUIRE(toolkit.LoadData(writeMei(what, options)));
+        const std::string svg = toolkit.RenderToSVG(1);
+        REQUIRE(countOf(svg, "class=\"system\"") == 3);
+        return countOf(svg, std::string("class=\"") + cls + "\"");
+    };
+    REQUIRE(drawn(score, false, "clef") == 3); // as upstream: every system
+    REQUIRE(drawn(score, false, "keySig") == 3);
+    REQUIRE(drawn(score, true, "clef") == 1); // the first system only
+    REQUIRE(drawn(score, true, "keySig") == 1);
+    score.measures[4].keySig = model::KeySignature{-1, false}; // the key changes where the third system starts
+    REQUIRE(drawn(score, true, "keySig") >= 2); // shown again where it changes
+    REQUIRE(drawn(score, true, "clef") == 1);
+}
+
 TEST_CASE("mei: a note tied from the beat before is drawn once in the TAB and keeps its tie on the staff")
 {
     // User 2026-12-12: a tied 15 read "15 15" in the TAB, as if picked twice.

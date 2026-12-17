@@ -73,12 +73,13 @@ public:
     /// Colour behind the chord names, by chord id (chordbands.h): a band from each chord to the next. Empty = none.
     void setChordColors(ChordColors colors);
     [[nodiscard]] std::vector<ChordBand> chordBands(); // where they are drawn now, in viewport pixels
-    /// Sections picked, by section id: a marker oval round the head of each one's line (its clef) and a veil over
-    /// the bars of the others, so what is picked stands out (rhythm.md section 19). Empty = nothing marked.
+    /// Sections picked, by section id: a marker oval round the handle of each one's line and a veil over the bars
+    /// of the others, so what is picked stands out (rhythm.md section 19). Empty = nothing marked.
     void setPickedSections(std::set<std::string> ids);
-    /// Strip mode: a click on the head of a section's line says sectionClicked instead of moving the playhead.
+    /// Strip mode: every section's line gets a handle (a small ring in the margin before it), and a click there
+    /// says sectionClicked instead of moving the playhead.
     void setSectionPicking(bool on);
-    /// The head of a section's line: the clef at the start of its first bar, in viewport pixels, if drawn.
+    /// The margin before a section's line that takes the click, in viewport pixels, if the line is drawn.
     [[nodiscard]] std::optional<QRectF> sectionHeadRect(std::size_t section);
     /// The section whose line's head is at the point.
     [[nodiscard]] std::optional<std::size_t> sectionHeadAt(QPoint viewportPoint);

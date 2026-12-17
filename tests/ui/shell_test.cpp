@@ -1926,7 +1926,7 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     // a click on a pattern's number picks it: only the picked are played, the rest of the page goes pale
     // (user 2026-12-16 "A ㄱㄱ", rhythm.md section 19)
     ScoreView *sheet = page->view();
-    const auto labelOf = [sheet](std::size_t section) { // the head of the pattern's line: its clef
+    const auto labelOf = [sheet](std::size_t section) { // the handle before the pattern's line
         const std::optional<QRectF> head = sheet->sectionHeadRect(section);
         REQUIRE(head.has_value());
         return head->center().toPoint();
@@ -1936,9 +1936,9 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     REQUIRE(bar->isVisible());
     REQUIRE(bar->pageButton()->isChecked());
     REQUIRE(bar->clearButton()->isHidden());
-    REQUIRE(bar->note()->text().contains(QStringLiteral("음자리표")));
+    REQUIRE(bar->note()->text().contains(QStringLiteral("동그라미")));
     bar->pickedButton()->click(); // nothing picked yet: it says how, and 쪽 stays up
-    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("음자리표를 눌러")));
+    REQUIRE(shell.statusBar()->currentMessage().contains(QStringLiteral("동그라미를 눌러")));
     REQUIRE(bar->pageButton()->isChecked());
     REQUIRE_FALSE(f.session.showingPicked());
 
@@ -1963,6 +1963,22 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     };
     const std::int64_t wholeTicks = audio.lengthTicks();
     const std::int64_t barTicks = wholeTicks / 40;
+    // the clef and the time signature the page starts with are no part of a block that starts there (user
+    // 2026-12-16): what stands before the first note looks the same with the block as without
+    const QRectF firstBar = sheet->rectFor("m-" + sheet->score().measures[0].id).value_or(QRectF());
+    const QRect signatures(static_cast<int>(firstBar.left()),
+                           static_cast<int>(firstBar.top()) - 10,
+                           notePoint(0, 0).x() - static_cast<int>(firstBar.left()) - 14,
+                           static_cast<int>(firstBar.height()) + 20);
+    REQUIRE(signatures.width() > 20);
+    const QImage signaturesBefore = sheet->viewport()->grab(signatures).toImage();
+    QTest::mousePress(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, notePoint(0, 0));
+    dragTo(notePoint(1, 0));
+    QTest::mouseRelease(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, notePoint(1, 0));
+    REQUIRE(f.session.playBlock() == std::optional(std::pair<model::Tick, model::Tick>{0, 2 * barTicks}));
+    QTest::qWait(30);
+    REQUIRE(sheet->viewport()->grab(signatures).toImage() == signaturesBefore);
+    saveShot(shell, QStringLiteral("rhythm-block-line-start.png"));
     QTest::mousePress(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, notePoint(4, 1)); // bar 5, second half
     dragTo(notePoint(5, 1)); // to bar 6's half note
     QTest::mouseRelease(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, notePoint(5, 1));
@@ -1974,15 +1990,8 @@ TEST_CASE("shell: a file dropped on the rhythm module is registered as rhythm pa
     REQUIRE(audio.loopEndTick() == 6 * barTicks);
     QTest::qWait(50);
     saveShot(shell, QStringLiteral("rhythm-block.png"));
-    // the clef at the head of the line is no part of a block that starts with the line (user 2026-12-16)
-    const QRect clef = sheet->sectionHeadRect(1).value_or(QRectF()).toRect().adjusted(0, 0, -12, 0);
-    REQUIRE(clef.width() > 20);
-    const QImage clefBefore = sheet->viewport()->grab(clef).toImage();
     dragTo(notePoint(4, 0)); // back past where it started: the block turns round its first beat
     REQUIRE(f.session.playBlock() == std::optional(Stretch{4 * barTicks, 5 * barTicks}));
-    QTest::qWait(30);
-    REQUIRE(sheet->viewport()->grab(clef).toImage() == clefBefore);
-    saveShot(shell, QStringLiteral("rhythm-block-line-start.png"));
     QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::ShiftModifier, notePoint(6, 0)); // Shift: on to bar 7
     REQUIRE(f.session.playBlock() == std::optional(Stretch{(4 * barTicks) + half, (6 * barTicks) + half}));
     QTest::mouseClick(sheet->viewport(), Qt::LeftButton, Qt::NoModifier, notePoint(8, 0));

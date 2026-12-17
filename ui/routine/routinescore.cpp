@@ -218,6 +218,7 @@ void RoutineScoreStrip::rebuild()
                                             .oneSystem = oneSystem,
                                             .breakAtSections = m_session->onRhythm(),
                                             .sectionLetters = !m_session->onRhythm(), // no numbers (2026-12-16)
+                                            .signaturesOnFirstSystemOnly = true, // user 2026-12-17
                                             .tabScalePercent = tabScalePercent,
                                             .tabRhythm = false});
     m_view->setScore(score);
