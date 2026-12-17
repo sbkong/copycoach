@@ -1,4 +1,4 @@
-chapter: 3/4박자에서 기본 리듬과 싱코페이션
+chapter: 3/4박자
 title: 싱코페이션이 마디에 걸쳐 붙임줄로 연결된 형태
 meter: 3/4
 feel: 981 swing

@@ -1,4 +1,4 @@
-chapter: 그 외 박자들에서의 리듬
+chapter: 그 외 박자
 title: 12/8박자
 meter: 12/8
 feel: 1064 straight, 1065 straight

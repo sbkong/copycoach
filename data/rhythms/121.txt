@@ -1,4 +1,4 @@
-chapter: 3/4박자에서 기본 리듬과 싱코페이션
+chapter: 3/4박자
 title: 스타카토 노테이션
 meter: 3/4
 feel: 1017 straight, 1018 straight

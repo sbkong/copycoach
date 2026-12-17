@@ -1,4 +1,4 @@
-chapter: 이중, 삼중, 사중 싱코페이션
+chapter: 다중 싱코페이션
 title: 첫 번째, 두 번째, 세 번째 박 싱코페이션
 meter: 4/4
 feel: 811 swing, 819 straight

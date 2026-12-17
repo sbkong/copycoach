@@ -1,4 +1,4 @@
-chapter: 3/4박자에서 기본 리듬과 싱코페이션
+chapter: 3/4박자
 title: 8분쉼표, 4분쉼표, 마디에 걸친 붙임줄
 meter: 3/4
 feel: 953 straight, 954 straight
